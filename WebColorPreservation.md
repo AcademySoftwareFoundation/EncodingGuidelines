@@ -128,7 +128,7 @@ comparisontest:
        string: unknown
 -->
 ```console
-ffmpeg -r 24 -start_number 1 -i inputfile.%04d.png \
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png \
     -pix_fmt yuv420p \
     -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=unknown" \
     -c:v libx264 -t 5 -crf 18  -color_range tv -colorspace bt709 -color_primaries bt709 \

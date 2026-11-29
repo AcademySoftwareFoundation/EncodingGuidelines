@@ -36,7 +36,7 @@ This can be done with the -timecode flag:
 E.g.
 
 ```console
-ffmpeg -r 24 -start_number <STARTFRAME> -i inputfile.%04d.png \
+ffmpeg -framerate 24 -start_number <STARTFRAME> -i inputfile.%04d.png \
         -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
         -frames:v 100 -c:v libx264 -preset slow -pix_fmt yuv420p \
         -timecode <STARTFRAMETIMECODE> outputfile.mp4

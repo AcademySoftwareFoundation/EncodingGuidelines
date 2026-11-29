@@ -82,7 +82,7 @@ comparisontest:
        string: bt709
 -->
 ```console
-ffmpeg -r 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 -c:v libvpx-vp9 \
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 -c:v libvpx-vp9 \
     -crf 22 -pix_fmt gbrp10le -quality good -row-mt 1 -speed 2 \
     -vf "zscale=range=full,format=gbrp10le,setparams=color_primaries=bt709:color_trc=bt709" \
     -color_primaries bt709 -color_range pc -color_trc bt709 -colorspace rgb   \

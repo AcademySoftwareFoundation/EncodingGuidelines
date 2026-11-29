@@ -87,7 +87,7 @@ Other common fractional rates not defined with presets include:
 
 If not specified, the default framerate chosen is 25 fps (i.e. pal).
 
-For image sequences `-framerate` is the option to prefer. The FFmpeg documentation says that `-r` as an input option is not the same as the `-framerate` option of input formats such as image2 (it used to be in older versions), and to use `-framerate` if in doubt. Many of the examples on this site still use `-r`.
+For image sequences `-framerate` is the option to prefer. The FFmpeg documentation says that `-r` as an input option is not the same as the `-framerate` option of input formats such as image2 (it used to be in older versions), and to use `-framerate` if in doubt. The examples on this site use `-framerate` for image sequences.
 
 ## Looping
 

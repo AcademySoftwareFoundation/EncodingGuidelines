@@ -53,7 +53,7 @@ comparisontest:
        string: nclx 1/13/1 tv
 -->
 ```console
-ffmpeg -r 24 -start_number 1 -i inputfile.%04d.png -pix_fmt yuv420p10le \
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -pix_fmt yuv420p10le \
         -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
         -frames:v 100 -c:v libx264 -preset slower -crf 18 \
         -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc iec61966-2-1 \
@@ -71,7 +71,7 @@ ffmpeg -r 24 -start_number 1 -i inputfile.%04d.png -pix_fmt yuv420p10le \
 
 | Flag | Description |
 | --- | --- |
-| **-r 24** | means 24 frames per second for the png files. |
+| **-framerate 24** | means 24 frames per second for the png files. |
 | **-start_number** 1 | The frame sequence starts from frame 1 (defaults to 0) |
 | **-i inputfile.%04d.png** | the %04d means the file sequence will be padded to 4 digits, i.e. 0000, 0001, 0002, etc. It is the same syntax supported by the C printf function. |
 | **[-frames:v](https://ffmpeg.org/ffmpeg.html#toc-Video-Options) 100** | is optional, but allows you to specify how many frames to encode, otherwise it will encode the entire frame range. There is an obsolete alias flag `-vframes` which will be retired. |
@@ -110,7 +110,7 @@ straight from scene-linear EXRs without writing intermediate PNG or TIFF files:
 
 ```console
 export OCIO=ocio://studio-config-v1.0.0_aces-v1.3_ocio-v2.1 # Or the path to your own config.
-ffmpeg -r 24 -start_number 1 -i inputfile.%04d.exr -pix_fmt yuv420p10le \
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.exr -pix_fmt yuv420p10le \
         -vf "ocio=input=ACEScg:display=sRGB - Display:view=ACES 1.0 - SDR Video:format=rgb48,format=rgb48le,zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
         -frames:v 100 -c:v libx264 -preset slower -crf 18 \
         -movflags +faststart outputfile.mp4
@@ -157,7 +157,7 @@ comparisontest:
        less: 13
 -->
 ```console
-ffmpeg -r 24 -start_number 1 -i inputfile.%04d.png \
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png \
     -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
     -pix_fmt yuv422p10le -frames:v 100 \
     -c:v prores_ks -profile:v 3 -vendor apl0 outputfile.mov
