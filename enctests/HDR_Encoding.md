@@ -69,7 +69,7 @@ View names differ between configs, so pin the config and, if you use your own, l
 With an ACES 1.3 config, the P3 version of the filter is:
 
 ```console
--vf "ocio=input=ACES2065-1:display=ST2084-P3-D65 - Display:view=ACES 1.1 - HDR Video (1000 nits & P3 lim):format=rgb48,format=rgb48le,ocio=input=ST2084-P3-D65 - Display:output=Rec.2100-PQ - Display:format=rgb48,format=rgb48le,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"
+-vf "ocio=input=ACES2065-1:display=ST2084-P3-D65 - Display:view=ACES 1.1 - HDR Video (1000 nits & P3 lim):format=rgb48,ocio=input=ST2084-P3-D65 - Display:output=Rec.2100-PQ - Display:format=rgb48,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"
 ```
 
 Keep the format between the two `ocio` filters at `rgb48`: with a floating point format (`gbrpf32le`) the second filter fails with "Bit-depth mismatch" on FFmpeg 9.0.2. An earlier version of this page paired the `P3 lim` view with the `Rec.2100-PQ - Display`, which does not exist in these configs, and both `oiiotool` and the `ocio` filter reject it.
@@ -87,9 +87,17 @@ For PQ10, which carries no metadata, the view is simply what you tell the review
 
 | Filter | What it does |
 | :--- | :--- |
-| `format=rgb48,format=rgb48le` | Keep the OCIO output as 16-bit RGB, so there is precision to spare for a 10-bit encode. The second `format` works around a crash in the FFmpeg 9.0 release; see [FFmpeg OCIO Filter](../FfmpegOcio.html). |
+| `ocio=...:format=rgb48` | Keep the OCIO output as 16-bit RGB, so there is precision to spare for a 10-bit encode. |
 | `zscale=matrix=2020_ncl:range=limited:filter=lanczos` | Convert to limited range BT.2020 Y'CbCr; see [FFmpeg zscale Filter](../EncodeZscale.html). |
 | `setparams=color_primaries=bt2020:color_trc=smpte2084` | Tag the frames, as the OCIO filter does not. |
+
+{: .note }
+**FFmpeg 8.1 and 9.0:** add a `format=rgb48le` filter after each `ocio` filter, e.g.
+`ocio=...:format=rgb48,format=rgb48le,zscale=...`. Without it, `ffmpeg` crashes (segmentation fault) when `zscale`
+follows the `ocio` filter, and in the [two-filter ACES 1.3 chain](#ocio-setups) the second `ocio` filter fails with
+"Bit-depth mismatch" first. The commands on this page are written for 9.1, which does not need it; the extra filter
+changes nothing in the output (9.1 gives identical pixels with and without it). Tested on 8.1, 9.0.2 and 9.1; see
+also [FFmpeg OCIO Filter](../FfmpegOcio.html).
 
 If you also need to resize, do it before the `ocio` filter (it is the slow part), using `zscale` since `scale` clamps scene-linear values; see [Resizing before or after the OCIO filter](../FfmpegOcio.html#filter-order-resizing-before-or-after-the-ocio-filter).
 
@@ -101,7 +109,7 @@ PQ10 is a simplified HDR format essentially HDR10 without the metadata. It uses 
 export OCIO=ocio://studio-config-v4.0.0_aces-v2.0_ocio-v2.5
 ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
     -c:v libx265 -tag:v hvc1 \
-    -vf "ocio=input=ACES2065-1:display=Rec.2100-PQ - Display:view=ACES 2.0 - HDR 1000 nits (P3 D65):format=rgb48,format=rgb48le,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084" \
+    -vf "ocio=input=ACES2065-1:display=Rec.2100-PQ - Display:view=ACES 2.0 - HDR 1000 nits (P3 D65):format=rgb48,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084" \
     -color_range tv -color_trc smpte2084 -color_primaries bt2020 -colorspace bt2020nc \
     -pix_fmt yuv444p10le \
     sparks2_pq1000_444.mov
@@ -117,7 +125,7 @@ ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
 | \-colorspace bt2020nc | Tagging the Y'CbCr as being encoded using the BT-2020 non-constant luminance. |
 | \-pix\_fmt yuv444p10le | Y'CbCr 444, although 422 in many cases is also fine. |
 
-In many cases this may be sufficient, particularly if you are using the ACES transforms that closely map to the maximum luminance of the review monitor (e.g. the 1000 nit view-transforms). It depends on how much the monitor can take advantage of the master-display parameters (see below).
+In many cases this may be sufficient, particularly if you are using the ACES transforms that closely map to the maximum luminance of the review monitor (e.g. the 1000 nit view-transforms). Whether HDR10 metadata would add anything is covered in the note under [PQ 422 FFmpeg H265 encoding](#pq-422-ffmpeg-h265-encoding).
 
 This will also work for other codecs such as H.264, vp9, ProRes, AV1, OpenAPV although you would need to change or remove the -tag:v flag.
 
@@ -129,12 +137,12 @@ This will also work for other codecs such as H.264, vp9, ProRes, AV1, OpenAPV al
 export OCIO=ocio://studio-config-v4.0.0_aces-v2.0_ocio-v2.5
 ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
     -c:v libx265 -tag:v hvc1 \
-    -vf "ocio=input=ACES2065-1:display=Rec.2100-PQ - Display:view=ACES 2.0 - HDR 1000 nits (P3 D65):format=rgb48,format=rgb48le,zscale=matrix=2020_ncl:range=limited:chromal=topleft:filter=lanczos,format=yuv420p10le,setparams=color_primaries=bt2020:color_trc=smpte2084" \
+    -vf "ocio=input=ACES2065-1:display=Rec.2100-PQ - Display:view=ACES 2.0 - HDR 1000 nits (P3 D65):format=rgb48,zscale=matrix=2020_ncl:range=limited:chromal=topleft:filter=lanczos,format=yuv420p10le,setparams=color_primaries=bt2020:color_trc=smpte2084" \
     sparks2_pq1000_420.mov
 ```
 
 | --- | --- |
-| \-vf "ocio=...:format=rgb48,format=rgb48le" | Apply the display transform to the EXRs (see [Choosing the OCIO display transform](#ocio-display-transform)). |
+| \-vf "ocio=...:format=rgb48" | Apply the display transform to the EXRs (see [Choosing the OCIO display transform](#ocio-display-transform)). |
 | zscale=...:chromal=topleft | Convert to limited range BT.2020 Y'CbCr, siting the chroma co-sited with the top-left luma sample and labelling the frames `topleft`. |
 | format=yuv420p10le | Subsample to 10-bit 4:2:0 here, after `zscale`, so the siting is applied by `zscale` rather than by a second conversion. |
 | setparams=... | Tag the BT.2020 primaries and PQ transfer function. |
@@ -189,7 +197,7 @@ comparisontest:
 -->
 ```console
 ffmpeg  \
-    -framerate 30 -start_number 6700 -i sparks2_pq1000/sparks2_pq1000.%05d.png   \
+    -framerate 24 -start_number 6700 -i sparks2_pq1000/sparks2_pq1000.%05d.png   \
     -c:v libx265   \
     -vf "zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084" \
  -tag:v hvc1  \
@@ -210,29 +218,52 @@ ffmpeg  \
 
 ### PQ 422 FFmpeg H265 encoding
 
-Here we are going to add the additional Mastering Display metadata, in addition to the parameters used by PQ10.
+The [PQ10](#pq10-ffmpeg-h265-encoding) encode at 4:2:2:
 
 ```console
 export OCIO=ocio://studio-config-v4.0.0_aces-v2.0_ocio-v2.5
 ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
     -c:v libx265 \
-    -vf "ocio=input=ACES2065-1:display=Rec.2100-PQ - Display:view=ACES 2.0 - HDR 1000 nits (P3 D65):format=rgb48,format=rgb48le,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084" \
+    -vf "ocio=input=ACES2065-1:display=Rec.2100-PQ - Display:view=ACES 2.0 - HDR 1000 nits (P3 D65):format=rgb48,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084" \
     -color_range tv -color_trc smpte2084 -color_primaries bt2020 -colorspace bt2020nc \
     -pix_fmt yuv422p10le -tag:v hvc1 \
-    -x265-params "colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:range=limited:master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1):max-cll=1000,400" \
     sparks2_pq1000_422.mov
 ```
+
+Without the `ocio` filter, use the PNG command in [PQ10 without the OCIO filter](#pq10-without-the-ocio-filter) with
+`-pix_fmt yuv422p10le`.
 
 x265's `hdr-opt=1` (HDR10 optimization) is left out: x265 only applies it to 10-bit 4:2:0 with BT.2020
 primaries and matrix and PQ transfer, and otherwise disables it with a "Recommended Settings for HDR10-opt"
 error. Add it for 10-bit 4:2:0 HDR10 deliveries.
 
-The HDR metadata parameters really is what separates HDR10 from PQ10. The parameters below are:
+{: .note }
+**Do you need the HDR metadata?** Not when the OCIO view already limits the picture to what the review display
+shows as it is: for example the `HDR 1000 nits (P3 D65)` view on a 1000 nit P3 monitor, or a Mac in the HDR Video
+preset. The pixels are then what was approved, and in our tests metadata that matched the content changed nothing.
+For internal review on a known display, PQ10 (no metadata) is enough.<br><br>
+It is useful when the file will be watched on displays you do not control, such as consumer TVs and other players,
+which tone map whatever they cannot show. Honest metadata (the display you limited the content to, and its real
+peak) tells them there is nothing to compress. Then it is safer than none, as players disagree about what to assume
+without it: 1000 cd/m<sup>2</sup> on a Mac, 10000 in libplacebo and mpv.<br><br>
+It is dangerous when it is wrong. A peak above the content's, such as 4000 nit values copied from a template onto
+1000 nit content, makes a player that uses it compress the whole picture to make room for highlights that are not
+there. BT.2020 mastering primaries on P3 content can make a player shift colors that were already in range. See
+[What players do with the metadata](#player-behaviour).
 
-* [Master Display](#master-display)  
-* [Max-CLL/Max-FALL](#max-cllmaxfall)
+### HDR10 metadata {#hdr10-metadata}
 
-It's worth noting that the definition below is for H264/H265, and may not be transferable to other codecs. We will attempt to document other appropriate settings. For H264/H265 the Master-display metadata is stored in the Supplemental Enhancement Information (SEI) block within the H264/H265 stream for the gory details see: [T-REC-H.265-202407-S](https://www.itu.int/rec/T-REC-H.265-202407-S/en)
+The static metadata is what separates HDR10 from PQ10. It has two parts, the [Master Display](#master-display)
+(SMPTE ST 2086) and the content light level ([Max-CLL/Max-FALL](#max-cllmaxfall), CTA-861.3), and a file can hold
+it in two places:
+
+* **The container**: the `mdcv` and `clli` boxes in MOV/MP4, `MasteringMetadata` in Matroska and WebM, the MXF
+  descriptor. This is what most players read, and it is the only place ProRes, DNxHR and VP9 can hold it.
+* **The bitstream**: an SEI message in H.264 and HEVC (see [T-REC-H.265-202407-S](https://www.itu.int/rec/T-REC-H.265-202407-S/en)),
+  metadata OBUs in AV1, APV metadata. It survives a remux to another container.
+
+A file is only safe if it has the metadata in both. [Adding the metadata with FFmpeg](#mastering-display-option)
+shows how.
 
 #### Master Display {#master-display}
 
@@ -240,16 +271,16 @@ It is possible to create encoded media without additional metadata (essentially 
 
 It's extremely rare to be doing the final color-correct on a monitor that fully supports rec2020, much more typical is one that has a P3 Gamut. The master-display parameter defines the colorimetry of the master display and the luminance range.
 
-The display volume can be controlled with the [master-display](https://x265.readthedocs.io/en/stable/cli.html#cmdoption-master-display) x265 parameter, that can be passed through FFmpeg. We commonly see P3 values defined in a SEI info block (Supplemental Enhancement Information):
+FFmpeg's `-mastering_display` option (9.0 and later) and x265's [master-display](https://x265.readthedocs.io/en/stable/cli.html#cmdoption-master-display) parameter both take it in the same form. For a P3 mastering display at 1000 nits:
 
 ```console
-master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
+G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
 ```
 
 This maps to:
 
 ```console
-master-display=G( Gx, Gy )B( Bx, By )R( Rx, Ry )WP( Wx, Wy )L( max_nits, min_nits )
+G( Gx, Gy )B( Bx, By )R( Rx, Ry )WP( Wx, Wy )L( max_luminance, min_luminance )
 ```
 
 Where (Gx, Gy), (Bx, By) and r(Rx, Ry) define the primaries of the color volume, so [P3](https://en.wikipedia.org/wiki/DCI-P3) has a color primaries:
@@ -268,14 +299,14 @@ Lastly, the Luminance is defined as L(MAX\_NITS\*10000, MIN\_NITS\*10000) so for
 For reference the full rec2020 display values would be:
 
 ```console
-master-display=G(8500,39850)B(6550,2300)R(35400,14600)WP(15635,16450)L(10000000,1)
+G(8500,39850)B(6550,2300)R(35400,14600)WP(15635,16450)L(10000000,1)
 ```
 
 Reminder, this does NOT need to match the colorspace/primaries of the overall encoding container, you should not use this unless you actually Master the content on a rec2020 display. Using the P3 monitor values (or whatever display you are using) gives a clue to the display that it should not be using values outside of that gamut, this ensures that you get the colors that the creators expect. The problem is that this does assume quite a bit of the hardware interpreting these values, so in many cases it may be best to limit the source content as much as possible to a P3 gamut (or less).
 
 #### Max-cll/MaxFALL
 
-The [max-cll](https://x265.readthedocs.io/en/stable/cli.html#cmdoption-max-cll) parameter in h265 is actually two parameters:
+The content light level is two values, given to `-content_light` (or x265's [max-cll](https://x265.readthedocs.io/en/stable/cli.html#cmdoption-max-cll)) as `MaxCLL,MaxFALL`:
 
 * Maximum content light level (MaxCLL) \- this is the luminance of the brightest pixel (in Nits) of the entire video stream.  
 * Maximum frame average light level (MaxFALL) \- this is the highest frame-average luminance in the video stream (in Nits): the average is taken over each frame, and the value is that of the brightest frame.
@@ -353,9 +384,85 @@ Results on a MacBook Pro (M2 Max, XDR screen), macOS 26.6, in Safari (the color 
 
 </details>
 
-### PQ 422 without the OCIO filter
+#### Adding the metadata with FFmpeg {#mastering-display-option}
 
-The same encode from the PNG files made with `oiiotool` in [PQ10 without the OCIO filter](#pq10-without-the-ocio-filter):
+FFmpeg 9.0 added two input options, `-mastering_display` and `-content_light`. Put them before `-i`. They attach the
+metadata to the frames, so both the encoder and the muxer write it, and they take the values described above
+whatever the codec. Before 9.0, the only way was each encoder's own parameters (listed in the
+[table below](#hdr-metadata-codecs)), which reach the bitstream but not the container.
+
+With the `ocio` filter, add the two options to the [PQ 422](#pq-422-ffmpeg-h265-encoding) command, before the
+EXR input's `-i`. The metadata is passed through the `ocio`, `zscale` and `setparams` filters, and ends up in both
+the MOV boxes and the HEVC SEI (tested on FFmpeg 9.0.2 and 9.1):
+
+```console
+export OCIO=ocio://studio-config-v4.0.0_aces-v2.0_ocio-v2.5
+ffmpeg -mastering_display "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)" -content_light "1000,400" \
+    -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
+    -c:v libx265 \
+    -vf "ocio=input=ACES2065-1:display=Rec.2100-PQ - Display:view=ACES 2.0 - HDR 1000 nits (P3 D65):format=rgb48,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084" \
+    -color_range tv -colorspace bt2020nc \
+    -pix_fmt yuv422p10le -tag:v hvc1 \
+    sparks2_pq1000_422.mov
+```
+
+They are input options, so they apply to the input that follows them: they can go anywhere among that input's
+options (`-framerate`, `-start_number`), but not after its `-i`, where FFmpeg rejects them as output options.
+
+The same encode both ways, from the PNG files made in [PQ10 without the OCIO filter](#pq10-without-the-ocio-filter).
+With FFmpeg 9.0 and later:
+
+<!---
+name: test_pq1000_mastering_display
+requires:
+  ffmpeg: ">=9.0"
+sources: 
+- sourceimages/smptehdbars_10.dpx.yml
+comparisontest:
+   - testtype: ycbcr
+     matrix: bt2020nc
+     # Limits (10-bit code values): as test_pq1000, the same encode with the x265 parameters, FFmpeg 9.0.2 and 9.1, 2026-11-29.
+   - testtype: assertresults
+     tests:
+     - assert: between
+       value: white_error_10bit
+       between: [-1.5, 1.5]
+     - assert: less
+       value: p99_error_10bit
+       less: 9
+     - assert: less
+       value: mean_error_10bit
+       less: 2.0
+     - assert: stringmatch
+       value: color_primaries
+       string: bt2020
+     - assert: stringmatch
+       value: color_transfer
+       string: smpte2084
+     - assert: stringmatch
+       value: mastering_display
+       string: G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
+     - assert: stringmatch
+       value: content_light
+       string: 1000,400
+     - assert: stringmatch
+       value: bitstream_mastering_display
+       string: G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
+     - assert: stringmatch
+       value: bitstream_content_light
+       string: 1000,400
+-->
+```console
+ffmpeg -mastering_display "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)" -content_light "1000,400" \
+    -framerate 24 -start_number 6700 -i sparks2_pq1000/sparks2_pq1000.%05d.png   \
+    -c:v libx265   \
+    -vf "zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084" \
+    -color_range tv   -colorspace bt2020nc  \
+    -pix_fmt yuv422p10le  -tag:v hvc1  \
+    sparks2_pq1000_422.mov
+```
+
+With FFmpeg 8.x and earlier, through x265's parameters:
 
 <!---
 name: test_pq1000
@@ -382,10 +489,20 @@ comparisontest:
      - assert: stringmatch
        value: color_transfer
        string: smpte2084
+     # x265's own parameters reach the SEI but not the MOV mdcv/clli boxes (8.1, 9.0.2).
+     - assert: stringmatch
+       value: bitstream_mastering_display
+       string: G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
+     - assert: stringmatch
+       value: bitstream_content_light
+       string: 1000,400
+     - assert: stringmatch
+       value: mastering_display
+       string: none
 -->
 ```console
 ffmpeg  \
-    -framerate 30 -start_number 6700 -i sparks2_pq1000/sparks2_pq1000.%05d.png   \
+    -framerate 24 -start_number 6700 -i sparks2_pq1000/sparks2_pq1000.%05d.png   \
     -c:v libx265   \
     -vf "zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084" \
     -color_range tv   -color_trc smpte2084   -color_primaries bt2020   -colorspace bt2020nc  \
@@ -394,44 +511,50 @@ ffmpeg  \
     sparks2_pq1000_422.mov
 ```
 
-### SVT-AV1
+| | `-mastering_display`, `-content_light` | `-x265-params master-display=...:max-cll=...` |
+| :--- | :--- | :--- |
+| FFmpeg versions | 9.0 and later | All |
+| Codecs | All of those below, with the same values | `libx265` only; x264 and SVT-AV1 have their own names, and SVT-AV1 its own units |
+| In the bitstream (HEVC SEI) | Yes | Yes |
+| In the container (MOV/MP4 `mdcv`/`clli`) | Yes | **No**: a player that reads only the boxes sees no metadata |
 
-SVT-AV1 encoder also has command line parameters that need to be passed in:  
+(Tested on 8.1, 9.0.2 and 9.1. `colorprim`, `transfer`, `colormatrix` and `range` in the x265 parameters are
+not needed, as `libx265` takes them from the frames, but they do no harm while they agree with the filters.)
 
-```console
-ffmpeg \
-    -i input.mp4 \
-    -c:v libsvtav1 -pix_fmt yuv420p10le \
-    -svtav1-params "preset=6:crf=28:enable-hdr=1:color-primaries=9:transfer-characteristics=16:matrix-coefficients=9:mastering-display=G(0.265,0.69)B(0.15,0.06)R(0.68,0.32)WP(0.3127,0.329)L(1000,0.0001):content-light=1000,400" \
-    output.mov
- ```
+{: .note }
+The examples use `libx265`, but `-mastering_display` and `-content_light` work the same with each encoder in the
+table below: change `-c:v`, `-pix_fmt` and the tag for the codec, and leave the two options as they are. There is
+no need for SVT-AV1's own units, or for `mkvmerge` with VP9.
 
-The parameters are similar but the units are quite different. The mastering-display are in the original 0-1 primary values, with the Luminance in nits. It's also worth noting that SVT-AV1 only supports 4:2:0.
+#### Which codecs keep the metadata {#hdr-metadata-codecs}
 
-See:
+What `-mastering_display` and `-content_light` write for each encoder (tested on FFmpeg 9.0.2 and 9.1 with
+`enctests/test_configs/hdr_metadata_tests.yml`, which checks the values as well as their presence), and what you
+had to do before 9.0:
 
-* [svt-av1 parameters](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/Parameters.md#2-av1-metadata)
+| Encoder | Container | Bitstream | Before FFmpeg 9.0 |
+| :--- | :--- | :--- | :--- |
+| `libx265` | MP4, MOV, MKV: yes | yes | `-x265-params "master-display=...:max-cll=1000,400"`, same values; bitstream only |
+| `libx264` | MP4: yes | yes | `-x264-params "mastering-display=...:cll=1000,400"`, same values; bitstream only |
+| `libsvtav1` | MP4, MKV, WebM: yes | yes | `-svtav1-params "mastering-display=G(0.265,0.69)B(0.15,0.06)R(0.68,0.32)WP(0.3127,0.329)L(1000,0.0001):content-light=1000,400"`: chromaticities as 0-1 fractions and luminance in nits ([parameters](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/Parameters.md#2-av1-metadata)); bitstream only |
+| `liboapv` (OpenAPV) | MP4: yes | yes | not checked |
+| `libaom-av1` | MP4, WebM: yes | **no**: a remux to another container loses it | not checked |
+| `hevc_videotoolbox` | MOV: yes | **no**: a remux to another container loses it | not checked |
+| `libvpx-vp9` | WebM: yes | not part of the VP9 format | No way in FFmpeg; add it afterwards with [mkvmerge](https://mkvtoolnix.download/doc/mkvmerge.html) (see [VP9 HDR encoding](https://developers.google.com/media/vp9/hdr-encoding)) |
+| `prores_ks`, `prores_videotoolbox` | MOV: yes | not checked (`trace_headers` cannot read it) | No way found |
+| `dnxhd` (DNxHR) | MOV: yes. MXF: mastering display only, **no content light level** | not checked | No way found |
+| `ffv1` | MKV: yes | not checked | not checked |
 
-### VP9
+The encoders' own parameters were tested on 8.1 and 9.0.2. To check a file, `ffprobe -show_entries
+stream_side_data_list` lists what the container holds.
 
-To specify the display-master parameters with VP9, you need to use the  [mkvmerge](https://mkvtoolnix.download/doc/mkvmerge.html) tool, which is part of [mkvtoolnix](https://mkvtoolnix.download/) to apply the metadata once the file has been created. For more information, please see: [https://developers.google.com/media/vp9/hdr-encoding](https://developers.google.com/media/vp9/hdr-encoding)
-
-It is currently not possible to add this metadata with FFmpeg, but this hopefully will be addressed.
-
-### ProRes
-
-ProRes does have the ability to add the Mastering Display Metadata, and while it seems ffmpeg can convert a file with it to another, preserving the metadata, there does not appear a way to add it to a newly created ProRes file (if you know how to, do please let us know).
-
-An example of this file is the [NAS Sole Mates ASWF DPEL HDR Production Sample](https://dpel-assets.aswf.io/solemates/quicktime_media-sdr_hdr-v1.0.0.zip), and if you look at the file with ffprobe, you will see:
-
-```console
-    Side data:
-      Mastering Display Metadata, has_primaries:1 has_luminance:1 r(0.6800,0.3200) g(0.2650,0.6900) b(0.1500 0.0600) wp(0.3127, 0.3290) min_luminance=0.000100, max_luminance=1000.000000
-```
+**Do not give the metadata twice with different values.** With both `-mastering_display` and an encoder's own
+parameter, `-mastering_display` sets the container and the encoder's parameter sets the bitstream, so the two can
+disagree (tested with x265, x264 and SVT-AV1). Use only the FFmpeg options, or make the values identical.
 
 ## HLG
 
-[HLG](https://en.wikipedia.org/wiki/Hybrid_log%E2%80%93gamma) encoding, developed by NHK and the BBC. It's designed to be backwards compatible with the EOTF to SDR but with an extension for higher intensities. It has a more limited maximum peak brightness of 5000 nits rather than 10000 nits for PQ (although 1000 is more common).
+[HLG](https://en.wikipedia.org/wiki/Hybrid_log%E2%80%93gamma) encoding, developed by NHK and the BBC. It's designed to be backwards compatible with the EOTF to SDR but with an extension for higher intensities. Unlike PQ, which is absolute and goes up to 10000 nits, HLG is relative and has no fixed peak brightness: the display's peak sets the result, and BT.2100 uses 1000 nits as the nominal reference.
 
 It is also designed to adapt to the surrounding room light levels, unlike PQ which is fixed. The downside is that this adaptation could affect the media in unexpected ways. For this reason (and others) we do recommend using PQ10 instead.
 
@@ -445,7 +568,7 @@ As for PQ (see [Choosing the OCIO display transform](#ocio-display-transform)), 
 export OCIO=ocio://studio-config-v4.0.0_aces-v2.0_ocio-v2.5
 ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
     -c:v libx265 -tag:v hvc1 \
-    -vf "ocio=input=ACES2065-1:display=Rec.2100-HLG - Display:view=ACES 2.0 - HDR 1000 nits (P3 D65):format=rgb48,format=rgb48le,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=arib-std-b67" \
+    -vf "ocio=input=ACES2065-1:display=Rec.2100-HLG - Display:view=ACES 2.0 - HDR 1000 nits (P3 D65):format=rgb48,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=arib-std-b67" \
     -color_range tv -color_trc arib-std-b67 -color_primaries bt2020 -colorspace bt2020nc \
     -pix_fmt yuv444p10le \
     -x265-params "atc-sei=18:pic-struct=0" \
@@ -462,7 +585,7 @@ ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
 
 | --- | --- |
 | -color_range tv | Set the output range to be tv (limited) range. |
-| -color_trc arib-std-b67 | ARIB STD-B67 is the HLG reference EOTF |
+| -color_trc arib-std-b67 | The transfer tag for HLG: the ARIB STD-B67 OETF (the display side is defined in BT.2100) |
 | -color_primaries bt2020 | Use the bt2020 color primaries |
 | -colorspace bt2020nc | Tagging the Y'CbCr as being encoded using the BT-2020 non-constant luminance. |
 | -pix_fmt yuv444p10le | Y'CbCr 4:4:4 10-bit output |
@@ -520,7 +643,7 @@ comparisontest:
        string: arib-std-b67
 -->
 ```console
-ffmpeg -framerate 30 -start_number 6700 -i sparks2_hlg/sparks2_hlg.%05d.png   \
+ffmpeg -framerate 24 -start_number 6700 -i sparks2_hlg/sparks2_hlg.%05d.png   \
     -c:v libx265  -tag:v hvc1  \
     -vf "zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=arib-std-b67" \
     -color_range tv   -color_trc arib-std-b67   -color_primaries bt2020   -colorspace bt2020nc  \

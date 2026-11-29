@@ -307,6 +307,8 @@ As well as what the comparison measures, every encode records what FFmpeg wrote 
 | `bitstream_chroma_loc` | The chroma location in the bitstream (H.264/HEVC, AV1), or `not written`. |
 | `prores_header` | Primaries/transfer/matrix in the ProRes frame header, which the encoder writes separately from `colr`. |
 | `container_chroma_siting` | The MKV `ChromaSitingHorz`/`Vert` elements, or the MXF descriptor's siting. |
+| `mastering_display`, `content_light` | The mastering display color volume and the content light level (`MaxCLL,MaxFALL`) the container stores (MOV/MP4 `mdcv`/`clli`, Matroska, MXF), or `none`. `mastering_display` is in x265's `master-display` units whatever the codec, e.g. `G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)`. |
+| `bitstream_mastering_display`, `bitstream_content_light` | The same, read from the SEI (H.264, HEVC), metadata OBUs (AV1) or APV metadata with `trace_headers`, converted to the same units, or `not written`. Not recorded for codecs `trace_headers` cannot read (ProRes, DNxHR, FFV1). `test_configs/hdr_metadata_tests.yml` asserts these for each codec and container. |
 | `auto_conversions` | Conversions FFmpeg inserted itself that change the color space or range, e.g. `rgb48be gbr pc -> yuv444p10le bt709 tv`, or `none`. |
 | `encoder_library` | The encoder library's version as it logs it, e.g. `x265 3.6+1-aa7f602f7`. |
 | `decoder` | The decoder FFmpeg picks for the file, with `(fails)` if it cannot decode it. |

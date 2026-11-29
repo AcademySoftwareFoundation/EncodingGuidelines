@@ -1,0 +1,371 @@
+# HDR static metadata: does each encoder and container keep the mastering display colour volume and the content
+# light level (MaxCLL, MaxFALL) that we give it? See HDR_Encoding.md.
+#
+# FFmpeg 9.0 added -mastering_display and -content_light. They are input options (before -i) that attach the
+# metadata to the frames, so the encoder and the muxer both see it. Two places can hold it:
+#   container    -- mdcv/clli boxes in MOV/MP4, MasteringMetadata in Matroska/WebM, the MXF descriptor. This is
+#                   what most players and Apple's tools read. Result fields: mastering_display, content_light.
+#   bitstream    -- SEI (H.264, HEVC), metadata OBUs (AV1), APV metadata. Survives a remux to any container.
+#                   Result fields: bitstream_mastering_display, bitstream_content_light, read with trace_headers.
+# Both are reported in x265's master-display units, whatever the codec stores (testframework/stream_metadata.py),
+# so one expected string covers every codec. Codecs trace_headers cannot read (ProRes, DNxHR, FFV1) have no
+# bitstream fields, and the bitstream asserts skip them.
+#
+# The wedges that fail on purpose carry a known_issue block, so a FAIL is a change and an unexpected pass means an
+# upstream fix. Run on 2026-11-29 on 8.1 (only test_hdr_meta_own_flags runs; the rest need 9.0), 9.0.2 and 9.1
+# (a development build): 17 wedges pass and 6 are known issues, the same on 9.0.2 and 9.1.
+
+test_hdr_meta_mp4:
+  name: test_hdr_meta_mp4
+  description: -mastering_display and -content_light into MP4, container and bitstream.
+  app: ffmpeg
+  requires:
+    ffmpeg: ">=9.0"
+  suffix: .mp4
+  sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  encoding_template: 'ffmpeg -mastering_display "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)" -content_light "1000,400" {input_args} -i "{source}" -frames:v {duration} {encoding_args} -y "{outfile}"'
+  comparisontest: &hdr_both
+  - testtype: ycbcr
+    matrix: bt2020nc
+    range: tv
+  - testtype: assertresults
+    tests:
+    - assert: stringmatch
+      value: mastering_display
+      string: G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
+    - assert: stringmatch
+      value: content_light
+      string: 1000,400
+    - assert: stringmatch
+      value: bitstream_mastering_display
+      string: G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
+    - assert: stringmatch
+      value: bitstream_content_light
+      string: 1000,400
+  wedges:
+    libx264:
+      -c:v: libx264
+      -preset: ultrafast
+      -pix_fmt: yuv420p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    libx265:
+      -c:v: libx265
+      -preset: ultrafast
+      -pix_fmt: yuv420p10le
+      -tag:v: hvc1
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    libsvtav1:
+      -c:v: libsvtav1
+      -preset: 10
+      -pix_fmt: yuv420p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    liboapv:
+      -c:v: liboapv
+      -preset: fast
+      -qp: 20
+      -pix_fmt: yuv422p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    libaom-av1:
+      -c:v: libaom-av1
+      -cpu-used: 8
+      -crf: 30
+      -pix_fmt: yuv420p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+      known_issue:
+        note: "libaom-av1 writes the container boxes, but no metadata OBUs in the bitstream (9.0.2); a remux to another container loses the metadata"
+
+test_hdr_meta_mkv:
+  name: test_hdr_meta_mkv
+  description: -mastering_display and -content_light into Matroska, container and bitstream.
+  app: ffmpeg
+  requires:
+    ffmpeg: ">=9.0"
+  suffix: .mkv
+  sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  encoding_template: 'ffmpeg -mastering_display "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)" -content_light "1000,400" {input_args} -i "{source}" -frames:v {duration} {encoding_args} -y "{outfile}"'
+  comparisontest: *hdr_both
+  wedges:
+    libx265:
+      -c:v: libx265
+      -preset: ultrafast
+      -pix_fmt: yuv420p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    libsvtav1:
+      -c:v: libsvtav1
+      -preset: 10
+      -pix_fmt: yuv420p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    ffv1:
+      # Lossless intermediate; trace_headers cannot read it, so only the container is checked.
+      -c:v: ffv1
+      -pix_fmt: yuv420p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+
+test_hdr_meta_mov:
+  name: test_hdr_meta_mov
+  description: -mastering_display and -content_light into QuickTime MOV (ProRes, DNxHR, HEVC), container and bitstream.
+  app: ffmpeg
+  requires:
+    ffmpeg: ">=9.0"
+  suffix: .mov
+  sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  encoding_template: 'ffmpeg -mastering_display "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)" -content_light "1000,400" {input_args} -i "{source}" -frames:v {duration} {encoding_args} -y "{outfile}"'
+  comparisontest: *hdr_both
+  wedges:
+    libx265:
+      -c:v: libx265
+      -preset: ultrafast
+      -pix_fmt: yuv420p10le
+      -tag:v: hvc1
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    hevc_videotoolbox:
+      -c:v: hevc_videotoolbox
+      -tag:v: hvc1
+      -pix_fmt: p010le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+      known_issue:
+        note: "hevc_videotoolbox writes the container boxes, but no SEI in the bitstream (9.0.2); a remux to another container loses the metadata"
+    prores_ks:
+      -c:v: prores_ks
+      -profile:v: 3
+      -pix_fmt: yuv422p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    prores_videotoolbox:
+      -c:v: prores_videotoolbox
+      -profile:v: 3
+      -pix_fmt: p210le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    dnxhr_hqx:
+      -c:v: dnxhd
+      -profile:v: dnxhr_hqx
+      -pix_fmt: yuv422p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+
+test_hdr_meta_webm:
+  name: test_hdr_meta_webm
+  description: -mastering_display and -content_light into WebM. VP9 has no metadata in its bitstream, only the container.
+  app: ffmpeg
+  requires:
+    ffmpeg: ">=9.0"
+  suffix: .webm
+  sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  encoding_template: 'ffmpeg -mastering_display "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)" -content_light "1000,400" {input_args} -i "{source}" -frames:v {duration} {encoding_args} -y "{outfile}"'
+  comparisontest:
+  - testtype: ycbcr
+    matrix: bt2020nc
+    range: tv
+  - testtype: assertresults
+    tests:
+    - assert: stringmatch
+      value: mastering_display
+      string: G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
+    - assert: stringmatch
+      value: content_light
+      string: 1000,400
+  wedges:
+    libvpx-vp9:
+      -c:v: libvpx-vp9
+      -deadline: realtime
+      -pix_fmt: yuv420p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    libsvtav1:
+      -c:v: libsvtav1
+      -preset: 10
+      -pix_fmt: yuv420p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    libaom-av1:
+      -c:v: libaom-av1
+      -cpu-used: 8
+      -crf: 30
+      -pix_fmt: yuv420p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+
+test_hdr_meta_mxf:
+  name: test_hdr_meta_mxf
+  description: -mastering_display and -content_light into MXF (DNxHR). The MXF descriptor has no content light level.
+  app: ffmpeg
+  requires:
+    ffmpeg: ">=9.0"
+  suffix: .mxf
+  sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  encoding_template: 'ffmpeg -mastering_display "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)" -content_light "1000,400" {input_args} -i "{source}" -frames:v {duration} {encoding_args} -y "{outfile}"'
+  comparisontest:
+  - testtype: ycbcr
+    matrix: bt2020nc
+    range: tv
+  - testtype: assertresults
+    tests:
+    - assert: stringmatch
+      value: mastering_display
+      string: G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
+    - assert: stringmatch
+      value: content_light
+      string: 1000,400
+  wedges:
+    dnxhr_hqx:
+      -c:v: dnxhd
+      -profile:v: dnxhr_hqx
+      -pix_fmt: yuv422p10le
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+      known_issue:
+        note: "the MXF muxer writes the mastering display but not the content light level (9.0.2)"
+
+# The encoder's own flags, which work on every FFmpeg version, without -mastering_display. They reach the
+# bitstream (SEI, OBU) but FFmpeg does not put them in the container, so a player that reads the mdcv/clli boxes
+# sees nothing. The container asserts are the result we would want; the wedges are known issues.
+test_hdr_meta_own_flags:
+  name: test_hdr_meta_own_flags
+  description: The encoder's own HDR flags (-x265-params, -x264-params, -svtav1-params), with no -mastering_display.
+  app: ffmpeg
+  suffix: .mp4
+  sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  encoding_template: 'ffmpeg {input_args} -i "{source}" -frames:v {duration} {encoding_args} -y "{outfile}"'
+  comparisontest:
+  - testtype: ycbcr
+    matrix: bt2020nc
+    range: tv
+  - testtype: assertresults
+    tests:
+    - assert: stringmatch
+      value: bitstream_mastering_display
+      string: G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
+    - assert: stringmatch
+      value: bitstream_content_light
+      string: 1000,400
+    - assert: stringmatch
+      value: mastering_display
+      string: G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
+    - assert: stringmatch
+      value: content_light
+      string: 1000,400
+  wedges:
+    libx265:
+      -c:v: libx265
+      -preset: ultrafast
+      -pix_fmt: yuv420p10le
+      -tag:v: hvc1
+      -x265-params: "master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1):max-cll=1000,400"
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+      known_issue:
+        note: "x265's own flags reach the SEI, not the mdcv/clli boxes; use -mastering_display (9.0+) for those"
+    libx264:
+      -c:v: libx264
+      -preset: ultrafast
+      -pix_fmt: yuv420p10le
+      -x264-params: "mastering-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1):cll=1000,400"
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+      known_issue:
+        note: "x264's own flags reach the SEI, not the mdcv/clli boxes; use -mastering_display (9.0+) for those"
+    libsvtav1:
+      -c:v: libsvtav1
+      -preset: 10
+      -pix_fmt: yuv420p10le
+      # SVT-AV1 takes chromaticities as 0-1 fractions and luminance in nits, not x265's integer units.
+      -svtav1-params: "mastering-display=G(0.265,0.69)B(0.15,0.06)R(0.68,0.32)WP(0.3127,0.329)L(1000,0.0001):content-light=1000,400"
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+      known_issue:
+        note: "SVT-AV1's own flags reach the metadata OBUs, not the mdcv/clli boxes; use -mastering_display (9.0+) for those"
+
+# Both at once, with different values. -mastering_display sets the container boxes; the encoder's own flag sets what
+# it writes into the bitstream, so the two can disagree. Pin that, so a change in which one wins shows up. To
+# avoid a file whose boxes and SEI differ, give the same values to both, or use only -mastering_display.
+test_hdr_meta_precedence:
+  name: test_hdr_meta_precedence
+  description: -mastering_display (1000 nit) with an encoder flag that says 4000 nit; which one ends up where.
+  app: ffmpeg
+  requires:
+    ffmpeg: ">=9.0"
+  suffix: .mp4
+  sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  encoding_template: 'ffmpeg -mastering_display "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)" -content_light "1000,400" {input_args} -i "{source}" -frames:v {duration} {encoding_args} -y "{outfile}"'
+  comparisontest:
+  - testtype: ycbcr
+    matrix: bt2020nc
+    range: tv
+  - testtype: assertresults
+    tests:
+    - assert: stringmatch
+      value: mastering_display
+      string: G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)
+    - assert: stringmatch
+      value: content_light
+      string: 1000,400
+    - assert: stringmatch
+      value: bitstream_mastering_display
+      string: G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(40000000,50)
+    - assert: stringmatch
+      value: bitstream_content_light
+      string: 4000,1000
+  wedges:
+    libx265:
+      -c:v: libx265
+      -preset: ultrafast
+      -pix_fmt: yuv420p10le
+      -tag:v: hvc1
+      -x265-params: "master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(40000000,50):max-cll=4000,1000"
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    libx264:
+      -c:v: libx264
+      -preset: ultrafast
+      -pix_fmt: yuv420p10le
+      -x264-params: "mastering-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(40000000,50):cll=4000,1000"
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
+    libsvtav1:
+      -c:v: libsvtav1
+      -preset: 10
+      -pix_fmt: yuv420p10le
+      -svtav1-params: "mastering-display=G(0.265,0.69)B(0.15,0.06)R(0.68,0.32)WP(0.3127,0.329)L(4000,0.005):content-light=4000,1000"
+      -vf: '"zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"'
+      -color_range: tv
+      -colorspace: bt2020nc
