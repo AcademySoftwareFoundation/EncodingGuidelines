@@ -62,7 +62,7 @@ comparisontest:
        string: iec61966-2-1
 -->
 ```console
-ffmpeg -r 24 -start_number 100 -i inputfile.%04d.png \
+ffmpeg -framerate 24 -start_number 100 -i inputfile.%04d.png \
          -pix_fmt yuv422p10le -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
         -frames:v 100 -c:v prores_ks -profile:v 3 -vendor apl0 \
         -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc iec61966-2-1 \
@@ -192,7 +192,7 @@ comparisontest:
        string: bt709
 -->
 ```console
-ffmpeg -r 24 -start_number 1 -i inputfile.%04d.png  \
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png  \
          -pix_fmt yuv422p10le \
         -vf "zscale=matrix=709:range=limited:filter=lanczos,format=yuv422p10le,setparams=color_primaries=bt709:color_trc=bt709" \
         -frames:v 100 -c:v prores_videotoolbox -profile:v 3  \

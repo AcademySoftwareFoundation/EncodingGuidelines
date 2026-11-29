@@ -62,7 +62,7 @@ comparisontest:
        string: nclc 1/13/5
 -->
 ```console
-ffmpeg -r 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 \
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 \
    -vf "setparams=color_primaries=bt709:color_trc=iec61966-2-1" -colorspace bt470bg \
    -c:v mjpeg -qscale:v 2 outputfile.mov
 ```
@@ -102,7 +102,7 @@ oiiotool -v --parallel-frames -i PNGFILES.%05d.png --compression jpeg:95 -o JPEG
 and then stitch them together with:
 
 ```console
-ffmpeg -f image2 -r 24 -i JPEGFILES.%05d.jpg -vcodec copy outputfile.mov
+ffmpeg -f image2 -framerate 24 -i JPEGFILES.%05d.jpg -vcodec copy outputfile.mov
 ```
 
 This gives you more fine grain control over the quality setting, although it gives you less control over the jpeg compression, since it will always be YUV420, where you do get more control with FFmpeg.

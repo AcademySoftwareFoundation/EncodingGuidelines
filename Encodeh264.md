@@ -65,7 +65,7 @@ comparisontest:
        string: nclx 1/13/1 tv
 -->
 ```console
-ffmpeg -r 24 -start_number 100 -i inputfile.%04d.png -frames:v 200 -c:v libx264 \
+ffmpeg -framerate 24 -start_number 100 -i inputfile.%04d.png -frames:v 200 -c:v libx264 \
         -pix_fmt yuv420p10le -crf 18 -preset slow \
         -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
         -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc iec61966-2-1 \
@@ -148,7 +148,7 @@ ffmpeg -i input.mov -c:v h264_nvenc -preset slow -rc vbr -cq 19 -pix_fmt yuv420p
 To achieve mathematically lossless encoding with `libx264`, use `-qp 0`. `-crf 0` is not lossless at 10-bit: it gave errors of up to 94 code values where `-qp 0` was exact (FFmpeg 6.1.6, 7.1.5 and 9.0.2). Only the encode is lossless; the RGB to Y'CbCr conversion before it still rounds. Lossless files can be extremely large and may not play back in standard web browsers.
 
 ```console
-ffmpeg -r 24 -start_number 1 -i inputfile.%04d.png \
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png \
     -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
     -c:v libx264 -qp 0 -pix_fmt yuv444p10le -color_range tv -colorspace bt709 output_lossless.mp4
 ```
