@@ -62,7 +62,7 @@ comparisontest:
        string: iec61966-2-1
 -->
 ```console
-ffmpeg -r 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 \
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 \
     -c:v libvpx -crf 20 -b:v 200M -pix_fmt yuv420p \
     -qmin 0 -qmax 50 -quality good -speed 4 \
    -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \

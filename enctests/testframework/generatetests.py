@@ -98,7 +98,7 @@ def main():
         template = re.sub("\s-frames:v\s\S+\s", ' -frames:v {duration} ', template)
 
         # input arg flags.
-        for arg in ['-r', '-start_number']:
+        for arg in ['-r', '-framerate', '-start_number']:
             template = re.sub("\s%s\s\S+\s" % arg, ' ', template) 
         
         wedge = {}

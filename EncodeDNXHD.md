@@ -61,7 +61,7 @@ comparisontest:
        string: bt709
 -->
 ```console
-ffmpeg -r 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 -c:v dnxhd \
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 -c:v dnxhd \
     -pix_fmt yuv422p10le -profile:v dnxhr_hqx \
     -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=bt709" \
     -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -y  outputfile.mov
@@ -129,7 +129,7 @@ comparisontest:
        string: bt709
 -->
 ```console
-ffmpeg -y -r 24 -i inputfile.%04d.png -frames:v 100 \
+ffmpeg -y -framerate 24 -i inputfile.%04d.png -frames:v 100 \
      -c:v dnxhd -profile:v dnxhr_444 \
      -vf "setparams=color_primaries=bt709:color_trc=bt709" \
      -color_primaries bt709 -color_range pc -color_trc bt709 -colorspace rgb \
@@ -173,7 +173,7 @@ comparisontest:
        string: bt709
 -->
 ```console
-ffmpeg -y -r 24 -start_number 2500 -i inputfile.%04d.png  -frames:v 100 \
+ffmpeg -y -framerate 24 -start_number 2500 -i inputfile.%04d.png  -frames:v 100 \
     -pix_fmt yuv422p \
     -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=bt709" \
     -c:v dnxhd -profile:v dnxhr_sq \
@@ -218,7 +218,7 @@ comparisontest:
        string: bt709
 -->
 ```console
-ffmpeg -y -r 24 -i inputfile.%04d.png -frames:v 100 \
+ffmpeg -y -framerate 24 -i inputfile.%04d.png -frames:v 100 \
     -pix_fmt yuv422p \
     -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=bt709" \
     -c:v dnxhd -profile:v dnxhr_sq \
@@ -275,7 +275,7 @@ comparisontest:
        string: bt709
 -->
 ```console
-ffmpeg -y -r 24 -i inputfile.%04d.png -frames:v 100 \
+ffmpeg -y -framerate 24 -i inputfile.%04d.png -frames:v 100 \
     -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=bt709" \
     -pix_fmt yuv422p10 -c:v dnxhd -b:v 175M \
      -color_primaries bt709 -color_range tv -color_trc bt709 -colorspace bt709 \

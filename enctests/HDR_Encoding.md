@@ -189,7 +189,7 @@ comparisontest:
 -->
 ```console
 ffmpeg  \
-    -r 30 -start_number 6700 -i sparks2_pq1000/sparks2_pq1000.%05d.png   \
+    -framerate 30 -start_number 6700 -i sparks2_pq1000/sparks2_pq1000.%05d.png   \
     -c:v libx265   \
     -vf "zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084" \
  -tag:v hvc1  \
@@ -385,7 +385,7 @@ comparisontest:
 -->
 ```console
 ffmpeg  \
-    -r 30 -start_number 6700 -i sparks2_pq1000/sparks2_pq1000.%05d.png   \
+    -framerate 30 -start_number 6700 -i sparks2_pq1000/sparks2_pq1000.%05d.png   \
     -c:v libx265   \
     -vf "zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084" \
     -color_range tv   -color_trc smpte2084   -color_primaries bt2020   -colorspace bt2020nc  \
@@ -520,7 +520,7 @@ comparisontest:
        string: arib-std-b67
 -->
 ```console
-ffmpeg -r 30 -start_number 6700 -i sparks2_hlg/sparks2_hlg.%05d.png   \
+ffmpeg -framerate 30 -start_number 6700 -i sparks2_hlg/sparks2_hlg.%05d.png   \
     -c:v libx265  -tag:v hvc1  \
     -vf "zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=arib-std-b67" \
     -color_range tv   -color_trc arib-std-b67   -color_primaries bt2020   -colorspace bt2020nc  \
