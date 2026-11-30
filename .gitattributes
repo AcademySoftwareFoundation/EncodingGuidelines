@@ -1,2 +1,26 @@
-*.py text=lf
-*.sh text eol=lf
+# Line endings: store text as LF in the repository and check it out as LF on every platform, whatever
+# core.autocrlf is set to, so Windows, macOS and Linux all see the same bytes.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF in the working tree (cmd.exe needs it); they are still stored as LF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Patches are applied to upstream sources byte for byte: never convert them.
+*.patch -text
+
+# Binary files, so Git never converts or diffs them as text. text=auto detects these already; listing them
+# guards against a file that happens to look like text.
+*.png binary
+*.jpg binary
+*.tif binary
+*.exr binary
+*.dpx binary
+*.icc binary
+*.mp4 binary
+*.mov binary
+*.mkv binary
+*.mxf binary
+*.y4m binary
+*.z binary
+*.xlsx binary
