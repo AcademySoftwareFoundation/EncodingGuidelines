@@ -16,7 +16,7 @@ parent: Encoding Overview
 {:toc}
 </details>
 
-There are a lot of competing standards for [HDR](https://www.lightillusion.com/what_is_hdr.html), we are going to focus only on two due to their relative simplicity (not requiring dynamic metadata), and lack of licensing fees.
+There are a lot of competing standards for [HDR](https://www.lightillusion.com/what_is_hdr.html), we are going to focus only on two, because they are relatively simple (no dynamic metadata) and carry no format licensing fees, unlike Dolby Vision. The codec may still need a patent license: HEVC and H.264 do, AV1 and VP9 do not.
 
 1. [HLG](https://en.wikipedia.org/wiki/Hybrid_log%E2%80%93gamma) encoding, developed by NHK and the BBC.  
 2. [HDR10](https://en.wikipedia.org/wiki/HDR10)/PQ10 which uses the [PQ EOTF](https://en.wikipedia.org/wiki/Perceptual_quantizer).
@@ -33,7 +33,7 @@ HDR10 is defined as having:
 * Color Primaries: BT.2020  
 * Static Metadata SMPTE ST-2086 \- (See below).
 
-Unlike HLG it is not backwards compatible with older SDR displays. The static metadata gives the display hints on how to adjust the media, however, since it's the same for the entire duration of the content, there may be issues where a dark scene followed by a light scene may not be interpreted correctly. Subsequent formats such as Dolby Vision and HDR10+ address these issues.
+Unlike HLG it is not backwards compatible with older SDR displays. The static metadata gives the display hints on how to adjust the media, however, since it's the same for the entire duration of the content, there may be issues where a dark scene followed by a light scene may not be interpreted correctly. Formats with dynamic metadata, such as Dolby Vision and HDR10+, address these issues.
 
 However, since we are typically talking about VFX review for individual shots, this format should be OK.
 
@@ -57,7 +57,7 @@ The filter takes three choices, and the second and third also determine what you
 
 #### Setups for a P3 monitor {#ocio-setups}
 
-There is no P3 video container: HDR10, PQ10 and HLG all carry BT.2020 primaries, so the file is always encoded and tagged as BT.2020. But almost every HDR mastering monitor covers P3 at most, not the full BT.2020 gamut, so we limit the colors *inside* that BT.2020 container to P3. A P3 limited view does exactly that. A BT.2020 limited view leaves colors outside P3, which a P3 monitor then clips or gamut maps in its own way, so the review no longer matches what was approved. Use the BT.2020 views only if your monitor really covers more than P3, which is rare.
+HDR10, PQ10 and HLG all specify BT.2020 primaries, so the file is encoded and tagged as BT.2020. (A P3-D65 tag does exist, `smpte432`, code point 12 in H.273, and MP4 and MOV can carry it, but a P3-tagged PQ file is not HDR10, and many TVs and players expect BT.2020.) But almost every HDR mastering monitor covers P3 at most, not the full BT.2020 gamut, so we limit the colors *inside* that BT.2020 container to P3. A P3 limited view does exactly that. A BT.2020 limited view leaves colors outside P3, which a P3 monitor then clips or gamut maps in its own way, so the review no longer matches what was approved. Use the BT.2020 views only if your monitor really covers more than P3, which is rare.
 
 View names differ between configs, so pin the config and, if you use your own, list its views first. The configs built into OCIO fall into two families, and older configs still load in newer versions of OCIO (the ACES 1.3 configs are all still built into OCIO 2.5):
 
@@ -236,18 +236,12 @@ primaries and matrix and PQ transfer, and otherwise disables it with a "Recommen
 error. Add it for 10-bit 4:2:0 HDR10 deliveries.
 
 {: .note }
-**Do you need the HDR metadata?** Not when the OCIO view already limits the picture to what the review display
-shows as it is: for example the `HDR 1000 nits (P3 D65)` view on a 1000 nit P3 monitor, or a Mac in the HDR Video
-preset. The pixels are then what was approved, and in our tests metadata that matched the content changed nothing.
-For internal review on a known display, PQ10 (no metadata) is enough.<br><br>
-It is useful when the file will be watched on displays you do not control, such as consumer TVs and other players,
-which tone map whatever they cannot show. Honest metadata (the display you limited the content to, and its real
-peak) tells them there is nothing to compress. Then it is safer than none, as players disagree about what to assume
-without it: 1000 cd/m<sup>2</sup> on a Mac, 10000 in libplacebo and mpv.<br><br>
-It is dangerous when it is wrong. A peak above the content's, such as 4000 nit values copied from a template onto
-1000 nit content, makes a player that uses it compress the whole picture to make room for highlights that are not
-there. BT.2020 mastering primaries on P3 content can make a player shift colors that were already in range. See
-[What players do with the metadata](#player-behaviour).
+**Do you need the HDR metadata?** Not for internal review on a known display: when the OCIO view already limits
+the picture to what the display shows (e.g. the `HDR 1000 nits (P3 D65)` view on a 1000 nit P3 monitor, or a Mac in
+the HDR Video preset), PQ10 is enough.<br><br>
+Add it when the file will be watched on displays you do not control, which tone map whatever they cannot show, and
+make sure it is honest. Wrong metadata is worse than none: a 4000 nit peak copied onto 1000 nit content makes a
+player compress the whole picture. See [What players do with the metadata](#player-behaviour).
 
 ### HDR10 metadata {#hdr10-metadata}
 
@@ -265,9 +259,7 @@ shows how.
 
 #### Master Display {#master-display}
 
-It is possible to create encoded media without additional metadata (essentially the PQ10 standard), but [T-REC-H.265-202407-S](https://www.itu.int/rec/T-REC-H.265-202407-S/en) defines some additional metadata fields which describe how the media was mastered, establishing the creative intent of the original media.
-
-It is extremely rare to do the final color correction on a monitor that fully covers BT.2020; a P3 gamut is much more typical. The master-display parameter defines the colorimetry of the master display and the luminance range.
+It is extremely rare to do the final color correction on a monitor that fully covers BT.2020; a P3 gamut is much more typical. The mastering display metadata describes the display the content was mastered on: its primaries, white point and luminance range.
 
 FFmpeg's `-mastering_display` option (9.0 and later) and x265's [master-display](https://x265.readthedocs.io/en/stable/cli.html#cmdoption-master-display) parameter both take it in the same form. For a P3 mastering display at 1000 nits:
 
@@ -281,14 +273,12 @@ This maps to:
 G( Gx, Gy )B( Bx, By )R( Rx, Ry )WP( Wx, Wy )L( max_luminance, min_luminance )
 ```
 
-Where (Gx, Gy), (Bx, By) and (Rx, Ry) define the primaries of the color volume, so the [P3](https://en.wikipedia.org/wiki/DCI-P3) primaries are:
+Where (Gx, Gy), (Bx, By) and (Rx, Ry) are the primaries, each multiplied by 50000, so for [P3](https://en.wikipedia.org/wiki/DCI-P3):
 
 | | Rx | Ry | Gx | Gy | Bx | By |
 | :---- | :---- | :---- | :---- | :---- | :---- | :---- |
 | Primary Colors | 0.680 | 0.320 | 0.265 | 0.690 | 0.150 | 0.060 |
 | x 50000 | 34000 | 16000 | 13250 | 34500 | 7500 | 3000 |
-
-This defines the x, y primaries, but you need to multiply the fractional value with "50000" to get the integer value.
 
 The white point uses the same multiplication; it is typically D65 (0.3127, 0.3290), which gives WP(15635,16450).
 
@@ -300,14 +290,14 @@ For reference, the full BT.2020 display values are:
 G(8500,39850)B(6550,2300)R(35400,14600)WP(15635,16450)L(10000000,1)
 ```
 
-This does not need to match the primaries of the container: use the BT.2020 values only if you actually master the content on a BT.2020 display. Using the P3 monitor values (or whatever display you are using) gives a clue to the display that it should not be using values outside of that gamut, this ensures that you get the colors that the creators expect. The problem is that this does assume quite a bit of the hardware interpreting these values, so in many cases it may be best to limit the source content as much as possible to a P3 gamut (or less).
+Give the display you mastered on, not the container's primaries: the BT.2020 values only if you actually master on a BT.2020 display. P3 values tell the player that the content uses no colors outside P3, but players differ in what they do with that, so also limit the content itself to P3 (or less), as the P3 OCIO views do.
 
 #### Max-CLL/Max-FALL {#max-cllmaxfall}
 
 The content light level is two values, given to `-content_light` (or x265's [max-cll](https://x265.readthedocs.io/en/stable/cli.html#cmdoption-max-cll)) as `MaxCLL,MaxFALL`:
 
-* Maximum content light level (MaxCLL) \- this is the luminance of the brightest pixel (in nits) of the entire video stream.  
-* Maximum frame average light level (MaxFALL) \- this is the highest frame-average luminance in the video stream (in nits): the average is taken over each frame, and the value is that of the brightest frame.
+* Maximum content light level (MaxCLL) \- the light level of the brightest pixel in the entire video stream (in nits), where a pixel's light level is that of its brightest R, G or B component in linear light, not its luminance.  
+* Maximum frame average light level (MaxFALL) \- the highest frame-average light level in the video stream (in nits): each pixel's light level (as for MaxCLL) is averaged over the frame, and the value is that of the brightest frame.
 
 These are defined by the [Consumer Electronics Association 861.3 spec](https://manuals.plus/m/daba89fd26a25086fa5fbb4855bca4cf77e76cfecbf8bd748a139fcbdc220332.pdf).
 
@@ -325,8 +315,9 @@ as possible:
    BT.2020/PQ file (see [Choosing the OCIO display transform](#ocio-display-transform)).
 2. Write metadata that matches it: the mastering display you limited to (P3-D65, `L(10000000,1)`), and the
    content's real MaxCLL/MaxFALL (or `0,0`). Do not overstate the peak: a player that uses it compresses the
-   whole range to make room for highlights that are not there. Players disagree about what to assume with no
-   metadata (1000 on the Mac, 10000 in libplacebo), so honest metadata is safer than none.
+   whole range to make room for highlights that are not there. Do not give BT.2020 mastering primaries for P3
+   content either: a player can then shift colors that were already in range. Players disagree about what to
+   assume with no metadata (1000 on the Mac, 10000 in libplacebo and mpv), so honest metadata is safer than none.
 3. Review on a Mac in the HDR Video (P3-ST 2084) preset. On other players and on HDR TVs (with dynamic tone
    mapping off, e.g. HGIG), repeat the tests (below): a display that cannot reach the mastering peak has to compress
    something.
@@ -337,22 +328,21 @@ output preset, e.g. 1000, or a custom 1500), so files tagged 1000 and 4000 with 
 Changing the preset's peak moves the clip point of both. When reviewing HDR10 in Resolve, set that peak to what
 the file is meant for.
 
-The test pages are on [HDR Display Tests](../tests/hdr-metadata-display/hdr-display-tests.html): start with
-the [HDR display tests](https://encode.taurich.org/tests/hdr-metadata-display/simple/index.html) page, eight tests with one question
-each.
+To test a player, start with the [simple test page](https://encode.taurich.org/tests/hdr-metadata-display/simple/index.html):
+eight tests, one question each. All the test pages are on [HDR Display Tests](../tests/hdr-metadata-display/hdr-display-tests.html).
 
 <details markdown="block">
   <summary>Measurements: test charts, and what a Mac and libplacebo did</summary>
 
-Two sets of test charts check what a player does with the metadata ([simple page](https://encode.taurich.org/tests/hdr-metadata-display/simple/index.html),
-[full set](https://encode.taurich.org/tests/hdr-metadata-display/index.html)):
+Two scripts make the test charts:
 
 * [`tests/hdr_metadata_simple.py`](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/blob/main/tests/hdr_metadata_simple.py)
   makes a page of eight tests, one question each (does the player use the mastering peak, MaxCLL, the mastering
   primaries; where is SDR white; does honest metadata change anything; are colors inside P3 changed), with a
   reference rendered by libplacebo for comparison.
 * [`tests/hdr_metadata_display_chart.py`](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/blob/main/tests/hdr_metadata_display_chart.py)
-  is the full set, including whether the player reads the HEVC SEI or the MP4 `mdcv`/`clli` boxes.
+  makes the [full set](https://encode.taurich.org/tests/hdr-metadata-display/index.html), including whether the player
+  reads the HEVC SEI or the MP4 `mdcv`/`clli` boxes.
 
 Both need FFmpeg 9.0 or later (`-mastering_display`, `-content_light`); the references also need libplacebo.
 Serve the output folder over HTTP (e.g. `python3 -m http.server`) and open its `index.html`, and look at the
@@ -392,7 +382,7 @@ Results on a MacBook Pro (M2 Max, XDR screen), macOS 26.6, in Safari (the color 
 
 FFmpeg 9.0 added two input options, `-mastering_display` and `-content_light`. Put them before `-i`. They attach the
 metadata to the frames, so both the encoder and the muxer write it, and they take the values described above
-whatever the codec. Before 9.0, the only way was each encoder's own parameters (listed in the
+whatever the codec. Before 9.0, the only way to add them from the command line was each encoder's own parameters (listed in the
 [table below](#hdr-metadata-codecs)), which reach the bitstream but not the container.
 
 With the `ocio` filter, add the two options to the [PQ 422](#pq-422-ffmpeg-h265-encoding) command, before the
@@ -549,7 +539,7 @@ had to do before 9.0:
 | `dnxhd` (DNxHR) | MOV: yes. MXF: mastering display only, **no content light level** | not checked | No way found |
 | `ffv1` | MKV: yes | not checked | not checked |
 
-The encoders' own parameters were tested on 8.1 and 9.0.2. To check a file, `ffprobe -show_entries
+The encoders' own parameters were tested on 8.1, 9.0.2 and 9.1. To check a file, `ffprobe -show_entries
 stream_side_data_list` lists what the container holds.
 
 **Do not give the metadata twice with different values.** With both `-mastering_display` and an encoder's own
@@ -575,7 +565,6 @@ ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
     -vf "ocio=input=ACES2065-1:display=Rec.2100-HLG - Display:view=ACES 2.0 - HDR 1000 nits (P3 D65):format=rgb48,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=arib-std-b67" \
     -color_range tv -color_trc arib-std-b67 -color_primaries bt2020 -colorspace bt2020nc \
     -pix_fmt yuv444p10le \
-    -x265-params "atc-sei=18:pic-struct=0" \
     sparks2_hlg_444.mov
 ```
 
@@ -594,16 +583,19 @@ ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
 | -colorspace bt2020nc | Tag the Y'CbCr as BT.2020 non-constant luminance. |
 | -pix_fmt yuv444p10le | Y'CbCr 4:4:4 10-bit output |
 
-#### X265 parameters
+#### x265 parameters
+
+HLG needs no `-x265-params`. Since FFmpeg 4.3, `libx265` adds the alternative transfer characteristics SEI that
+says the transfer is HLG (what `atc-sei=18` asks for) by itself when the frames are tagged `arib-std-b67`. Do not
+add `pic-struct=0`, which earlier versions of this page used: x265 then sets the VUI flag that promises a picture
+timing SEI for every picture, but writes none (measured on 6.0 and 9.0.2). Progressive is the default without it.
 
 The color tags come from the filter chain (`zscale` and `setparams`), which FFmpeg passes to `libx265`, so they are
-not repeated in `-x265-params` (see [x265](https://x265.readthedocs.io/en/2.5/cli.html)). Setting them there as
-well can disagree with the filter chain: with `transfer=bt2020-10`, FFmpeg 6.0 wrote `bt2020-10` into the stream
-and 9.0 wrote `arib-std-b67`. See [HDR and -x265-params](../FFmpegChanges.html#hdr-and--x265-params).
-
-| --- | --- |
-| `atc-sei=18` | Adds an alternative transfer characteristics SEI saying the transfer is HLG (ARIB STD-B67). |
-| `pic-struct=0` | Picture structure SEI: progressive frames. |
+not repeated in `-x265-params` (see [x265](https://x265.readthedocs.io/en/stable/cli.html)). Setting them there as
+well overrides the filter chain on every version: with `transfer=bt2020-10`, the stream's VUI says bt2020-10 (14),
+with an alternative transfer characteristics SEI saying HLG (18), on 6.0, 6.1.6, 9.0.2 and 9.1. That pair is the
+backwards compatible way to signal HLG, but it is not what the filter chain asked for. `ffprobe` reports it as
+`bt2020-10` on 6.x and `arib-std-b67` from 9.0, because newer versions let the SEI override the VUI. See [HDR and -x265-params](../FFmpegChanges.html#hdr-and--x265-params).
 
 ### HLG without the OCIO filter
 
@@ -652,13 +644,12 @@ ffmpeg -framerate 24 -start_number 6700 -i sparks2_hlg/sparks2_hlg.%05d.png   \
     -vf "zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=arib-std-b67" \
     -color_range tv   -color_trc arib-std-b67   -color_primaries bt2020   -colorspace bt2020nc  \
     -pix_fmt yuv444p10le   \
-    -x265-params "atc-sei=18:pic-struct=0" \
     sparks2_hlg_444.mov
 ```
 
 ### cICP/mDCV/cLLI in PNG
 
-PNG files can carry color parameters for video encoding. The [cICP](https://w3c.github.io/png/#cICP-chunk) chunk has the color primaries, transfer function and matrix coefficients based on the [ITU-T-H.273](https://w3c.github.io/png/#bib-itu-t-h.273) spec. FFmpeg 9.0 reads the `cICP` chunk as the frame's color tags (FFmpeg 6.0 does not); see [Sources without tags](../EncodeZscale.html#sources-without-tags).
+PNG files can carry color parameters for video encoding. The [cICP](https://w3c.github.io/png/#cICP-chunk) chunk has the color primaries, transfer function and matrix coefficients based on the [ITU-T-H.273](https://w3c.github.io/png/#bib-itu-t-h.273) spec. FFmpeg reads the `cICP` chunk as the frame's color tags from 6.0 (6.0's `ffprobe` shows `unknown` at stream level, but the frames and encodes carry the tags); see [Sources without tags](../EncodeZscale.html#sources-without-tags).
 
 Similarly for HDR, the mastering display color volume and the content light level can be stored in the [mDCV](https://w3c.github.io/png/#mDCV-chunk) and [cLLI](https://w3c.github.io/png/#cLLI-chunk) chunks.
 
