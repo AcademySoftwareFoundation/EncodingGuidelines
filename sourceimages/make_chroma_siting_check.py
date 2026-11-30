@@ -41,7 +41,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from chroma_siting_420_colours import PQ_MAX_NITS, PQ_MIN_NITS, pq_oetf
+from chroma_siting_420_colours import BT2020_TO_709, PQ_MAX_NITS, PQ_MIN_NITS, pq_eotf, pq_oetf
 from make_chroma_siting_player_chart import set_mxf_color_siting
 from make_chroma_siting_player_chart_420 import BANDS, BANDS_PQ, MIRROR, light_levels
 
@@ -175,6 +175,81 @@ def chart(sub, label, caption, rotated=False, hdr10=False):
     return [planes[0], planes[1][:, 0::2], planes[2][:, 0::2]], (w, h)
 
 
+# Where each label puts the chroma samples, (across co-sited, down co-sited); 4:2:2 has only the first.
+SITING = {"untagged": (True, False), "left": (True, False), "topleft": (True, True), "center": (False, False)}
+
+
+def upsample(c, axis, cosited):
+    """Linear interpolation of a chroma plane to twice its size along axis, with the samples co-sited with the
+    even luma pixels or centred between each pair, as a GPU's bilinear filter does."""
+    n = c.shape[axis]
+    t = np.arange(2 * n) / 2.0 if cosited else (np.arange(2 * n) - 0.5) / 2.0
+    t = np.clip(t, 0, n - 1)
+    i0 = np.floor(t).astype(int)
+    i1 = np.minimum(i0 + 1, n - 1)
+    f = t - i0
+    shape = [1, 1]
+    shape[axis] = -1
+    f = f.reshape(shape)
+    return np.take(c, i0, axis) * (1 - f) + np.take(c, i1, axis) * f
+
+
+PREVIEW_SIGMA = 5.0      # blur for the distant view, in chart pixels: enough to hide the staggered edges too
+
+
+def blur(img, s=PREVIEW_SIGMA):
+    k = np.exp(-0.5 * (np.arange(-int(4 * s), int(4 * s) + 1) / s) ** 2)
+    k /= k.sum()
+    for axis in (0, 1):
+        pad = [(0, 0)] * img.ndim
+        pad[axis] = (len(k) // 2, len(k) // 2)
+        img = np.apply_along_axis(lambda v: np.convolve(v, k, "valid"), axis, np.pad(img, pad, mode="wrap"))
+    return img
+
+
+def preview(planes, sub, label, rotated, hdr10, bits, right, distant=True):
+    """The chart as a player shows it, as 8-bit sRGB in display orientation: with the chroma rebuilt where the label
+    says (right) or at the other siting on every axis (wrong), so each panel shows the word. Made from the codes
+    before encoding, so compression plays no part. The HDR10 charts are converted to SDR with 100 cd/m^2 as white,
+    which is as bright as they get, so the pattern matches but the brightness is not the HDR display's.
+
+    distant: as seen from a distance, at half the width and height: the panels blurred and shrunk in linear light
+    (display gamma 2.4), since shrinking the stripes without the blur breaks the mirror and shows the word even
+    when right; the caption and labels only shrunk, so they stay readable. Otherwise the chart at 1:1."""
+    y, cb, cr = (p.astype(float) for p in planes)
+    if bits == 8:
+        y, cb, cr = ((p + 2) // 4 * 4 for p in (y, cb, cr))
+    across, down = SITING[label]
+    if sub == "420":
+        cb, cr = (upsample(p, 0, down if right else not down) for p in (cb, cr))
+    cb, cr = (upsample(p, 1, across if right else not across) for p in (cb, cr))
+    y, cb, cr = (y - 64) / 876, (cb - 512) / 896, (cr - 512) / 896
+    kr, kb = (0.2627, 0.0593) if hdr10 else (0.2126, 0.0722)
+    r = y + 2 * (1 - kr) * cr
+    b = y + 2 * (1 - kb) * cb
+    g = (y - kr * r - kb * b) / (1 - kr - kb)
+    rgb = np.clip(np.stack([r, g, b], -1), 0, 1)
+    if hdr10:
+        lin = np.clip(pq_eotf(rgb) / PQ_MAX_NITS @ BT2020_TO_709.T, 0, 1)
+        rgb = lin ** (1 / 2.4)          # the same display gamma the SDR charts are viewed with
+    if rotated:
+        rgb = np.rot90(rgb, -1)         # turned upright after the chroma is rebuilt, as a right player does
+    if distant:
+        def half(a):
+            h, w = a.shape[:2]
+            return a.reshape(h // 2, 2, w // 2, 2, 3).mean((1, 3))
+        lin = rgb ** 2.4
+        small = half(lin)               # the caption and labels: shrunk only, so the text stays readable
+        for r0 in range(CAPTION, lin.shape[0], ROW):
+            # Each panel blurred on its own, so the text does not bleed in. Its outer four pixels are left out (the
+            # chroma filter mixes in the next panel's or the caption's there) and replaced by repeating the stripe
+            # cycle, and the blur wraps round: the panel is a whole number of cycles both ways.
+            inner = lin[r0 + 4:r0 + ROW - 4, LABEL + 4:W - 4]
+            small[r0 // 2:(r0 + ROW) // 2, LABEL // 2:] = half(blur(np.pad(inner, ((4, 4), (4, 4), (0, 0)), "wrap")))
+        rgb = np.clip(small, 0, 1) ** (1 / 2.4)
+    return Image.fromarray((rgb * 255).round().astype(np.uint8))
+
+
 # (subsampling, codec, label, bit depth, encode arguments, extension)
 LOOP = ["-stream_loop", "49"]     # 2 s for the codecs that compress a static frame to almost nothing
 HEVC = ["-c:v", "libx265", "-crf", "4", "-tag:v", "hvc1", "-x265-params", "log-level=error"]
@@ -223,6 +298,8 @@ def file_name(sub, codec, label, ext, rotated=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("only", nargs="*", help="Write only the files whose names contain one of these")
+    parser.add_argument("--previews", action="store_true",
+                        help="Write only the right and wrong preview PNGs for the viewer page, not the videos")
     args = parser.parse_args()
     ffmpeg = os.environ.get("FFMPEG_BIN", "ffmpeg")
     OUT.mkdir(exist_ok=True)
@@ -237,6 +314,14 @@ def main():
             if rotated:
                 caption += ", rotated 90"
             planes, (w, h) = chart(sub, label, caption, rotated, hdr10)
+            out = OUT / file_name(sub, codec, label, ext, rotated)
+            if ext in ("mp4", "mov"):           # the files on the viewer page
+                for right in (True, False):
+                    png = out.with_name(f"{out.stem}-{'right' if right else 'wrong'}.png")
+                    preview(planes, sub, label, rotated, hdr10, bits, right).save(png, optimize=True)
+                    print(png.name, png.stat().st_size)
+            if args.previews:
+                continue
             raw = Path(tmp) / "chart.yuv"
             if bits == 8:
                 # 8-bit from the 10-bit codes here, so FFmpeg does not dither and break the mirror symmetry.
@@ -265,7 +350,6 @@ def main():
                 # Counterclockwise, in degrees: the stored frame is turned 90 counterclockwise, so turn it back.
                 # -noautorotate, or FFmpeg rotates the pixels itself and writes no display matrix.
                 pre = pre + ["-display_rotation", "-90", "-noautorotate"]
-            out = OUT / file_name(sub, codec, label, ext, rotated)
             subprocess.run([ffmpeg, "-v", "error", "-y"] + src + pre + ["-i", str(raw)] + post + loc + [str(out)],
                            check=True)
             if ext == "mxf" and label == "center":
