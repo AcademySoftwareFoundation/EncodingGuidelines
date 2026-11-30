@@ -22,7 +22,11 @@ Each file is made for its own chroma siting label. A player that follows the lab
 player shows the word **WRONG**. So the rule is the same for every file: blank is right.
 
 The [viewer page](view.html) shows each file at exactly one video pixel per screen pixel, records your answers, and
-gives a summary to copy. In other players, open the files at 100%. For what a wrong player is doing instead (which
+gives a summary to copy. Next to each file it shows two small simulated pictures, made from the chart before
+encoding and blurred as if seen from across the room: what a player that follows the label shows, and what one
+that uses the other siting in every direction shows (`-right.png` and `-wrong.png` next to each file, half size;
+`make_chroma_siting_check.py --previews` writes only these). It leaves out the ProRes files in browsers other than
+Safari, which cannot play them. In other players, open the files at 100%. For what a wrong player is doing instead (which
 filter, not just which position), use the [4:2:2 player chart](../../ChromaSitingPlayerChart.html); to see single
 pixels, the [pixel charts](../../ChromaSitingPixelChart.html).
 
