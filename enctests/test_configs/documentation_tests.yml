@@ -1018,7 +1018,7 @@ test_pq1000_mastering_display:
   encoding_template: 'ffmpeg -mastering_display "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)"
     -content_light "1000,400" {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mov
-  description: Test from ../enctests/HDR_Encoding.md line 448
+  description: Test from ../enctests/HDR_Encoding.md line 447
   app: ffmpeg
   wedges:
     wedge0:
@@ -1066,7 +1066,7 @@ test_pq1000:
       string: none
   encoding_template: 'ffmpeg {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mov
-  description: Test from ../enctests/HDR_Encoding.md line 496
+  description: Test from ../enctests/HDR_Encoding.md line 495
   app: ffmpeg
   wedges:
     wedge0:
