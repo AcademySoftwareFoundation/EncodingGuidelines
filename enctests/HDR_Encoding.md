@@ -30,18 +30,18 @@ HDR10 is defined as having:
 
 * Transfer Function PQ  
 * Bit depth: 10-bit  
-* Color Primaries: rec2020  
+* Color Primaries: BT.2020  
 * Static Metadata SMPTE ST-2086 \- (See below).
 
-Unlike HLG it is not backwards compatible with older SDR displays. The static metadata gives hints to the display how to adjust the media for that display, however since its the same for the entire duration of the content, there may be issues where a dark scene followed by a light scene may not be interpreted correctly. Subsequent formats such as Dolby Vision and HDR10+ address these issues.
+Unlike HLG it is not backwards compatible with older SDR displays. The static metadata gives the display hints on how to adjust the media, however, since it's the same for the entire duration of the content, there may be issues where a dark scene followed by a light scene may not be interpreted correctly. Subsequent formats such as Dolby Vision and HDR10+ address these issues.
 
-However, since we are typically talking about VFX review for individual shots, this format should be ok.
+However, since we are typically talking about VFX review for individual shots, this format should be OK.
 
 ### PQ EOTF
 
 So instead of specifying a gamma curve as the transfer function, the Perceptual Quantizer (PQ), standardized as [SMPTE ST2084](https://en.wikipedia.org/wiki/Perceptual_quantizer) represents luminance from 0 to 10000 nits. It still uses a power function to give more detail in the lower range. Office monitors are often in the 250-350 nit range.
 
-In practice most HDR monitors are more likely to be in the 1000-2000 nit range, and even there they often try to limit the percentage of the overall screen that is full brightness This is done to manage power consumption and prevent overheating from thermal throttling.
+In practice most HDR monitors are more likely to be in the 1000-2000 nit range, and even there they often try to limit the percentage of the overall screen that is full brightness. This is done to manage power consumption and heat.
 
 ### Choosing the OCIO display transform {#ocio-display-transform}
 
@@ -57,7 +57,7 @@ The filter takes three choices, and the second and third also determine what you
 
 #### Setups for a P3 monitor {#ocio-setups}
 
-There is no P3 video container: HDR10, PQ10 and HLG all carry BT.2020 primaries, so the file is always encoded and tagged as BT.2020. But almost every HDR mastering monitor covers P3 at most, not the full BT.2020 gamut, so we limit the colors *inside* that BT.2020 container to P3. A P3 limited view does exactly that. A Rec.2020 limited view leaves colors outside P3, which a P3 monitor then clips or gamut maps in its own way, so the review no longer matches what was approved. Use the Rec.2020 views only if your monitor really covers more than P3, which is rare.
+There is no P3 video container: HDR10, PQ10 and HLG all carry BT.2020 primaries, so the file is always encoded and tagged as BT.2020. But almost every HDR mastering monitor covers P3 at most, not the full BT.2020 gamut, so we limit the colors *inside* that BT.2020 container to P3. A P3 limited view does exactly that. A BT.2020 limited view leaves colors outside P3, which a P3 monitor then clips or gamut maps in its own way, so the review no longer matches what was approved. Use the BT.2020 views only if your monitor really covers more than P3, which is rare.
 
 View names differ between configs, so pin the config and, if you use your own, list its views first. The configs built into OCIO fall into two families, and older configs still load in newer versions of OCIO (the ACES 1.3 configs are all still built into OCIO 2.5):
 
@@ -72,16 +72,16 @@ With an ACES 1.3 config, the P3 version of the filter is:
 -vf "ocio=input=ACES2065-1:display=ST2084-P3-D65 - Display:view=ACES 1.1 - HDR Video (1000 nits & P3 lim):format=rgb48,ocio=input=ST2084-P3-D65 - Display:output=Rec.2100-PQ - Display:format=rgb48,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"
 ```
 
-Keep the format between the two `ocio` filters at `rgb48`: with a floating point format (`gbrpf32le`) the second filter fails with "Bit-depth mismatch" on FFmpeg 9.0.2. An earlier version of this page paired the `P3 lim` view with the `Rec.2100-PQ - Display`, which does not exist in these configs, and both `oiiotool` and the `ocio` filter reject it.
+Keep the format between the two `ocio` filters at `rgb48`: with a floating point format (`gbrpf32le`) the second filter fails with "Bit-depth mismatch" on FFmpeg 9.0.2. Do not pair the `P3 lim` view with `Rec.2100-PQ - Display`: that combination does not exist in these configs, and both `oiiotool` and the `ocio` filter reject it.
 
-Measured with saturated ACES patches, by how far the output falls outside P3 (OCIO 2.5.1, FFmpeg 8.1 and 9.0.2; the encodes worked on both):
+Measured with saturated ACES patches, by whether the output falls outside P3 (OCIO 2.5.1, FFmpeg 8.1 and 9.0.2; the encodes worked on both):
 
 | Config and view | Colors outside P3 |
 | :--- | :--- |
 | ACES 2.0, `Rec.2100-PQ`, `HDR 1000 nits (P3 D65)` | No |
 | ACES 1.3, `ST2084-P3-D65`, `1000 nits & P3 lim`, then converted to `Rec.2100-PQ` | No |
-| ACES 2.0, `Rec.2100-PQ`, `HDR 1000 nits (Rec.2020)` | Yes |
-| ACES 1.3, `Rec.2100-PQ`, `1000 nits & Rec.2020 lim` | Yes |
+| ACES 2.0, `Rec.2100-PQ`, `HDR 1000 nits (BT.2020)` | Yes |
+| ACES 1.3, `Rec.2100-PQ`, `1000 nits & BT.2020 lim` | Yes |
 
 For PQ10, which carries no metadata, the view is simply what you tell the reviewers the content was mastered for: pick the one that matches the monitor, as the display will not tone map it for you. The rest of the filter chain is the same for every example here:
 
@@ -99,11 +99,11 @@ follows the `ocio` filter, and in the [two-filter ACES 1.3 chain](#ocio-setups) 
 changes nothing in the output (9.1 gives identical pixels with and without it). Tested on 8.1, 9.0.2 and 9.1; see
 also [FFmpeg OCIO Filter](../FfmpegOcio.html).
 
-If you also need to resize, do it before the `ocio` filter (it is the slow part), using `zscale` since `scale` clamps scene-linear values; see [Resizing before or after the OCIO filter](../FfmpegOcio.html#filter-order-resizing-before-or-after-the-ocio-filter).
+If you also need to resize, do it before the `ocio` filter, which is the slow part, using `zscale` since `scale` clamps scene-linear values; see [Resizing before or after the OCIO filter](../FfmpegOcio.html#filter-order-resizing-before-or-after-the-ocio-filter).
 
 ### PQ10 FFmpeg H265 encoding
 
-PQ10 is a simplified HDR format essentially HDR10 without the metadata. It uses the [PQ EOTF](https://en.wikipedia.org/wiki/Perceptual_quantizer) aka SMPTE ST 2084 otherwise is somewhat similar to create as HLG, but there may be different reasons for choosing each.
+PQ10 is a simplified HDR format: HDR10 without the metadata. It uses the [PQ EOTF](https://en.wikipedia.org/wiki/Perceptual_quantizer) (SMPTE ST 2084), and is about as easy to create as HLG, but there are different reasons for choosing each.
 
 ```console
 export OCIO=ocio://studio-config-v4.0.0_aces-v2.0_ocio-v2.5
@@ -116,22 +116,22 @@ ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
 ```
 
 | :---- | :---- |
-| \-c:v libx265 | Use the h265 encoder |
+| \-c:v libx265 | Use the `libx265` encoder |
 | \-tag:v hvc1 | Tag the file to enable playback with QuickTime Player |
 | \-vf "ocio=...,zscale=...,setparams=..." | Apply the display transform, convert the full range RGB to limited range Y'CbCr with the BT.2020 non-constant luminance matrix, and tag the frames with the BT.2020 primaries and PQ transfer function (see [Choosing the OCIO display transform](#ocio-display-transform)). From FFmpeg 7.1 the `-color_primaries` and `-color_trc` flags are ignored, so `setparams` is what tags the file. |
-| \-color\_range tv | Set the output range to be tv (limited) range. |
+| \-color\_range tv | Set the output range to tv (limited). |
 | \-color\_trc smpte2084 | smpte2084 is the PQ reference EOTF |
-| \-color\_primaries bt2020 | Use the bt2020 color primaries |
-| \-colorspace bt2020nc | Tagging the Y'CbCr as being encoded using the BT-2020 non-constant luminance. |
-| \-pix\_fmt yuv444p10le | Y'CbCr 444, although 422 in many cases is also fine. |
+| \-color\_primaries bt2020 | Use the BT.2020 color primaries |
+| \-colorspace bt2020nc | Tag the Y'CbCr as BT.2020 non-constant luminance. |
+| \-pix\_fmt yuv444p10le | Y'CbCr 4:4:4; 4:2:2 is often fine too. |
 
-In many cases this may be sufficient, particularly if you are using the ACES transforms that closely map to the maximum luminance of the review monitor (e.g. the 1000 nit view-transforms). Whether HDR10 metadata would add anything is covered in the note under [PQ 422 FFmpeg H265 encoding](#pq-422-ffmpeg-h265-encoding).
+This is often sufficient, particularly with ACES view transforms that match the review monitor's maximum luminance (e.g. the 1000 nit views). Whether HDR10 metadata would add anything is covered in the note under [PQ 422 FFmpeg H265 encoding](#pq-422-ffmpeg-h265-encoding).
 
-This will also work for other codecs such as H.264, vp9, ProRes, AV1, OpenAPV although you would need to change or remove the -tag:v flag.
+This also works for other codecs such as H.264, VP9, ProRes, AV1 and OpenAPV, but change or remove the `-tag:v` flag.
 
 ### PQ10 4:2:0 and chroma siting
 
-4:2:0 is where chroma siting matters most. BT.2020 defines its 4:2:0 chroma as co-sited with the top-left luma sample (`topleft`), whereas H.264/HEVC readers assume `left` when nothing is signalled, and `scale` always centres the chroma. For HDR 4:2:0 you should therefore ask `zscale` for `chromal=topleft`, which both places the chroma and labels the frames so that `libx265` writes the matching chroma location (type 2) into the stream. 4:2:2 does not need this: horizontally it is co-sited either way, so leave `chromal` at its default. The measurements, what the specifications say, and how to check a player are on the [Chroma Siting](../ChromaSiting.html) page.
+4:2:0 is where chroma siting matters most. BT.2020 defines its 4:2:0 chroma as co-sited with the top-left luma sample (`topleft`), whereas H.264/HEVC readers assume `left` when nothing is signaled, and `scale` always centers the chroma. For HDR 4:2:0 you should therefore ask `zscale` for `chromal=topleft`, which both places the chroma and labels the frames so that `libx265` writes the matching chroma location (type 2) into the stream. 4:2:2 does not need this: horizontally it is co-sited either way, so leave `chromal` at its default. The measurements, what the specifications say, and how to check a player are on the [Chroma Siting](../ChromaSiting.html) page.
 
 ```console
 export OCIO=ocio://studio-config-v4.0.0_aces-v2.0_ocio-v2.5
@@ -143,17 +143,15 @@ ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
 
 | --- | --- |
 | \-vf "ocio=...:format=rgb48" | Apply the display transform to the EXRs (see [Choosing the OCIO display transform](#ocio-display-transform)). |
-| zscale=...:chromal=topleft | Convert to limited range BT.2020 Y'CbCr, siting the chroma co-sited with the top-left luma sample and labelling the frames `topleft`. |
+| zscale=...:chromal=topleft | Convert to limited range BT.2020 Y'CbCr, siting the chroma co-sited with the top-left luma sample and labeling the frames `topleft`. |
 | format=yuv420p10le | Subsample to 10-bit 4:2:0 here, after `zscale`, so the siting is applied by `zscale` rather than by a second conversion. |
 | setparams=... | Tag the BT.2020 primaries and PQ transfer function. |
 
-Check the result with `ffprobe -show_entries stream=chroma_location`, which should say `topleft` (measured on FFmpeg 9.0.2 with `libx265`). Be aware that some players ignore the tag and treat the file as `left`; see [Checking a player by eye](../ChromaSiting.html#checking-a-player). If you are delivering to a specification that asks for `left` (for example most streaming), leave `chromal` out.
+Check the result with `ffprobe -show_entries stream=chroma_location`, which should say `topleft` (measured on FFmpeg 9.0.2 with `libx265`). Be aware that some players ignore the tag and treat the file as `left`; see [Checking a player by eye](../ChromaSiting.html#checking-a-player). If you are delivering to a specification that asks for `left` (for example, most streaming services), leave `chromal` out.
 
 ### PQ10 without the OCIO filter
 
-If your FFmpeg has no `ocio` filter, convert the EXRs to 16-bit PNG files first with `oiiotool`, which applies the same display transform, and encode those. Converting to PQ-1000 nits:
-
-Converting to PQ-1000 Nits.
+If your FFmpeg has no `ocio` filter, convert the EXRs to 16-bit PNG files first with `oiiotool`, which applies the same display transform, and encode those. Converting to PQ 1000 nits:
 
 ```console
 # Assuming we are using OCIO 2.5 or higher
@@ -165,7 +163,7 @@ oiiotool -v --framepadding 5 --frames 6700-6899 sparks2/SPARKS_ACES_#.exr\
 ```
 
 | --- | --- |
-| \--iscolorspace "ACES2065-1" | Set the input colorspace to ACES2065-1 (or whatever your source imagery is using such as ACEScg) |
+| \--iscolorspace "ACES2065-1" | Set the input colorspace to ACES2065-1 (or whatever your source imagery uses, such as ACEScg) |
 | \--ociodisplay "Rec.2100-PQ \- Display" "ACES 2.0 - HDR 1000 nits (P3 D65)" | The same display and view as the `ocio` filter above: a Rec.2100-PQ display at 1000 nits, with the gamut limited to P3. With an ACES 1.3 config, see [Setups for a P3 monitor](#ocio-setups). |
 | \-d uint16 | Output as 16-bit file format. Typically you want at least 10-bit encodes, so to get the data to FFmpeg, this is a good start. |
 
@@ -207,14 +205,14 @@ ffmpeg  \
 ```
 
 | :---- | :---- |
-| \-c:v libx265 | Use the h265 encoder |
+| \-c:v libx265 | Use the `libx265` encoder |
 | \-tag:v hvc1 | Tag the file to enable playback with QuickTime Player |
 | \-vf "zscale=matrix=2020\_ncl:<br>range=limited:filter=lanczos,<br>setparams=color\_primaries=bt2020:<br>color\_trc=smpte2084" | Convert the full range RGB to limited range Y'CbCr with the BT.2020 non-constant luminance matrix, and tag the frames with the BT.2020 primaries and PQ transfer function. From FFmpeg 7.1 the `-color_primaries` and `-color_trc` flags are ignored, so `setparams` is what tags the file; see [FFmpeg zscale Filter](../EncodeZscale.html). |
-| \-color\_range tv | Set the output range to be tv (limited) range. |
+| \-color\_range tv | Set the output range to tv (limited). |
 | \-color\_trc smpte2084 | smpte2084 is the PQ reference EOTF |
-| \-color\_primaries bt2020 | Use the bt2020 color primaries |
-| \-colorspace bt2020nc | Tagging the Y'CbCr as being encoded using the BT-2020 non-constant luminance. |
-| \-pix\_fmt yuv444p10le | Y'CbCr 444, although 422 in many cases is also fine. |
+| \-color\_primaries bt2020 | Use the BT.2020 color primaries |
+| \-colorspace bt2020nc | Tag the Y'CbCr as BT.2020 non-constant luminance. |
+| \-pix\_fmt yuv444p10le | Y'CbCr 4:4:4; 4:2:2 is often fine too. |
 
 ### PQ 422 FFmpeg H265 encoding
 
@@ -269,7 +267,7 @@ shows how.
 
 It is possible to create encoded media without additional metadata (essentially the PQ10 standard), but [T-REC-H.265-202407-S](https://www.itu.int/rec/T-REC-H.265-202407-S/en) defines some additional metadata fields which describe how the media was mastered, establishing the creative intent of the original media.
 
-It's extremely rare to be doing the final color-correct on a monitor that fully supports rec2020, much more typical is one that has a P3 Gamut. The master-display parameter defines the colorimetry of the master display and the luminance range.
+It is extremely rare to do the final color correction on a monitor that fully covers BT.2020; a P3 gamut is much more typical. The master-display parameter defines the colorimetry of the master display and the luminance range.
 
 FFmpeg's `-mastering_display` option (9.0 and later) and x265's [master-display](https://x265.readthedocs.io/en/stable/cli.html#cmdoption-master-display) parameter both take it in the same form. For a P3 mastering display at 1000 nits:
 
@@ -283,7 +281,7 @@ This maps to:
 G( Gx, Gy )B( Bx, By )R( Rx, Ry )WP( Wx, Wy )L( max_luminance, min_luminance )
 ```
 
-Where (Gx, Gy), (Bx, By) and r(Rx, Ry) define the primaries of the color volume, so [P3](https://en.wikipedia.org/wiki/DCI-P3) has a color primaries:
+Where (Gx, Gy), (Bx, By) and (Rx, Ry) define the primaries of the color volume, so the [P3](https://en.wikipedia.org/wiki/DCI-P3) primaries are:
 
 | | Rx | Ry | Gx | Gy | Bx | By |
 | :---- | :---- | :---- | :---- | :---- | :---- | :---- |
@@ -292,28 +290,28 @@ Where (Gx, Gy), (Bx, By) and r(Rx, Ry) define the primaries of the color volume,
 
 This defines the x, y primaries, but you need to multiply the fractional value with "50000" to get the integer value.
 
-The whitepoint is also defined with the same multiplication, which typically would be a D65 whitepoint (0.3127 , 0.3290 ) \= WP(15635,16450).
+The white point uses the same multiplication; it is typically D65 (0.3127, 0.3290), which gives WP(15635,16450).
 
-Lastly, the Luminance is defined as L(MAX\_NITS\*10000, MIN\_NITS\*10000) so for a typical 1000 nit display would be L(10000000,1). For Max luminance values are expected to be in the 50000 to 100000000 range, otherwise the value is considered unknown. 0 is also considered unknown. Similarly for the min luminance the range is considered to be in the 1-50000 range other values (including 0\) are considered unknown.
+Lastly, the luminance is defined as L(MAX\_NITS\*10000, MIN\_NITS\*10000), so a typical 1000 nit display is L(10000000,1). The maximum luminance is expected to be in the range 50000 to 100000000; other values, including 0, mean unknown. The minimum luminance is expected to be in the range 1 to 50000; other values, including 0, mean unknown.
 
-For reference the full rec2020 display values would be:
+For reference, the full BT.2020 display values are:
 
 ```console
 G(8500,39850)B(6550,2300)R(35400,14600)WP(15635,16450)L(10000000,1)
 ```
 
-Reminder, this does NOT need to match the colorspace/primaries of the overall encoding container, you should not use this unless you actually Master the content on a rec2020 display. Using the P3 monitor values (or whatever display you are using) gives a clue to the display that it should not be using values outside of that gamut, this ensures that you get the colors that the creators expect. The problem is that this does assume quite a bit of the hardware interpreting these values, so in many cases it may be best to limit the source content as much as possible to a P3 gamut (or less).
+This does not need to match the primaries of the container: use the BT.2020 values only if you actually master the content on a BT.2020 display. Using the P3 monitor values (or whatever display you are using) gives a clue to the display that it should not be using values outside of that gamut, this ensures that you get the colors that the creators expect. The problem is that this does assume quite a bit of the hardware interpreting these values, so in many cases it may be best to limit the source content as much as possible to a P3 gamut (or less).
 
-#### Max-cll/MaxFALL
+#### Max-CLL/Max-FALL {#max-cllmaxfall}
 
 The content light level is two values, given to `-content_light` (or x265's [max-cll](https://x265.readthedocs.io/en/stable/cli.html#cmdoption-max-cll)) as `MaxCLL,MaxFALL`:
 
-* Maximum content light level (MaxCLL) \- this is the luminance of the brightest pixel (in Nits) of the entire video stream.  
-* Maximum frame average light level (MaxFALL) \- this is the highest frame-average luminance in the video stream (in Nits): the average is taken over each frame, and the value is that of the brightest frame.
+* Maximum content light level (MaxCLL) \- this is the luminance of the brightest pixel (in nits) of the entire video stream.  
+* Maximum frame average light level (MaxFALL) \- this is the highest frame-average luminance in the video stream (in nits): the average is taken over each frame, and the value is that of the brightest frame.
 
 These are defined by the [Consumer Electronics Association 861.3 spec](https://manuals.plus/m/daba89fd26a25086fa5fbb4855bca4cf77e76cfecbf8bd748a139fcbdc220332.pdf).
 
-Tools such as Resolve, provide ways to calculate these values see [here](https://www.youtube.com/watch?v=1HJi_ZP079w), but its not uncommon to use "typical" values, e.g. "1000,400". i.e. 1000 nit max brightness, 400 nit for the brightest frame's average. Although if you really don't know, you can use 0,0 to mean unknown.
+Tools such as DaVinci Resolve can calculate these values (see [this video](https://www.youtube.com/watch?v=1HJi_ZP079w)), but it's not uncommon to use "typical" values such as "1000,400": 1000 nit maximum, 400 nit for the brightest frame's average. If you really don't know, use 0,0 to mean unknown.
 
 #### What players do with the metadata {#player-behaviour}
 
@@ -560,13 +558,13 @@ disagree (tested with x265, x264 and SVT-AV1). Use only the FFmpeg options, or m
 
 ## HLG
 
-[HLG](https://en.wikipedia.org/wiki/Hybrid_log%E2%80%93gamma) encoding, developed by NHK and the BBC. It's designed to be backwards compatible with the EOTF to SDR but with an extension for higher intensities. Unlike PQ, which is absolute and goes up to 10000 nits, HLG is relative and has no fixed peak brightness: the display's peak sets the result, and BT.2100 uses 1000 nits as the nominal reference.
+[HLG](https://en.wikipedia.org/wiki/Hybrid_log%E2%80%93gamma), developed by NHK and the BBC, is designed to be backwards compatible with SDR (its curve follows the SDR curve at low levels), with an extension for higher intensities. Unlike PQ, which is absolute and goes up to 10000 nits, HLG is relative and has no fixed peak brightness: the display's peak sets the result, and BT.2100 uses 1000 nits as the nominal reference.
 
-It is also designed to adapt to the surrounding room light levels, unlike PQ which is fixed. The downside is that this adaptation could affect the media in unexpected ways. For this reason (and others) we do recommend using PQ10 instead.
+It is also designed to adapt to the surrounding room light levels, unlike PQ which is fixed. The downside is that this adaptation could affect the media in unexpected ways. For this reason, among others, we recommend PQ10.
 
 ### HLG OCIO display transform
 
-As for PQ (see [Choosing the OCIO display transform](#ocio-display-transform)), the `ocio` filter converts the EXRs to the HLG display space inside `ffmpeg`, using the same 1000 nit P3 limited view on the `Rec.2100-HLG - Display`; the `oiiotool` version is at the end of this section.
+As for PQ (see [Choosing the OCIO display transform](#ocio-display-transform)), the `ocio` filter converts the EXRs to the HLG display space inside `ffmpeg`, using the same 1000 nit P3 limited view on the `Rec.2100-HLG - Display`; the `oiiotool` version is under [HLG without the OCIO filter](#hlg-without-the-ocio-filter).
 
 ### HLG 444 FFmpeg encoding
 
@@ -584,28 +582,28 @@ ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
 #### Overall encode params
 
 | --- | --- |
-| -c:v libx265 | Use the h265 encoder |
-| -tag:v hvc1 | Tag the file for playback on mac |
+| -c:v libx265 | Use the `libx265` encoder |
+| -tag:v hvc1 | Tag the file to enable playback with QuickTime Player |
 
 #### Encode media definition
 
 | --- | --- |
-| -color_range tv | Set the output range to be tv (limited) range. |
+| -color_range tv | Set the output range to tv (limited). |
 | -color_trc arib-std-b67 | The transfer tag for HLG: the ARIB STD-B67 OETF (the display side is defined in BT.2100) |
-| -color_primaries bt2020 | Use the bt2020 color primaries |
-| -colorspace bt2020nc | Tagging the Y'CbCr as being encoded using the BT-2020 non-constant luminance. |
+| -color_primaries bt2020 | Use the BT.2020 color primaries |
+| -colorspace bt2020nc | Tag the Y'CbCr as BT.2020 non-constant luminance. |
 | -pix_fmt yuv444p10le | Y'CbCr 4:4:4 10-bit output |
 
 #### X265 parameters
 
-The color tags come from the filter chain (`zscale` and `setparams`), which FFmpeg passes to libx265, so they are
+The color tags come from the filter chain (`zscale` and `setparams`), which FFmpeg passes to `libx265`, so they are
 not repeated in `-x265-params` (see [x265](https://x265.readthedocs.io/en/2.5/cli.html)). Setting them there as
 well can disagree with the filter chain: with `transfer=bt2020-10`, FFmpeg 6.0 wrote `bt2020-10` into the stream
 and 9.0 wrote `arib-std-b67`. See [HDR and -x265-params](../FFmpegChanges.html#hdr-and--x265-params).
 
 | --- | --- |
-| atc-sei=18 | Adds an alternative transfer characteristics SEI saying the transfer is HLG (ARIB STD-B67). |
-| pic-struct=0 | Picture structure SEI: progressive frames. |
+| `atc-sei=18` | Adds an alternative transfer characteristics SEI saying the transfer is HLG (ARIB STD-B67). |
+| `pic-struct=0` | Picture structure SEI: progressive frames. |
 
 ### HLG without the OCIO filter
 
@@ -660,10 +658,9 @@ ffmpeg -framerate 24 -start_number 6700 -i sparks2_hlg/sparks2_hlg.%05d.png   \
 
 ### cICP/mDCV/cLLI in PNG
 
-PNG files have transferable parameters for video encoding in two formats:  
-[cICP](https://w3c.github.io/png/#cICP-chunk) which has the color primaries, transfer function and matrix coefficients based on the [ITU-T-H.273](https://w3c.github.io/png/#bib-itu-t-h.273) spec. FFmpeg 9.0 reads the `cICP` chunk as the frame's color tags (6.0 does not); see [Sources without tags](../EncodeZscale.html#sources-without-tags).
+PNG files can carry color parameters for video encoding. The [cICP](https://w3c.github.io/png/#cICP-chunk) chunk has the color primaries, transfer function and matrix coefficients based on the [ITU-T-H.273](https://w3c.github.io/png/#bib-itu-t-h.273) spec. FFmpeg 9.0 reads the `cICP` chunk as the frame's color tags (FFmpeg 6.0 does not); see [Sources without tags](../EncodeZscale.html#sources-without-tags).
 
-Similarly for HDR, the Mastering display color volume can be defined with the [mDCV](https://w3c.github.io/png/#mDCV-chunk) and [cLLI](https://w3c.github.io/png/#cLLI-chunk) metadata chunks in PNG.
+Similarly for HDR, the mastering display color volume and the content light level can be stored in the [mDCV](https://w3c.github.io/png/#mDCV-chunk) and [cLLI](https://w3c.github.io/png/#cLLI-chunk) chunks.
 
 Further Reading:
 
@@ -673,11 +670,11 @@ Further Reading:
 * [Ultra HD Forum \- UHD Guidelines](https://ultrahdforum.org/wp-content/uploads/UHD-Guidelines-V2.4-Fall2020-1.pdf)  
 * [High Dynamic Range Metadata for Apple Devices](https://developer.apple.com/av-foundation/High-Dynamic-Range-Metadata-for-Apple-Devices.pdf)  
 * [BT.2100-3](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.2100-3-202502-I!!PDF-E.pdf)  
-* [https://pub.smpte.org/pub/st2086/st2086-2018.pdf](https://pub.smpte.org/pub/st2086/st2086-2018.pdf) \- Specification of Mastering Display Color Volume  
+* [SMPTE ST 2086](https://pub.smpte.org/pub/st2086/st2086-2018.pdf) \- Specification of Mastering Display Color Volume  
 * [HDR Color Bars \- BT.2111](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.2111-3-202505-I!!PDF-E.pdf)  
 * [YouTube HDR Creators Guide](https://docs.google.com/document/u/1/d/1OHGOE4Ihv6SKazfiub_DP1lJbR9PdMMPOQYxPJQAES4/pub#h.3v06o2et6qxw)  
 * [MovieLabs \- HDR/WCG Metadata encoding best practice](https://movielabs.com/md/practices/color/ManifestPractices_HDR_v1.0.pdf)  
 * [Recommendations for Verifying HDR Subjective Testing Workflows](https://arxiv.org/pdf/2305.11858)
 * [ITU-T Rec.H Sup.19 \- Usage of video signal code points](https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-H.Sup19-201910-S!!PDF-E&type=items)
 
-I would like to thank Zach Lewis, Doug Walker, Michael De Caria and Vibhoothi for their help in creating this document.  
+Thanks to Zach Lewis, Doug Walker, Michael De Caria and Vibhoothi for their help in creating this document.  
