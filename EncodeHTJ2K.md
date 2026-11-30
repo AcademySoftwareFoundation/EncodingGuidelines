@@ -118,7 +118,7 @@ There are a number of advantages to having the J2C files in a container:
 FFmpeg provides the ability to add j2c files to a container with the following command:
 
 ```console
-ffmpeg -f image2 -r 24 -i JPEGFILES.%05d.j2c -vcodec copy outputfile.mov
+ffmpeg -f image2 -framerate 24 -i JPEGFILES.%05d.j2c -vcodec copy outputfile.mov
 ```
 
 ### Encoding Guidelines Benchmarks
