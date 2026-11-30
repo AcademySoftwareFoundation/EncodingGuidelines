@@ -1,6 +1,6 @@
 name = "encodingguidelines_env"
 
-version = "1.0.0"
+version = "1.0.1"
 
 description = (
     "Python environment for the ORI Encoding Guidelines test framework (enctests). "
@@ -31,6 +31,21 @@ build_command = False
 
 
 def commands():
-    # The ffmpeg packages do not ship the VMAF models, fall back to Homebrew's.
+    import os.path
+
+    # The ffmpeg packages do not ship the VMAF models, so fall back to a system
+    # or Homebrew copy. A VMAF_MODEL_DIR you have already set is left alone.
+    # Windows has no standard location: set VMAF_MODEL_DIR yourself.
     if not defined("VMAF_MODEL_DIR"):
-        env.VMAF_MODEL_DIR = "/opt/homebrew/share/libvmaf/model"
+        candidates = {
+            "osx": ["/opt/homebrew/share/libvmaf/model",
+                    "/usr/local/share/libvmaf/model"],
+            "linux": ["/usr/share/vmaf",
+                      "/usr/share/model",
+                      "/usr/local/share/vmaf",
+                      "/usr/local/share/model"],
+        }
+        for path in candidates.get(system.platform, []):
+            if os.path.exists(os.path.join(path, "vmaf_v0.6.1.json")):
+                env.VMAF_MODEL_DIR = path
+                break
