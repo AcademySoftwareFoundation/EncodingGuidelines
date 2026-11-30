@@ -1,0 +1,56 @@
+--- a/src/vulkan/context.c
++++ b/src/vulkan/context.c
+@@ -26,6 +26,20 @@
+     const char*                                 pName);
+ #endif
+ 
++#ifndef PL_HAVE_VK_PROC_ADDR
++# ifdef _WIN32
++#  ifndef WIN32_LEAN_AND_MEAN
++#   define WIN32_LEAN_AND_MEAN
++#  endif
++#  ifndef NOMINMAX
++#   define NOMINMAX
++#  endif
++#  include <windows.h>
++# else
++#  include <dlfcn.h>
++# endif
++#endif
++
+ const struct pl_vk_inst_params pl_vk_inst_default_params = {0};
+ 
+ struct vk_fun {
+@@ -580,8 +594,30 @@
+ #ifdef PL_HAVE_VK_PROC_ADDR
+     return vkGetInstanceProcAddr;
+ #else
+-    pl_fatal(log, "No `vkGetInstanceProcAddr` function provided, and "
+-             "libplacebo built without linking against this function!");
++    // Not linked against the Vulkan loader: load it at run time, so that programs using libplacebo still
++    // start on machines without Vulkan.
++# ifdef _WIN32
++    HMODULE loader = LoadLibraryA("vulkan-1.dll");
++    if (loader) {
++        PFN_vkGetInstanceProcAddr fn = (PFN_vkGetInstanceProcAddr) (void (*)(void))
++            GetProcAddress(loader, "vkGetInstanceProcAddr");
++        if (fn)
++            return fn;
++    }
++# else
++#  ifdef __APPLE__
++    void *loader = dlopen("libvulkan.1.dylib", RTLD_NOW | RTLD_LOCAL);
++#  else
++    void *loader = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
++#  endif
++    if (loader) {
++        PFN_vkGetInstanceProcAddr fn = (PFN_vkGetInstanceProcAddr) dlsym(loader, "vkGetInstanceProcAddr");
++        if (fn)
++            return fn;
++    }
++# endif
++    pl_fatal(log, "No `vkGetInstanceProcAddr` function provided, and the "
++             "Vulkan loader could not be loaded!");
+     return NULL;
+ #endif
+ }

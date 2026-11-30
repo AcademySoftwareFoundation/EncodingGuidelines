@@ -1,0 +1,22 @@
+# libplacebo is not on conan-center-index (EncodingGuidelines). The release archive has no git submodules, so
+# the two Python modules its code generators need (jinja, markupsafe) are fetched at the submodule commits of
+# that release. Vulkan-Headers and fast_float come from Conan packages instead.
+#
+# FFmpeg 9.1 needs 7.387.0 or later (libplacebo API >= 365) to import FFmpeg's Vulkan device: with an older
+# libplacebo it refuses any device whose queues are flagged, which the NVIDIA driver triggers.
+sources:
+  "7.387.0":
+    libplacebo:
+      url: "https://code.videolan.org/videolan/libplacebo/-/archive/v7.387.0/libplacebo-v7.387.0.tar.gz"
+      sha256: "3bf5d72786682c194387c33d563872f6bfe202a9816f9dde6535a31a9b2e0d74"
+    jinja:
+      url: "https://github.com/pallets/jinja/archive/15206881c006c79667fe5154fe80c01c65410679.tar.gz"
+      sha256: "b88a20dcc2e34072fcf4159325bc6c34cd4b29a81a8b83d15d2f28ba561da296"
+    markupsafe:
+      url: "https://github.com/pallets/markupsafe/archive/297fc8e356e6836a62087949245d09a28e9f1b13.tar.gz"
+      sha256: "da7c010c9c81a66ac73036558c1fcb6212b50482f43211cd1254035b94f82414"
+patches:
+  "7.387.0":
+    - patch_file: "patches/7.387.0-0001-load-vulkan-loader.patch"
+      patch_description: "Load the Vulkan loader at run time when libplacebo is not linked against it"
+      patch_type: "portability"

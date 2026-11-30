@@ -5,6 +5,7 @@ from conan.tools.cmake import CMake, CMakeDeps, CMakeToolchain, cmake_layout
 from conan.tools.env import VirtualBuildEnv
 from conan.tools.files import apply_conandata_patches, chdir, copy, export_conandata_patches, get, replace_in_file, rename, rm, rmdir
 from conan.tools.microsoft import is_msvc, is_msvc_static_runtime
+from conan.tools.scm import Version
 import os
 import shutil
 
@@ -125,7 +126,9 @@ class Libx265Conan(ConanFile):
             tc.cache_variables["CMAKE_POLICY_DEFAULT_CMP0091"] = "NEW"
         if self.settings.os == "Linux":
             tc.variables["PLATFORM_LIBS"] = "dl"
-        if "arm" in self.settings.arch:
+        if self.settings.arch in ("armv8", "armv8.3"):
+            tc.variables["CROSS_COMPILE_ARM64"] = cross_building(self)
+        elif "arm" in self.settings.arch:
             tc.variables["CROSS_COMPILE_ARM"] = cross_building(self)
         tc.generate()
         deps = CMakeDeps(self)
@@ -150,6 +153,10 @@ class Libx265Conan(ConanFile):
         toolchain = os.path.join(self.generators_folder, "conan_toolchain.cmake")
         src = os.path.join(self.source_folder, "source")
         args = " ".join(f'"-D{k}={v}"' for k, v in defs.items())
+        # Use the profile's generator; without -G, CMake on Windows picks Visual Studio (MSVC).
+        generator = self.conf.get("tools.cmake.cmaketoolchain:generator", check_type=str)
+        if generator:
+            args += f' -G "{generator}"'
         self.run(f'cmake -S "{src}" -B "{build_dir}" -DCMAKE_TOOLCHAIN_FILE="{toolchain}" '
                  f'-DCMAKE_BUILD_TYPE={self.settings.build_type} -DENABLE_SHARED=OFF {args}')
         self.run(f'cmake --build "{build_dir}" --config {self.settings.build_type} --parallel')
@@ -223,6 +230,8 @@ class Libx265Conan(ConanFile):
         if self.settings.os == "Windows":
             if self.options.shared:
                 self.cpp_info.defines.append("X265_API_IMPORTS")
+            elif Version(self.version) >= "4.2":
+                self.cpp_info.system_libs.append("advapi32")
         elif self.settings.os in ["Linux", "FreeBSD"]:
             self.cpp_info.system_libs.extend(["dl", "pthread", "m", "rt"])
             if not self.options.shared:

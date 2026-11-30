@@ -86,6 +86,9 @@ class FFMpegConan(ConanFile):
         "with_libdav1d": [True, False],
         "with_libzimg": [True, False],
         "with_libdrm": [True, False],
+        "with_libplacebo": [True, False],
+        "with_nvidia": [True, False],
+        "with_cuda_llvm": [True, False],
         "with_jni": [True, False],
         "with_mediacodec": [True, False],
         "with_xlib": [True, False],
@@ -181,6 +184,12 @@ class FFMpegConan(ConanFile):
         "with_libdav1d": True,
         "with_libzimg": False,
         "with_libdrm": False,
+        # libplacebo filter (EncodingGuidelines local recipe); needs with_vulkan.
+        "with_libplacebo": False,
+        # NVENC/NVDEC/CUVID/CUDA via the ffnvcodec headers (EncodingGuidelines). Linux and Windows only.
+        "with_nvidia": False,
+        # Build the *_cuda filters (scale_cuda, overlay_cuda, ...) with clang; needs clang on PATH.
+        "with_cuda_llvm": True,
         "with_jni": False,
         "with_mediacodec": False,
         "with_xlib": True,
@@ -297,12 +306,16 @@ class FFMpegConan(ConanFile):
         if self.settings.os not in ["Linux", "FreeBSD"]:
             del self.options.with_vaapi
             del self.options.with_vdpau
-            del self.options.with_vulkan
+            if self.settings.os != "Windows":
+                del self.options.with_vulkan
             del self.options.with_xcb
             del self.options.with_libalsa
             del self.options.with_pulse
             del self.options.with_xlib
             del self.options.with_libdrm
+        if self.settings.os not in ["Linux", "Windows"]:
+            del self.options.with_nvidia
+            del self.options.with_cuda_llvm
         if self.settings.os != "Macos":
             del self.options.with_appkit
         if self.settings.os not in ["Macos", "iOS", "tvOS"]:
@@ -326,6 +339,8 @@ class FFMpegConan(ConanFile):
     def configure(self):
         if self.options.shared:
             self.options.rm_safe("fPIC")
+        if not self.options.get_safe("with_nvidia"):
+            self.options.rm_safe("with_cuda_llvm")
         self.settings.rm_safe("compiler.cppstd")
         self.settings.rm_safe("compiler.libcxx")
 
@@ -394,7 +409,13 @@ class FFMpegConan(ConanFile):
         if self.options.get_safe("with_vdpau"):
             self.requires("vdpau/system")
         if self.options.get_safe("with_vulkan"):
-            self.requires("vulkan-loader/1.3.243.0")
+            if self._vulkan_headers_only:
+                # FFmpeg loads the Vulkan loader at run time; 9.x needs headers >= 1.3.277 (EncodingGuidelines).
+                self.requires("vulkan-headers/1.4.357.0")
+            else:
+                self.requires("vulkan-loader/1.3.243.0")
+        if self.options.get_safe("with_libplacebo"):
+            self.requires("libplacebo/7.387.0")
         if self.options.get_safe("with_libsvtav1"):
             # SVT-AV1 3.x changed its API; FFmpeg supports it from 7.1.2 (and 8.0).
             self.requires("libsvtav1/3.1.2" if Version(self.version) >= "7.1.2" else "libsvtav1/2.1.0")
@@ -413,8 +434,17 @@ class FFMpegConan(ConanFile):
             self.requires("opencolorio/2.5.1")
         if self.options.get_safe("with_libzimg"):
             self.requires("zimg/3.0.5")
+        if self.options.get_safe("with_nvidia"):
+            # Header-only; FFmpeg loads the NVIDIA driver libraries at run time.
+            self.requires("nv-codec-headers/13.0.19.0")
+
+    @property
+    def _vulkan_headers_only(self):
+        return Version(self.version) >= "9.0" or self.settings.os == "Windows"
 
     def validate(self):
+        if self.options.get_safe("with_libplacebo") and not self.options.get_safe("with_vulkan"):
+            raise ConanInvalidConfiguration("FFmpeg's libplacebo filter needs with_vulkan=True")
         if self.options.with_ssl == "securetransport" and not is_apple_os(self):
             raise ConanInvalidConfiguration(
                 "securetransport is only available on Apple")
@@ -640,12 +670,11 @@ class FFMpegConan(ConanFile):
             opt_enable_disable("videotoolbox", self.options.get_safe("with_videotoolbox")),
             opt_enable_disable("securetransport", self.options.with_ssl == "securetransport"),
             opt_enable_disable("vulkan", self.options.get_safe("with_vulkan")),
+            opt_enable_disable("libplacebo", self.options.get_safe("with_libplacebo")),
             opt_enable_disable("libdav1d", self.options.get_safe("with_libdav1d")),
             opt_enable_disable("jni", self.options.get_safe("with_jni")),
             opt_enable_disable("mediacodec", self.options.get_safe("with_mediacodec")),
             opt_enable_disable("xlib", self.options.get_safe("with_xlib")),
-            "--disable-cuda",  # FIXME: CUDA support
-            "--disable-cuvid",  # FIXME: CUVID support
             # Licenses
             opt_enable_disable("nonfree", self.options.get_safe("with_libfdk_aac") or (self.options.with_ssl and (
                 self.options.with_libx264 or self.options.with_libx265 or self.options.get_safe("postproc")))),
@@ -653,7 +682,16 @@ class FFMpegConan(ConanFile):
             opt_enable_disable("libzimg", self.options.get_safe("with_libzimg")),
         ]
 
+        # NVIDIA. ffnvcodec is autodetected by configure, so turn it off explicitly when not wanted.
+        nvidia = bool(self.options.get_safe("with_nvidia"))
+        for what in ("ffnvcodec", "nvenc", "nvdec", "cuvid", "cuda"):
+            args.append(opt_enable_disable(what, nvidia))
+        args.append(opt_enable_disable("cuda-llvm", nvidia and bool(self.options.get_safe("with_cuda_llvm"))))
+
         # Version specific options
+        if Version(self.version) >= "9.1":
+            # libcurl is autodetected; keep a stray system copy (e.g. MSYS2's) out of the build (EncodingGuidelines).
+            args.append("--disable-libcurl")
         if Version(self.version) < "8.0":
             args.append(opt_enable_disable("postproc", self.options.get_safe("postproc")))
         if Version(self.version) >= "8.1":
@@ -1072,6 +1110,8 @@ class FFMpegConan(ConanFile):
 
         if self.options.get_safe("with_libdrm"):
             avutil.requires.append("libdrm::libdrm_libdrm")
+        if self.options.get_safe("with_nvidia"):
+            avutil.requires.append("nv-codec-headers::nv-codec-headers")
         if self.options.get_safe("with_vaapi"):
             avutil.requires.append("vaapi::vaapi")
         if self.options.get_safe("with_xcb"):
@@ -1084,7 +1124,12 @@ class FFMpegConan(ConanFile):
             avutil.requires.append("openssl::ssl")
 
         if self.options.get_safe("with_vulkan"):
-            avutil.requires.append("vulkan-loader::vulkan-loader")
+            if self._vulkan_headers_only:
+                avutil.requires.append("vulkan-headers::vulkanheaders")
+            else:
+                avutil.requires.append("vulkan-loader::vulkan-loader")
+        if self.options.get_safe("with_libplacebo") and self.options.avfilter:
+            avfilter.requires.append("libplacebo::libplacebo")
         # Conan 2.0: Propagate transitive shared libraries to run environment
         for dep in self.dependencies.values():
             if dep.cpp_info.libdirs:

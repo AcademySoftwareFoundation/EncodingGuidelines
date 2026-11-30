@@ -8,13 +8,14 @@ class EncodingGuidelines(ConanFile):
     generators = "VirtualRunEnv"
 
     options = {
-        "ffmpeg_version": ["6.1.1", "6.1.6", "7.1.3", "7.1.5", "8.0.1", "8.1", "8.1.1", "9.0.2"],
+        "ffmpeg_version": ["6.1.1", "6.1.6", "7.1.3", "7.1.5", "8.0.1", "8.1", "8.1.1", "9.0.2", "9.1"],
         "shared": [True, False],
         "with_opencolorio": [True, False],
         "with_vmaf": [True, False],
         "with_zimg": [True, False],
         "with_x265": [True, False],
         "with_libaom": [True, False],
+        "with_nvidia": [True, False],
     }
     default_options = {
         "ffmpeg_version": "8.1",
@@ -24,10 +25,11 @@ class EncodingGuidelines(ConanFile):
         "with_zimg": True,
         "with_x265": False,
         "with_libaom": False,
+        "with_nvidia": False,
     }
 
     def requirements(self):
-        if self.options.ffmpeg_version in ["8.1", "8.1.1", "9.0.2"]:
+        if self.options.ffmpeg_version in ["8.1", "8.1.1", "9.0.2", "9.1"]:
             self.requires(f"ffmpeg/{self.options.ffmpeg_version}")
             self.requires("openapv/[>=0.2.0.4]")
             self.requires("openjpeg/2.5.2", run=True)
@@ -54,7 +56,9 @@ class EncodingGuidelines(ConanFile):
         if self.options.with_zimg:
             self.requires("zimg/3.0.5", run=True)
         if self.options.with_x265:
-            self.requires("libx265/3.6", run=True)
+            # 9.1 uses the newest x265 on ConanCenter; older versions stay on 3.6.
+            x265 = "4.2" if self.options.ffmpeg_version == "9.1" else "3.6"
+            self.requires(f"libx265/{x265}", run=True)
         if self.options.with_libaom:
             self.requires("libaom-av1/3.6.1", run=True)
 
@@ -72,7 +76,6 @@ class EncodingGuidelines(ConanFile):
         # External Libraries
         ffmpeg.with_harfbuzz = True     # --enable-libharfbuzz
         ffmpeg.with_freetype = True     # --enable-libfreetype
-        ffmpeg.with_libplacebo = True   # --enable-libplacebo
         ffmpeg.with_openapv = True      # --enable-liboapv
         ffmpeg.with_openjpeg = True     # --enable-libopenjpeg
         ffmpeg.with_libvmaf = self.options.with_vmaf
@@ -83,6 +86,13 @@ class EncodingGuidelines(ConanFile):
         ffmpeg.with_libzimg = self.options.with_zimg
         ffmpeg.with_libvpx = True
         ffmpeg.with_dav1d = True
+        if self.settings.os in ["Linux", "Windows"]:
+            # NVENC/NVDEC/CUVID/CUDA and the *_cuda filters. Never on macOS.
+            ffmpeg.with_nvidia = self.options.with_nvidia
+            if self.options.ffmpeg_version == "9.1":
+                # libplacebo filter: local recipe, Vulkan headers only (FFmpeg loads the loader at run time).
+                ffmpeg.with_vulkan = True
+                ffmpeg.with_libplacebo = True
 
         # Dependency-specific fixes
         self.options["dav1d"].assembly = False
@@ -92,5 +102,5 @@ class EncodingGuidelines(ConanFile):
         self.options["libx265"].multilib = True
         
         # Enable 8.1 specific features
-        if self.options.ffmpeg_version in ["8.1", "8.1.1", "9.0.2"]:
+        if self.options.ffmpeg_version in ["8.1", "8.1.1", "9.0.2", "9.1"]:
             ffmpeg.with_opencolorio = self.options.with_opencolorio
