@@ -22,16 +22,16 @@ parent: Encoding Overview
 > `scale` (libswscale) centers it, half a pixel off, on every FFmpeg version we tested. For BT.2020/HDR 4:2:0 the
 > choice is less clear; see the [Summary](#summary).
 >
-> That so many players get this wrong without anyone noticing suggests the effect on the picture is subtle. It is
+> That so many players get this wrong unnoticed suggests the effect is subtle. It is
 > still worth getting right, and following the practices on this page removes the errors you control.
 
 When an image is converted to 4:2:2 or 4:2:0, there is only one chroma (color) sample for every two luma samples
-across, and for 4:2:0 also for every two down. *Chroma siting* (or chroma sample location) is where each of
+across, and for 4:2:0 one for every two down. *Chroma siting* (or chroma sample location) is where each of
 those chroma samples **sits** relative to the luma samples:
 
-* **Co-sited**: the chroma sample sits on top of the even luma sample. This is what professional 4:2:2
+- **Co-sited**: the chroma sample sits on top of the even luma sample. This is what professional 4:2:2
   (SDI, ProRes, DNxHD/DNxHR) and H.264, HEVC and AV1 4:2:0 expect horizontally.
-* **Centered**: the chroma sample sits half way between two luma samples. This is the JPEG/MPEG-1 convention.
+- **Centered**: the chroma sample sits half way between two luma samples. This is the JPEG/MPEG-1 convention.
 
 Vertically, H.264/HEVC 4:2:0 puts the chroma half way between two rows, so the usual target for 4:2:0 is co-sited
 horizontally and centered vertically. BT.2020 instead defines its 4:2:0 as co-sited in both directions, and
@@ -49,48 +49,27 @@ which this page uses too:
 
 ![Where the chroma sample sits in each 2x2 block of luma samples: left, on the left column half way between the two rows; topleft, on the top-left luma sample; center, in the middle of the four; 4:2:2, on the left luma sample of each row](static/chroma-siting/siting_positions.svg)
 
-So in FFmpeg, co-sited is usually called `left`. For 4:2:2, which has a chroma sample on every row, `left` and
+In FFmpeg, co-sited is usually called `left`. For 4:2:2, which has a chroma sample on every row, `left` and
 `topleft` are the same position. The names are FFmpeg's: the standards describe the positions in words or numbers
-instead (see [Where this is specified](ChromaSitingTests.html#where-this-is-specified)). And "left" only describes the horizontal
+instead (see [Where this is specified](ChromaSitingTests.html#where-this-is-specified)). "Left" only describes the horizontal
 position; that it also means vertically centered is FFmpeg's convention, taken from MPEG-2 and H.264.
 
 If the converter puts the chroma in one place and the player assumes another, the color is shifted half a pixel
-against the detail. It is subtle, a fraction of a pixel on color edges, but it is systematic, and it accumulates
+against the detail. It is subtle (a fraction of a pixel on color edges) but systematic, and it accumulates
 over round trips. For 4:2:2 the position is agreed (co-sited), so a file needs no label; it just has to be made
 that way. For 4:2:0, H.264, HEVC and AV1 can say where the chroma is, but most players ignore what they say.
 
 ## Summary
 
-* **`zscale` gets it right by default**, on every FFmpeg version we tested (6.0 to 9.1): co-sited
-  horizontally, centered vertically for 4:2:0.
-* **`scale` (libswscale), and the conversion FFmpeg inserts when there is no filter, center the chroma** on every
-  version, including the new libswscale code (`flags=unstable`) and 9.1. 4:2:2 and
-  H.264/HEVC/AV1 4:2:0 made this way are half a pixel off, and are read by players as co-sited.
-* libswscale can be made to co-site, on 7.1 and later, with `out_chroma_loc=left` **and**
-  `-sws_flags +full_chroma_inp`. Without `full_chroma_inp` it averages pairs of RGB pixels before filtering, and
-  the result is only approximately co-sited.
-* **4:2:2 needs no label**: every standard says co-sited, so the conversion just has to co-site it, and a player
-  that centers it is simply wrong. ProRes, DNxHR and 4:2:2 H.264/HEVC have no field for it, and do not need one.
-* **4:2:0 is where the choice is**, between `left` (the H.264/HEVC/AV1 default) and `topleft` (BT.2020). H.264,
-  HEVC and AV1 have a field for it, but only some players read it. For SDR use `left`, which is the default and
-  needs no label. For BT.2020/HDR the specifications mostly point to `topleft`, which must then be signalled, and
-  players disagree (see [What specifications ask for](#what-specifications-ask-for)).
-* **Reading 4:2:2 or 4:2:0 back to RGB has the same problem in reverse.** `zscale` reads the file's chroma
-  location and assumes co-sited when there is none. libswscale, which is what a plain `ffmpeg -i movie.mov
-  frame.png` uses, assumes centered whatever the file says, up to and including 9.0, so stills from ProRes, DNxHR
-  or H.264 come out with the color half a pixel to the right. See [Reading back to RGB](#reading-back-to-rgb).
-* **Players disagree too**, and a test chart shows which way each one goes when you look at it from a distance:
-  of those we tried, only xStudio (with a fix) and Safari for HEVC/H.264 got 4:2:2 right throughout. For
-  ordinary H.264/HEVC 4:2:0, Safari, Chrome and Firefox were right and OpenRV was not, and no player besides
-  FFmpeg followed a chroma location tag reliably. See [Checking a player by eye](#checking-a-player).
-
-Use `zscale` for the conversion, as in the recommended commands in [FFmpeg Version Changes](FFmpegChanges.html#recommended-commands)
-and [FFmpeg zscale Filter](EncodeZscale.html), and leave its chroma location at the default. The measurements for each
-converter are in [Results by converter](ChromaSitingTests.html#results-by-converter).
+- **Use `zscale` and leave its chroma location at the default.** On every FFmpeg version we tested it co-sites horizontally (and centers vertically for 4:2:0), in both directions of conversion. See the [recommended commands](FFmpegChanges.html#recommended-commands).
+- **Do not use `scale` (libswscale)**, which is also what FFmpeg inserts when there is no filter. Chroma siting is one of [several problems](FFmpegChanges.html#summary) with it, which are being addressed.
+- **4:2:2 needs no label**: every standard says co-sited, and ProRes, DNxHR and 4:2:2 H.264/HEVC have no field for it.
+- **For 4:2:0, use `left` for SDR**, the default, which needs no label. For BT.2020/HDR the specifications mostly point to `topleft`, which must then be signalled (see [What specifications ask for](#what-specifications-ask-for)).
+- **Players disagree**, and most ignore the chroma location tag. See [Checking a player by eye](#checking-a-player).
 
 ## What it looks like
 
-The test chart has single-pixel blue lines on a gray background. Converted to 4:2:2 and decoded again the way a
+The test chart has single-pixel blue lines on a gray background. It is converted to 4:2:2 and decoded again the way a
 player would (assuming co-sited chroma), zoomed in. In each image, the columns are: the source, `zscale`,
 `scale`, and `scale` with `out_chroma_loc=left` and `full_chroma_inp`. The bottom row is the difference from the
 source, amplified 8 times.
@@ -99,7 +78,7 @@ Lines on **odd** columns:
 
 ![Single-pixel lines on odd columns, after converting to 4:2:2 and back](static/chroma-siting/reconstruction_odd.png)
 
-With `zscale` (second column) the color error is spread evenly either side of each line. With `scale` (third
+With `zscale` (second column) the color error is spread evenly on either side of each line. With `scale` (third
 column) it is all on the left: the line's color has moved half a pixel. The top row shows how subtle that is
 at normal viewing; the difference row shows that it is there.
 
@@ -123,7 +102,7 @@ player still assumes co-sited, as players do for 4:2:2:
 | 5 | 0.03 px | 2.51 px |
 | 10 | 0.02 px | 4.00 px |
 
-Some softening is unavoidable with 4:2:2 either way: every round trip loses a little color detail. With the wrong
+Some softening is unavoidable with 4:2:2 either way, since every round trip loses a little color detail. With the wrong
 siting the color also moves about half a pixel to the left each time, and after a few round trips it is visibly
 off the detail. A smooth gradient, by contrast, hardly changes, because shifting it by half a pixel changes almost
 nothing. Siting errors show on sharp color edges, fine colored lines and colored text. Made with
@@ -131,18 +110,18 @@ nothing. Siting errors show on sharp color edges, fine colored lines and colored
 
 ## Where chroma siting is recorded
 
-Where the chroma is can be recorded in these places ([each codec and container](ChromaSitingTests.html#recorded-details)):
+The chroma location can be recorded in these places ([each codec and container](ChromaSitingTests.html#recorded-details)):
 
-* **H.264, HEVC and AV1** have a field, for 4:2:0 only.
-* **ProRes and DNxHD/DNxHR** have none, and MOV and MP4 add nothing to what the codec stream carries.
-* **Matroska and WebM** record it for every codec, and FFmpeg reads it back.
-* **MXF** records it, but FFmpeg does not read it back.
+- **H.264, HEVC and AV1** have a field, for 4:2:0 only.
+- **ProRes and DNxHD/DNxHR** have none, and MOV and MP4 add nothing to what the codec stream carries.
+- **Matroska and WebM** record it for every codec, and FFmpeg reads it back.
+- **MXF** records it, but FFmpeg does not read it back.
 
 Two things follow:
 
-* For ProRes and DNxHR in MOV, and for any 4:2:2 H.264 or HEVC, there is no field, and none is needed: 4:2:2 is
+- For ProRes and DNxHR in MOV, and for any 4:2:2 H.264 or HEVC, there is no field, and none is needed: 4:2:2 is
   co-sited by every standard and read that way, so it has to be made co-sited.
-* `ffprobe`'s `chroma_location` is not always what is in the file. For H.264 it shows `left` when nothing is
+- `ffprobe`'s `chroma_location` is not always what is in the file. For H.264 it shows `left` when nothing is
   written, even for 4:2:2, and for AV1 in MP4 it showed `unspecified` even when the stream had `left`.
 
 **For 4:2:2 MXF, leave `zscale`'s chroma location at its default** (or use `topleft`), which gives the correct
@@ -168,12 +147,12 @@ particular kind of device, and they do not agree:
 
 Where they disagree:
 
-* **HD:** a 1080p BT.709 HEVC stream for ATSC 3.0 must be `topleft`; the same stream for DVB is recommended to be
+- **HD:** a 1080p BT.709 HEVC stream for ATSC 3.0 must be `topleft`; the same stream for DVB is recommended to be
   `left`, which is also what H.264/HEVC readers assume when nothing is signalled.
-* **HDR10 and HLG:** H.265, DVB, ATSC and Ultra HD Blu-ray point to `topleft` for BT.2020/BT.2100, but most
+- **HDR10 and HLG:** H.265, DVB, ATSC and Ultra HD Blu-ray point to `topleft` for BT.2020/BT.2100, but most
   streaming HDR (Dolby Vision profile 5, and the HDR10 base layer of profile 8.1) is `left`, and Dolby's own
   default for a DVB HLG base layer is `left` where DVB recommends `topleft`.
-* **Players:** Dolby notes that `topleft` is checked when a Dolby Vision chip is approved, but not when a device
+- **Players:** Dolby notes that `topleft` is checked when a Dolby Vision chip is approved, but not when a device
   is. A player that ignores the VUI treats `topleft` material as `left`, and puts the chroma half a line too
   low, as Firefox does. The reverse also happens: on a Mac, Safari 26.6, Chrome 157 and QuickTime Player showed
   HDR10 HEVC tagged `topleft` exactly right, but untagged or `left` HDR10 neither centered nor co-sited down, though
@@ -181,7 +160,7 @@ Where they disagree:
   right in every player. To check a player or TV, there are HDR10 copies of the
   4:2:0 chart with and without the `topleft` tag.
 
-So for anything that is not going to a broadcaster or onto a disc with its own specification (review files, web
+So for anything not going to a broadcaster or onto a disc with its own specification (review files, web
 and streaming, files played on desktops and phones), use `left`, the `zscale` default. Use `topleft` when the
 delivery specification asks for it: ATSC 3.0, Ultra HD Blu-ray, and BT.2020 HEVC for DVB.
 
@@ -189,17 +168,17 @@ delivery specification asks for it: ATSC 3.0, Ultra HD Blu-ray, and BT.2020 HEVC
 
 Signalling it is safe, but it is not enough on its own:
 
-* **Most players ignore the tag** (see [Checking a player by eye](#checking-a-player)): of those we tried, only
+- **Most players ignore the tag** (see [Checking a player by eye](#checking-a-player)): of those we tried, only
   FFmpeg followed it reliably. So the pixels have to be where players assume, `left`, unless a specification says
   otherwise. A `topleft` file is shown correctly only by a player that reads the tag.
-* **Signalling `left` costs nothing**, and DVB requires the siting to be signalled for HEVC. It is not needed
+- **Signalling `left` costs nothing**, and DVB requires it for HEVC. It is not needed
   elsewhere, since `left` is what H.264/HEVC readers assume when nothing is written.
-* **Signalling `topleft` is essential**: without it every reader assumes `left`.
-* **It can only be signalled for 4:2:0 H.264, HEVC and AV1, and in Matroska.** For ProRes, DNxHR and any 4:2:2 in
+- **Signalling `topleft` is essential**: without it every reader assumes `left`.
+- **It can only be signalled for 4:2:0 H.264, HEVC and AV1, and in Matroska.** For ProRes, DNxHR and any 4:2:2 in
   MOV or MP4 there is nothing to set; co-siting the chroma is all you can do (see
   [Where chroma siting is recorded](#where-chroma-siting-is-recorded)).
 
-A label that disagrees with the pixels is worse than no label, so **set the siting on the conversion**, with
+A label that disagrees with the pixels is worse than no label, so **set the siting on the conversion** with
 `zscale`'s `chromal`. That puts the chroma there and labels the frames, and the encoder writes the label (for
 BT.2020, use the matching `matrix` and primaries as well):
 
@@ -219,16 +198,16 @@ What we measured, with `libx265` and `libx264` 4:2:0 on FFmpeg 6.1.6, 7.1.5, 8.1
 The options that only set the label do not move the chroma, so with `scale`, or with `zscale` at its default and
 a `topleft` label, they give a file whose label is wrong:
 
-* **`-chroma_sample_location`** relabelled the frames without converting on 6.1.6, 8.1 and 9.0.2, was ignored on
+- **`-chroma_sample_location`** relabelled the frames without converting on 6.1.6, 8.1 and 9.0.2, was ignored on
   7.1.5, and from 9.1 makes `zscale` convert to it. Do not rely on it.
-* **`setparams=chroma_location=`** (FFmpeg 7.1 and later) only relabels.
-* **`-x265-params chromaloc=`** overrides what `libx265` writes, whatever the pixels are.
+- **`setparams=chroma_location=`** (FFmpeg 7.1 and later) only relabels.
+- **`-x265-params chromaloc=`** overrides what `libx265` writes, whatever the pixels are.
 
 FFmpeg's wrappers for `libx264`, `libx265`, `libsvtav1` and the VAAPI/Vulkan H.264 encoders pass the location on;
 `libaom-av1` writes unknown ([measured](ChromaSitingTests.html#recorded-details)), and the VideoToolbox and NVENC
 wrappers have no code to pass it on (from the FFmpeg source; not measured).
 
-To check what a file says, read the bitstream; `ffprobe`'s `chroma_location` shows a default when nothing is
+To check what a file says, read the bitstream, because `ffprobe`'s `chroma_location` shows a default when nothing is
 written:
 
 ```console
@@ -242,12 +221,12 @@ also the value that gives the correct `ColorSiting` (see [DNxHR in MXF](ChromaSi
 ## Reading back to RGB {#reading-back-to-rgb}
 
 When FFmpeg converts 4:2:2 or 4:2:0 to RGB, for example to make review stills from a ProRes or H.264 file, it has
-to decide where the chroma samples are before it can interpolate them. `zscale` reads the file's chroma location and
-assumes co-sited when there is none, which is correct. libswscale (`scale`, or no filter) assumes centered whatever
+to know where the chroma samples are before it can interpolate them. `zscale` reads the file's chroma location and
+assumes co-sited when there is none, which is correct. libswscale (the `scale` filter, or no filter) assumes centered whatever
 the file says, on every release up to 9.0 (tested from 6.1). From 9.1 it follows the tag if there is one, and
 still assumes centered if there is not ([measurements](ChromaSitingTests.html#reading-back-results)).
 
-So a co-sited file, which is every ProRes, DNxHR and 4:2:2 H.264/HEVC file and most H.264/HEVC 4:2:0, converted
+So a co-sited file (every ProRes, DNxHR and 4:2:2 H.264/HEVC file, and most 4:2:0 H.264/HEVC), converted
 to RGB without a filter comes out half a pixel off on every version. From 9.1 that is fixed only
 for files that carry a chroma location, which in MOV and MP4 is only 4:2:0 H.264/HEVC with a non-default
 location (see [Where chroma siting is recorded](#where-chroma-siting-is-recorded)). Use `zscale`:
@@ -281,10 +260,10 @@ codec and orientation, including HDR10 and rotated video. In a browser, open the
 
 Three things catch people out:
 
-* **The check files and player chart only work at exactly 100%**, viewed from a distance. Their scale check patch,
+- **The check files and player chart only work at exactly 100%**, viewed from a distance. Their scale check patch,
   top right, should have two halves equally bright from a distance. If not, ignore the result.
-* **The color of a flat field means nothing.** Only whether it is flat matters.
-* **Pixel charts work at any zoom**, but in OpenRV stay on the default Linear filter. Flip against the matching
+- **The color of a flat field means nothing.** Only whether it is flat matters.
+- **Pixel charts work at any zoom**, but in OpenRV stay on the default Linear filter. Flip against the matching
   `-reference.mkv` in the same player to compare, and judge where the color is centered, not how blocky it looks.
 
 Zoomed in on one cell of a pixel chart, with lines through the long ticks. In 4:2:0 the correct color is centered on
@@ -293,7 +272,7 @@ the vertical line and straddles the row below the horizontal line:
 ![What correct and wrong look like on the pixel charts](static/chroma-siting/pixel_chart_guide.png)
 
 A wrong result means fine color detail sits half a pixel to the right of the luma, or is softer than it should be.
-It is the player, not the file: these charts decode exactly in `zscale`.
+The fault is in the player, not the file: these charts decode exactly in `zscale`.
 
 ### What we found
 
