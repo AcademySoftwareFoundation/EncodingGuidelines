@@ -1,0 +1,47 @@
+[settings]
+
+arch=x86_64
+build_type=Release
+compiler=gcc
+compiler.cppstd=gnu17
+compiler.libcxx=libstdc++11
+compiler.version=16
+os=Windows
+
+[options]
+# Force the stable version
+EncodingGuidelines/*:ffmpeg_version=9.1
+*:shared=False
+EncodingGuidelines/*:with_x265=True
+EncodingGuidelines/*:with_libaom=True
+EncodingGuidelines/*:with_zimg=True
+EncodingGuidelines/*:with_nvidia=True
+opencolorio/*:version=2.5.1
+libx265/*:bit_depth=12
+
+[conf]
+tools.cmake.cmaketoolchain:generator=Ninja
+tools.build:compiler_executables={'c': 'gcc', 'cpp': 'g++'}
+tools.build:cflags=["-Wno-error=incompatible-pointer-types", "-Wno-error=int-conversion"]
+tools.build:cxxflags=["-Wno-error=incompatible-pointer-types", "-Wno-error=int-conversion"]
+tools.build:cflags+=["-D_GL_CONDITION_HEADER_FREE", "-D_CRT_DECLARE_NONSTDC_NAMES=1"]
+tools.build:cxxflags+=["-D_GL_CONDITION_HEADER_FREE", "-D_CRT_DECLARE_NONSTDC_NAMES=1"]
+tools.microsoft.bash:path=C:\\msys64\\usr\\bin\\bash.exe
+tools.microsoft.bash:subsystem=msys2
+# Link the MinGW runtime (libstdc++, libgcc, winpthread) into ffmpeg.exe so it runs without MSYS2 on PATH.
+ffmpeg/*:tools.build:exelinkflags=["-static"]
+#tools.microsoft.bash:active=True
+# This injects -DXZ_NLS=OFF directly into the CMake configuration for xz_utils
+xz_utils/*:tools.cmake.cmaketoolchain:extra_variables={"XZ_NLS": "OFF"}
+libx265/*:tools.cmake.cmaketoolchain:extra_variables={"X265_VERSION": "4.2", "X265_LATEST_TAG": "4.2"}
+[buildenv]
+PATH+=(path)C:/msys64/mingw64/bin
+CPATH+=(path)C:/msys64/mingw64/include
+LIBRARY_PATH+=(path)C:/msys64/mingw64/lib
+# libaom pulls in strawberryperl, whose bin has an old libstdc++/libgcc that gcc 16's cc1.exe then loads and
+# crashes on. Put the MinGW runtime first for that package (perl.exe still finds its own DLLs beside it).
+libaom-av1/*:PATH=+(path)C:/msys64/mingw64/bin
+# MSYS2's login shell puts its own libtool macros on ACLOCAL_PATH, ahead of Conan's libtool, and autoreconf
+# for zimg then fails with "Libtool library used but 'LIBTOOL' is undefined". Conan's automake still finds
+# libtool through AUTOMAKE_CONAN_INCLUDES.
+zimg/*:ACLOCAL_PATH=!
