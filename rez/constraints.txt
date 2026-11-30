@@ -1,0 +1,14 @@
+# Versions of the indirect dependencies, as installed on the maintainer's macOS
+# machine, so that other platforms get the same ones. The direct dependencies
+# are pinned in ../requirements.txt.
+choreographer==1.4.0
+logistro==2.0.1
+MarkupSafe==3.0.4
+narwhals==2.27.1
+packaging==26.3
+platformdirs==4.13.5
+python-dateutil==3.0.0
+pytz==2026.5
+simplejson==4.2.0
+six==1.17.0
+tzdata==2026.5
