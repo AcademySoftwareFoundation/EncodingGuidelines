@@ -333,6 +333,12 @@ as possible:
    mapping off, e.g. HGIG), repeat the tests (below): a display that cannot reach the mastering peak has to compress
    something.
 
+DaVinci Resolve 21 ignores the mastering display and content light level metadata in the files it imports. With
+color management on, the clip point is set by the output display's peak (the peak brightness of the ST 2084
+output preset, e.g. 1000, or a custom 1500), so files tagged 1000 and 4000 with the same pixels look the same.
+Changing the preset's peak moves the clip point of both. When reviewing HDR10 in Resolve, set that peak to what
+the file is meant for.
+
 The test pages are on [HDR Display Tests](../tests/hdr-metadata-display/hdr-display-tests.html): start with
 the [HDR display tests](https://encode.taurich.org/tests/hdr-metadata-display/simple/index.html) page, eight tests with one question
 each.
@@ -540,7 +546,7 @@ had to do before 9.0:
 | `liboapv` (OpenAPV) | MP4: yes | yes | not checked |
 | `libaom-av1` | MP4, WebM: yes | **no**: a remux to another container loses it | not checked |
 | `hevc_videotoolbox` | MOV: yes | **no**: a remux to another container loses it | not checked |
-| `libvpx-vp9` | WebM: yes | not part of the VP9 format | No way in FFmpeg; add it afterwards with [mkvmerge](https://mkvtoolnix.download/doc/mkvmerge.html) (see [VP9 HDR encoding](https://developers.google.com/media/vp9/hdr-encoding)) |
+| `libvpx-vp9` | WebM, MP4: yes | not part of the VP9 format | No way in FFmpeg; add it afterwards with [mkvmerge](https://mkvtoolnix.download/doc/mkvmerge.html) (see [VP9 HDR encoding](https://developers.google.com/media/vp9/hdr-encoding)) |
 | `prores_ks`, `prores_videotoolbox` | MOV: yes | not checked (`trace_headers` cannot read it) | No way found |
 | `dnxhd` (DNxHR) | MOV: yes. MXF: mastering display only, **no content light level** | not checked | No way found |
 | `ffv1` | MKV: yes | not checked | not checked |
