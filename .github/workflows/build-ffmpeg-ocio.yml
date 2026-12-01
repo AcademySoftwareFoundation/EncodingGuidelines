@@ -119,9 +119,14 @@ jobs:
         run: |
           set +e +o pipefail
           which make; make --version | head -1; echo "MAKE=$MAKE"
-          grep -rn "make_program" EncodingGuidelines/conan 2>/dev/null | head
-          for f in $(find /c/.c2 -name config.log -path '*libff*' 2>/dev/null | head -3); do
-            echo "=== $f"; tail -150 "$f"
+          for f in $(find /c/.c2 -name config.log -path '*libff*' 2>/dev/null | head -1); do
+            d=$(dirname "$f")
+            echo "=== $f: lines around depfiles / config.status errors"
+            grep -n -i -B3 -A12 "depfiles\|config.status: error" "$f" | head -150
+            echo "=== re-running: ./config.status depfiles"
+            (cd "$d" && ./config.status depfiles 2>&1 | tail -40)
+            echo "=== re-running: make -f Makefile am--depfiles"
+            (cd "$d" && make -f Makefile am--depfiles 2>&1 | tail -40)
           done
           exit 0
 
