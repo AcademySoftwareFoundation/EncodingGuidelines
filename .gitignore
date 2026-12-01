@@ -203,3 +203,5 @@ tests/hdr-metadata-display/*
 !tests/hdr-metadata-display/hdr-display-tests.md
 tests/gamuttests/gamut-tags/*
 !tests/gamuttests/gamut-tags/gamut-test.md
+
+.vscode
