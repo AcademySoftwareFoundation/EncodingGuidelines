@@ -117,11 +117,13 @@ jobs:
       - name: Debug autotools failures
         if: failure()
         run: |
+          set +e +o pipefail
           which make; make --version | head -1; echo "MAKE=$MAKE"
           grep -rn "make_program" EncodingGuidelines/conan 2>/dev/null | head
           for f in $(find /c/.c2 -name config.log -path '*libff*' 2>/dev/null | head -3); do
-            echo "=== $f"; tail -80 "$f"
+            echo "=== $f"; tail -150 "$f"
           done
+          exit 0
 
       # Run outside MSYS2 on purpose: if ffmpeg.exe fails to start here,
       # runtime DLLs need bundling before it will run on a clean machine.
