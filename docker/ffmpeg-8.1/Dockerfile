@@ -20,7 +20,7 @@ FROM        base AS build
 
 WORKDIR     /tmp/workdir
 
-ENV         FFMPEG_VERSION=9.1 \
+ENV         FFMPEG_VERSION=8.1 \
         AOM_VERSION=v3.12.1 \
         CHROMAPRINT_VERSION=1.5.0 \
         FDKAAC_VERSION=0.1.5 \

@@ -20,7 +20,7 @@ FROM        base AS build
 
 WORKDIR     /tmp/workdir
 
-ENV         FFMPEG_VERSION=8.1 \
+ENV         FFMPEG_VERSION=9.1 \
         AOM_VERSION=v3.12.1 \
         CHROMAPRINT_VERSION=1.5.0 \
         FDKAAC_VERSION=0.1.5 \
@@ -679,7 +679,7 @@ RUN \
 
 ENV         LD_LIBRARY_PATH=/usr/local/lib64:/usr/local/lib:/opt/rh/httpd24/root/usr/lib64/ \
         OCIO=ocio://studio-config-v1.0.0_aces-v1.3_ocio-v2.1 \
-        VMAF_MODEL=${VMAF_LIB_DIR}
+        VMAF_MODEL=${VMAF_MODEL_DIR}
 
 RUN python3 -m pip install OpenTimelineIO
 
