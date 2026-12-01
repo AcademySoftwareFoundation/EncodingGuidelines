@@ -107,7 +107,21 @@ jobs:
         run: |
           ls
           source windows-setup.sh
+          # Workaround for libffi failing in config.status with "bootstrapping makefile
+          # fragments for automatic dependency tracking". Equivalent to passing
+          # --disable-dependency-tracking to every autotools dependency.
+          printf 'enable_dependency_tracking=no\n' > "$HOME/config.site"
+          export CONFIG_SITE="$HOME/config.site"
           source ffmpeg-${{ inputs.ffmpeg_version }}-windows-build.sh
+
+      - name: Debug autotools failures
+        if: failure()
+        run: |
+          which make; make --version | head -1; echo "MAKE=$MAKE"
+          grep -rn "make_program" EncodingGuidelines/conan 2>/dev/null | head
+          for f in $(find /c/.c2 -name config.log -path '*libff*' 2>/dev/null | head -3); do
+            echo "=== $f"; tail -80 "$f"
+          done
 
       # Run outside MSYS2 on purpose: if ffmpeg.exe fails to start here,
       # runtime DLLs need bundling before it will run on a clean machine.
