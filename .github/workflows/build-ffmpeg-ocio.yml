@@ -106,9 +106,8 @@ jobs:
         working-directory: EncodingGuidelines/conan
         run: |
           ls
-          # The repo's docs spell the setup script both windows_setup.sh and windows-setup.sh
-          source ./$(ls windows[-_]setup.sh | head -1)
-          source ./$(ls windows*ffmpeg*build*.sh | head -1)
+          source windows-setup.sh
+          source ffmpeg-${{ inputs.ffmpeg_version }}-windows-build.sh
 
       # Run outside MSYS2 on purpose: if ffmpeg.exe fails to start here,
       # runtime DLLs need bundling before it will run on a clean machine.
