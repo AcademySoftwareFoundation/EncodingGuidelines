@@ -28,7 +28,7 @@ jobs:
   rocky9:
     # To run on your own mini PC instead, use: runs-on: [self-hosted, linux]
     runs-on: ubuntu-latest
-    container: rockylinux:9.5
+    container: rockylinux:9
     timeout-minutes: 360
     steps:
       - name: Install system packages
