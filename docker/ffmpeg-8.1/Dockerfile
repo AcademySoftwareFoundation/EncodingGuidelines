@@ -679,7 +679,7 @@ RUN \
 
 ENV         LD_LIBRARY_PATH=/usr/local/lib64:/usr/local/lib:/opt/rh/httpd24/root/usr/lib64/ \
         OCIO=ocio://studio-config-v1.0.0_aces-v1.3_ocio-v2.1 \
-        VMAF_MODEL=${VMAF_LIB_DIR}
+        VMAF_MODEL=${VMAF_MODEL_DIR}
 
 RUN python3 -m pip install OpenTimelineIO
 
