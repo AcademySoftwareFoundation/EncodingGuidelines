@@ -15,14 +15,10 @@ if [ -n "$CONAN_VENV" ]; then
 else
   pip install conan
 fi
-cd recipes/ffmpeg/all
-conan export . --name ffmpeg --version 8.1
-conan export . --name ffmpeg --version 9.1
-cd ../../opencolorio/all
-conan export . --name opencolorio --version 2.5.1
-cd ../../libvmaf/all
-conan export . --name libvmaf --version 3.0.0
-cd ../../..
+conan export recipes/ffmpeg/all --name ffmpeg --version 8.1
+conan export recipes/ffmpeg/all --name ffmpeg --version 9.1
+conan export recipes/opencolorio/all --name opencolorio --version 2.5.1
+conan export recipes/libvmaf/all --name libvmaf --version 3.0.0
 # Local recipes that FFmpeg 9.1 needs (newer than, or not on, ConanCenter).
 conan export recipes/libx265/all --name libx265 --version 3.6
 conan export recipes/libx265/all --name libx265 --version 4.2
