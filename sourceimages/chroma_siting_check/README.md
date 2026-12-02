@@ -30,6 +30,26 @@ Safari, which cannot play them. In other players, open the files at 100%. For wh
 filter, not just which position), use the [4:2:2 player chart](../../ChromaSitingPlayerChart.html); to see single
 pixels, the [pixel charts](../../ChromaSitingPixelChart.html).
 
+## The display link check
+
+Before the videos, the viewer page shows a still picture,
+[chroma_siting_check_link.png](chroma_siting_check_link.png), that checks the path from the browser to the screen.
+Some graphics cards send YCbCr 4:2:2 or 4:2:0 instead of RGB, most often over HDMI, which halves the colour detail on
+the way to the panel. That puts a siting of its own on top of the browser's, and can make a right result show
+**WRONG** or hide a wrong one, depending on which siting the link uses. So the page does not take answers for the
+videos until the link check passes on the screen the window is on, and asks again if the window moves to another
+screen or the scale changes.
+
+The word is a one-pixel checkerboard of two colours, and the background a checkerboard of 4x4 blocks of the same
+two. Both contain the same pixels, so over an RGB link the word disappears from a distance, whatever the display's
+gamma. Subsampling mixes the colours of neighbouring pixels: inside the word every neighbour is the other colour, in
+the blocks most are the same, so the word changes colour and shows. Simulated for 4:2:2 and 4:2:0 with the chroma
+dropped, filtered co-sited, or averaged in pairs, at either pixel phase, the word's contrast is at least 0.039 in
+Oklab, against 0.0002 over RGB. That is as large as what such a link does to the check files themselves (0.03 to
+0.06), so a blank link check means the link is not the cause. Close up, the word is plain to see as a texture:
+judge it from across the room. If it shows **WRONG**, set the graphics card's output colour format to RGB and the
+range to Full, or connect with DisplayPort.
+
 ## The files
 
 A 4:2:0 file has two panels, Across and Down, which can be wrong independently; a 4:2:2 file has only Across. The
@@ -85,6 +105,9 @@ instead. Each should be blank, as for the file it was made from.
 
 ## Viewing them
 
+* **Check the display link first**, on each screen you use (see [above](#the-display-link-check)). A computer with
+  two screens on two graphics chips (a laptop's built-in one and a discrete card, say) can give different results
+  on each, from the decoder and the drawing path as well as the link.
 * **Exactly 100%, from a distance.** A viewer that scales the picture averages the code values first, and the word
   disappears whatever the player does. The scale check at the top right shows it: its two halves look equally
   bright from a distance only at 100%.

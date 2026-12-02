@@ -37,10 +37,18 @@
   #summary { width: 100%; height: 9em; background: #1b1b1b; color: #ccc; border: 1px solid #444;
              font: 12px ui-monospace, monospace; }
   .small { color: #999; font-size: 12px; }
+  #still { display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
+  [hidden] { display: none !important; }
+  /* The display link check's verdict, and why the other files are locked until it passes. */
+  #gate { color: #fff; background: #7a2222; padding: 8px 12px; margin: 8px 0; border-radius: 4px; max-width: 900px; }
+  #gate.ok { background: #235c23; }
+  #gate:empty { display: none; }
+  #gate a { color: #fff; font-weight: 600; }
 </style>
 </head>
 <body>
 <div id="row">
+  <img id="still" hidden alt="The display link check">
   <video id="video" muted loop autoplay playsinline></video>
   <table id="sim">
     <tr><th colspan="2">What it should look like from a distance (simulated)</th></tr>
@@ -53,9 +61,14 @@
 <div id="bar">
   <h1 id="title"></h1>
   <div id="expect"></div>
+  <div id="gate"></div>
   <div id="error"></div>
   <div id="answers"></div>
   <p class="small">
+    <b>Start with the display link check</b> (file 1), on the screen you will use: a still picture that shows
+    <b>WRONG</b> if the graphics card or the cable is cutting down the colour detail (YCbCr 4:2:2 or 4:2:0 instead of
+    RGB, common over HDMI). If it does, the results for the videos would not be valid, so the page stops until it
+    passes. Moving the window to another screen, or changing the scale, asks for the check again.
     <b>How to read it:</b> the page shows the video at exactly one video pixel per screen pixel. Step back, or look
     from across the room. If you can read <b>WRONG</b> in a panel, the browser put the chroma somewhere other than
     where the file says; if the panel looks like a flat field, it got it right. Close up the word is always faintly
@@ -104,6 +117,7 @@
 <script>
   // name, what the label says, displayed height (all 640 wide), panels top to bottom
   const ALL_FILES = [
+    ['link.png', 'Display link check: a still picture, no video', 216, ['Link']],
     ['420-hevc-untagged.mp4', 'HEVC 10-bit 4:2:0, no label (= left)', 360, ['Across', 'Down']],
     ['420-hevc-left.mp4', 'HEVC 10-bit 4:2:0, left', 360, ['Across', 'Down']],
     ['420-hevc-topleft.mp4', 'HEVC 10-bit 4:2:0, topleft', 360, ['Across', 'Down']],
@@ -128,7 +142,21 @@
   const FILES = ALL_FILES.filter(([n]) => SAFARI || !n.includes('prores'));
   const PREFIX = 'chroma_siting_check_';
   const KEY = 'chroma_siting_check_results';
-  const PAGE_VERSION = '2026-11-30a';
+  const PAGE_VERSION = '2026-12-02a';
+  const LINK = 'link.png';
+  const isStill = name => name.endsWith('.png');
+  // Whether the display link check passed on the screen the window is on now: 'ok', 'bad' (it showed WRONG),
+  // 'unchecked', or 'moved' (answered on another screen, or at another scale).
+  function linkState() {
+    const r = (results[LINK] || [])[0], d = details[LINK];
+    if (!r) return 'unchecked';
+    if (!d || d.screen !== display.screen) return 'moved';
+    return r === 'blank' ? 'ok' : 'bad';
+  }
+  const LINK_FIX = 'The graphics card is probably sending YCbCr 4:2:2 or 4:2:0 instead of RGB. In its control panel ' +
+    '(NVIDIA: Change resolution, "Use NVIDIA colour settings"; AMD: Display, Pixel format; Intel: Display, Colour), ' +
+    'set the output colour format to RGB and the range to Full, or connect with DisplayPort instead of HDMI. Then ' +
+    'answer the link check again.';
   // The Google Apps Script web app that collects results; the same one as the codec test page
   // (tests/codec_web_tests/build_page.py SUBMIT_URL, tests/codec_web_tests/google_sheet_collector.gs).
   const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbx0a7Sw_PghFrpIfH_8VUYp9HKEm1SiXgMTVtIC-eY8LM-XibRefOnWWRpXXSELt2Mw/exec';
@@ -148,8 +176,10 @@
   function fit() {
     const [, , h] = FILES[index];
     const dpr = window.devicePixelRatio || 1;
-    video.style.width = (640 / dpr) + 'px';
-    video.style.height = (h / dpr) + 'px';
+    for (const el of [video, document.getElementById('still')]) {
+      el.style.width = (640 / dpr) + 'px';
+      el.style.height = (h / dpr) + 'px';
+    }
     for (const id of ['right', 'wrong']) {       // the previews are half size, also shown 1:1
       const img = document.getElementById(id);
       img.style.width = (320 / dpr) + 'px';
@@ -157,15 +187,14 @@
     }
     const vw = video.videoWidth, vh = video.videoHeight;
     document.getElementById('status').textContent =
-      `640x${h} video pixels, device pixel ratio ${dpr}, shown 1:1.` +
+      `640x${h} pixels, device pixel ratio ${dpr}, shown 1:1.` +
       (vw ? ` The browser reports the video as ${vw}x${vh}.` : '');
     // What the OS sends to this screen. If the panel's native resolution is lower, the OS shrinks it (a macOS
     // "looks like" mode, Windows scaling on some setups) and the picture is no longer 1:1.
     const fbW = Math.round(screen.width * dpr), fbH = Math.round(screen.height * dpr);
     document.getElementById('mode').textContent =
       `This screen is sent ${fbW}x${fbH} pixels. Your panel's native resolution must be exactly that, or the OS ` +
-      `is rescaling the picture (the scale check in the video will say). Reload after moving the window to ` +
-      `another screen.`;
+      `is rescaling the picture (the scale check in the video will say).`;
     const pinch = window.visualViewport ? window.visualViewport.scale : 1;
     // Panel widths that exist. A framebuffer width that is not one of them (6400 for a 4K screen in macOS's
     // "looks like 3200x1800" mode) is being shrunk or stretched to fit the panel.
@@ -178,7 +207,13 @@
                  'the results here are not valid. Pick a display mode at the native resolution or exactly half ' +
                  'of it (for a 3840x2160 panel, "looks like" 1920x1080 or 3840x2160).');
     document.getElementById('warn').textContent = warns.join(' ');
-    display = { dpr, framebuffer: `${fbW}x${fbH}`, rescaled: !PANELS.includes(fbW), pinch: +pinch.toFixed(3) };
+    // Which screen the window is on: its size and scale, and where it sits on the desktop where the browser says
+    // (Chromium's availLeft and availTop). The link check has to be passed again when this changes.
+    const where = screen.availLeft !== undefined ? ` at ${screen.availLeft},${screen.availTop}` : '';
+    const previous = display.screen;
+    display = { dpr, framebuffer: `${fbW}x${fbH}`, rescaled: !PANELS.includes(fbW), pinch: +pinch.toFixed(3),
+                screen: `${fbW}x${fbH}@${dpr}${where}` };
+    if (previous && previous !== display.screen) render();
     matchMedia(`(resolution: ${dpr}dppx)`).addEventListener('change', fit, { once: true });
   }
 
@@ -190,8 +225,31 @@
   function render() {
     const [name, label, , panels] = FILES[index];
     document.getElementById('title').textContent = `${index + 1}/${FILES.length}: ${PREFIX}${name}`;
-    document.getElementById('expect').textContent = `Label: ${label}. ` +
-      'Every panel should be a flat field (blank).';
+    document.getElementById('expect').textContent = name === LINK
+      ? 'Close up the word is plain to see as a different texture: that is normal. From across the room it should ' +
+        'disappear into a flat green field, like the "Right" picture. If you can still read WRONG, answer WRONG.'
+      : `Label: ${label}. Every panel should be a flat field (blank).`;
+    const state = linkState();
+    const locked = name !== LINK && state !== 'ok';
+    const gate = document.getElementById('gate');
+    gate.className = '';
+    const goLink = ` <a href="#${LINK}">Go to the link check</a>.`;
+    if (name === LINK) {
+      if (state === 'ok') { gate.className = 'ok'; gate.textContent = 'The display link passed on this screen.'; }
+      else if (state === 'bad') gate.textContent = 'Stop: the link is changing the colour, so results on this ' +
+        'screen would not be valid. ' + LINK_FIX;
+      else gate.textContent = '';
+    } else if (state === 'unchecked') {
+      gate.innerHTML = 'First do the display link check on this screen: it confirms that nothing between the ' +
+        'browser and the screen cuts down the colour.' + goLink;
+    } else if (state === 'moved') {
+      gate.innerHTML = 'The window is on another screen, or the scale has changed, since the link check. Check ' +
+        'this screen too.' + goLink;
+    } else if (state === 'bad') {
+      gate.textContent = 'Stop: the display link check showed WRONG on this screen, so these results would not ' +
+        'be valid. ' + LINK_FIX + ' ';
+      gate.insertAdjacentHTML('beforeend', goLink);
+    } else gate.textContent = '';
     const box = document.getElementById('answers');
     box.innerHTML = '';
     panels.forEach((p, k) => {
@@ -203,6 +261,7 @@
         b.className = kind + (((results[name] || [])[k] === kind) ? ' chosen' : '');
         b.textContent = kind === 'blank' ? `Blank (${2 * k + 1})` : `WRONG visible (${2 * k + 2})`;
         b.onclick = () => answer(k, kind);
+        b.disabled = locked;
         div.append(b);
       }
       box.append(div);
@@ -228,6 +287,7 @@
   function answer(k, kind) {
     const [name, , , panels] = FILES[index];
     if (k >= panels.length) return;
+    if (name !== LINK && linkState() !== 'ok') return;     // the keys too: no answers until the link passes
     results[name] = results[name] || [];
     results[name][k] = kind;
     details[name] = Object.assign({ pixelated: video.classList.contains('pixelated'), controls: video.controls,
@@ -242,14 +302,26 @@
     const i = FILES.findIndex(f => '#' + f[0] === decodeURIComponent(location.hash));
     index = i >= 0 ? i : 0;
     document.getElementById('error').textContent = '';
-    video.src = PREFIX + FILES[index][0];
-    const stem = PREFIX + FILES[index][0].replace(/\.\w+$/, '');
+    const name = FILES[index][0], still = document.getElementById('still');
+    still.hidden = !isStill(name);
+    video.hidden = isStill(name);
+    if (isStill(name)) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      still.src = PREFIX + name;
+    } else {
+      video.src = PREFIX + name;
+    }
+    const stem = PREFIX + name.replace(/\.\w+$/, '');
     document.getElementById('right').src = stem + '-right.png';
     document.getElementById('wrong').src = stem + '-wrong.png';
-    document.getElementById('simnote').textContent = FILES[index][0].includes('-pq-')
+    document.getElementById('simnote').textContent = name === LINK
+      ? 'Wrong here: a link sending YCbCr 4:2:2, simulated.'
+      : name.includes('-pq-')
       ? 'Shown in SDR: the pattern should match the HDR video, not the brightness.'
       : 'Judge each panel on its own: a player can be wrong in one direction only.';
-    document.getElementById('alone').href = video.src;
+    document.getElementById('alone').href = PREFIX + name;
     fit();
     render();
   }
@@ -259,6 +331,7 @@
   }
 
   video.addEventListener('error', () => {
+    if (isStill(FILES[index][0])) return;       // the video was emptied to show the still picture
     document.getElementById('error').textContent = 'This browser cannot play this file.';
   });
   video.addEventListener('loadedmetadata', fit);
@@ -316,7 +389,7 @@
     return {
       kind: 'chroma_siting_check', pageVersion: PAGE_VERSION, page: location.href.split('#')[0],
       time: new Date().toISOString(), note: document.getElementById('note').value.trim(),
-      environment: await environment(), display,
+      environment: await environment(), display, linkCheck: linkState(),
       answers: FILES.filter(([n]) => results[n]).map(([n, l, , ps]) => ({
         file: n, label: l, panels: ps.map((p, k) => ({ panel: p, answer: results[n][k] || null })),
         viewed: details[n] || null })),

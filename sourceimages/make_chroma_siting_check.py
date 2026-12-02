@@ -234,20 +234,87 @@ def preview(planes, sub, label, rotated, hdr10, bits, right, distant=True):
         rgb = lin ** (1 / 2.4)          # the same display gamma the SDR charts are viewed with
     if rotated:
         rgb = np.rot90(rgb, -1)         # turned upright after the chroma is rebuilt, as a right player does
-    if distant:
-        def half(a):
-            h, w = a.shape[:2]
-            return a.reshape(h // 2, 2, w // 2, 2, 3).mean((1, 3))
-        lin = rgb ** 2.4
-        small = half(lin)               # the caption and labels: shrunk only, so the text stays readable
-        for r0 in range(CAPTION, lin.shape[0], ROW):
-            # Each panel blurred on its own, so the text does not bleed in. Its outer four pixels are left out (the
-            # chroma filter mixes in the next panel's or the caption's there) and replaced by repeating the stripe
-            # cycle, and the blur wraps round: the panel is a whole number of cycles both ways.
-            inner = lin[r0 + 4:r0 + ROW - 4, LABEL + 4:W - 4]
-            small[r0 // 2:(r0 + ROW) // 2, LABEL // 2:] = half(blur(np.pad(inner, ((4, 4), (4, 4), (0, 0)), "wrap")))
-        rgb = np.clip(small, 0, 1) ** (1 / 2.4)
-    return Image.fromarray((rgb * 255).round().astype(np.uint8))
+    return to_image(distant_view(rgb) if distant else rgb)
+
+
+def to_image(rgb):
+    return Image.fromarray((np.clip(rgb, 0, 1) * 255).round().astype(np.uint8))
+
+
+def distant_view(rgb):
+    """A chart (R'G'B' 0..1, display orientation) as seen from a distance, at half the width and height: the panels
+    blurred and shrunk in linear light (display gamma 2.4), since shrinking the stripes without the blur breaks the
+    mirror and shows the word even when right; the caption and labels only shrunk, so they stay readable."""
+    def half(a):
+        h, w = a.shape[:2]
+        return a.reshape(h // 2, 2, w // 2, 2, 3).mean((1, 3))
+    lin = rgb ** 2.4
+    small = half(lin)
+    for r0 in range(CAPTION, lin.shape[0], ROW):
+        # Each panel blurred on its own, so the text does not bleed in. Its outer four pixels are left out (the
+        # chroma filter mixes in the next panel's or the caption's there) and replaced by repeating the pattern,
+        # and the blur wraps round: the panel is a whole number of cycles both ways (four pixels for the stripes,
+        # eight for the link check's blocks).
+        inner = lin[r0 + 4:r0 + ROW - 4, LABEL + 4:W - 4]
+        small[r0 // 2:(r0 + ROW) // 2, LABEL // 2:] = half(blur(np.pad(inner, ((4, 4), (4, 4), (0, 0)), "wrap")))
+    return np.clip(small, 0, 1) ** (1 / 2.4)
+
+
+# The display link check: a still R'G'B' picture, so no video decoder takes part, that shows the word WRONG when
+# something between the browser and the panel subsamples the colour (a GPU sending YCbCr 4:2:2 or 4:2:0 over
+# HDMI, say). The word is a one-pixel checkerboard of two colours, the background a checkerboard of 4x4 blocks of
+# the same two: the same pixels, so over an RGB link the word disappears from a distance whatever the display's
+# gamma. Subsampling mixes the colours of neighbouring pixels: inside the word every pixel's neighbours are the
+# other colour, in the blocks mostly the same one, so the word changes colour and shows. Simulated for 4:2:2 and
+# 4:2:0, with the chroma dropped, filtered co-sited [1 2 1] or averaged in pairs, at either pixel phase: the word's
+# contrast is at least 0.039 (Oklab, linear light), against 0.0002 over RGB. That is as large as what such a link
+# does to the check files themselves (0.03 to 0.06), so a blank link check means the link is not the cause.
+LINK_COLOURS = ((62, 0, 183), (90, 255, 0))
+LINK_BLOCK = 4
+
+
+def link_chart():
+    """The link check, 640 x 216, as R'G'B' 0..1: a caption, the scale check, and one panel."""
+    H = CAPTION + ROW
+    img = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img)
+    big, small = ImageFont.load_default(size=20), ImageFont.load_default(size=14)
+    d.text((12, 8), "Display link check: a still picture, no video", fill=255, font=big)
+    d.text((12, 36), "View at 100%, from a distance. A word = the link subsamples colour.", fill=220, font=small)
+    d.text((12, 52), "Scale check (right): both halves equally bright, or not 100%.", fill=220, font=small)
+    d.text((12, CAPTION + ROW // 2 - 10), "Link", fill=255, font=big)
+    grey = 0.15 + 0.7 * np.asarray(img) / 255.0
+    rgb = np.repeat(grey[..., None], 3, 2)
+    x0, y0, x1, y1 = CHECK
+    xm = (x0 + x1) // 2
+    yy, xx = np.mgrid[y0:y1, x0:x1]
+    on = np.where(xx < xm, (yy + xx) % 2, ((yy - y0) // 8 + (xx - xm) // 8) % 2)
+    rgb[y0:y1, x0:x1] = on[..., None].astype(float)
+    yy, xx = np.mgrid[CAPTION:H, LABEL:W]
+    word = panel_mask(np.arange(CAPTION, H), "x")
+    pick = np.where(word, (yy + xx) % 2, (yy // LINK_BLOCK + xx // LINK_BLOCK) % 2)
+    a, b = (np.array(c) / 255.0 for c in LINK_COLOURS)
+    rgb[CAPTION:, LABEL:] = np.where(pick[..., None] == 1, b, a)
+    return rgb
+
+
+def subsampled_link(rgb):
+    """What a link sending YCbCr 4:2:2 (BT.709, chroma averaged in pairs) does to R'G'B'."""
+    kr, kb = 0.2126, 0.0722
+    y = kr * rgb[..., 0] + (1 - kr - kb) * rgb[..., 1] + kb * rgb[..., 2]
+    cb, cr = (rgb[..., 2] - y) / (2 * (1 - kb)), (rgb[..., 0] - y) / (2 * (1 - kr))
+    cb, cr = (upsample((c[:, 0::2] + c[:, 1::2]) / 2, 1, False) for c in (cb, cr))
+    r, b = y + 2 * (1 - kr) * cr, y + 2 * (1 - kb) * cb
+    return np.clip(np.stack([r, (y - kr * r - kb * b) / (1 - kr - kb), b], -1), 0, 1)
+
+
+def write_link_check():
+    rgb = link_chart()
+    for name, img in (("link", to_image(rgb)), ("link-right", to_image(distant_view(rgb))),
+                      ("link-wrong", to_image(distant_view(subsampled_link(rgb))))):
+        png = OUT / f"{NAME}_{name}.png"
+        img.save(png, optimize=True)
+        print(png.name, png.stat().st_size)
 
 
 # (subsampling, codec, label, bit depth, encode arguments, extension)
@@ -303,6 +370,8 @@ def main():
     args = parser.parse_args()
     ffmpeg = os.environ.get("FFMPEG_BIN", "ffmpeg")
     OUT.mkdir(exist_ok=True)
+    if not args.only or any(o in "link" for o in args.only):
+        write_link_check()
     with tempfile.TemporaryDirectory() as tmp:
         for (sub, codec, label, bits, enc, ext, codec_name), rotated in \
                 [(job, False) for job in JOBS + HDR10] + [(job, True) for job in ROTATED]:
