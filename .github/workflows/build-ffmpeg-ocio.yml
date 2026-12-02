@@ -1,0 +1,156 @@
+# Save as .github/workflows/build-ffmpeg-ocio.yml in your private build repo.
+#
+# Builds FFmpeg (with the OCIO filter) using the conan/ folder of
+# AcademySoftwareFoundation/EncodingGuidelines.
+#   - Rocky 9.5: rockylinux:9.5 container on a Linux runner
+#   - Windows:   MSYS2 MinGW64 (the repo's documented Windows route)
+#
+# FIRST DRAFT, NOT YET RUN. Expect to iterate on the package lists and script names.
+
+name: build-ffmpeg-ocio
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "EncodingGuidelines tag, branch or commit"
+        required: true
+        default: "main"
+      ffmpeg_version:
+        description: "FFmpeg version in the Linux script name (ffmpeg-<version>-rhel9-build.sh)"
+        required: true
+        default: "9.1"
+
+permissions:
+  contents: read
+
+jobs:
+  rocky9:
+    # To run on your own mini PC instead, use: runs-on: [self-hosted, linux]
+    runs-on: ubuntu-latest
+    container: rockylinux:9
+    timeout-minutes: 360
+    steps:
+      - name: Install system packages
+        run: |
+          dnf -y install dnf-plugins-core epel-release
+          dnf config-manager --set-enabled crb
+          dnf -y groupinstall "Development Tools"
+          dnf -y install git cmake python3 python3-pip nasm perl which diffutils \
+            xz bzip2 patch curl unzip pkgconf-pkg-config --allowerasing
+          dnf -y install yasm || true
+
+      - uses: actions/checkout@v4
+        with:
+          repository: AcademySoftwareFoundation/EncodingGuidelines
+          ref: ${{ inputs.ref }}
+          path: EncodingGuidelines
+
+      - name: Build with Conan
+        shell: bash
+        working-directory: EncodingGuidelines/conan
+        run: |
+          ls
+          source linux-osx-setup.sh
+          source ffmpeg-${{ inputs.ffmpeg_version }}-rhel9-build.sh
+
+      - name: Smoke test
+        shell: bash
+        continue-on-error: true
+        run: |
+          f=$(find EncodingGuidelines/conan/build-rhel9/full_deploy/host/ffmpeg -name ffmpeg -type f | head -1)
+          echo "Binary: $f"
+          ldd "$f" || true
+          "$f" -hide_banner -version
+          "$f" -hide_banner -filters | grep -i ocio
+
+      - name: Package
+        shell: bash
+        run: |
+          tar -C EncodingGuidelines/conan/build-rhel9/full_deploy/host -czf ffmpeg-ocio-rocky9.tar.gz ffmpeg
+          sha256sum ffmpeg-ocio-rocky9.tar.gz > ffmpeg-ocio-rocky9.tar.gz.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-ocio-rocky9
+          path: |
+            ffmpeg-ocio-rocky9.tar.gz
+            ffmpeg-ocio-rocky9.tar.gz.sha256
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      # Bash scripts break if git converts line endings to CRLF on checkout.
+      - name: Keep LF line endings
+        shell: pwsh
+        run: git config --global core.autocrlf false
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: git
+
+      - uses: actions/checkout@v4
+        with:
+          repository: AcademySoftwareFoundation/EncodingGuidelines
+          ref: ${{ inputs.ref }}
+          path: EncodingGuidelines
+
+      - name: Build with Conan
+        working-directory: EncodingGuidelines/conan
+        run: |
+          ls
+          source windows-setup.sh
+          # Workaround for libffi failing in config.status with "bootstrapping makefile
+          # fragments for automatic dependency tracking". Equivalent to passing
+          # --disable-dependency-tracking to every autotools dependency.
+          printf 'enable_dependency_tracking=no\n' > "$HOME/config.site"
+          export CONFIG_SITE="$HOME/config.site"
+          source ffmpeg-${{ inputs.ffmpeg_version }}-windows-build.sh
+
+      - name: Debug autotools failures
+        if: failure()
+        run: |
+          set +e +o pipefail
+          which make; make --version | head -1; echo "MAKE=$MAKE"
+          for f in $(find /c/.c2 -name config.log -path '*libff*' 2>/dev/null | head -1); do
+            d=$(dirname "$f")
+            echo "=== $f: lines around depfiles / config.status errors"
+            grep -n -i -B3 -A12 "depfiles\|config.status: error" "$f" | head -150
+            echo "=== re-running: ./config.status depfiles"
+            (cd "$d" && ./config.status depfiles 2>&1 | tail -40)
+            echo "=== re-running: make -f Makefile am--depfiles"
+            (cd "$d" && make -f Makefile am--depfiles 2>&1 | tail -40)
+          done
+          exit 0
+
+      # Run outside MSYS2 on purpose: if ffmpeg.exe fails to start here,
+      # runtime DLLs need bundling before it will run on a clean machine.
+      - name: Smoke test
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $exe = Get-ChildItem EncodingGuidelines/conan/build-windows/full_deploy/host/ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          Write-Host "Binary: $($exe.FullName)"
+          & $exe.FullName -hide_banner -version
+          & $exe.FullName -hide_banner -filters | Select-String ocio
+
+      - name: Package
+        shell: pwsh
+        run: |
+          Compress-Archive -Path EncodingGuidelines/conan/build-windows/full_deploy/host/ffmpeg -DestinationPath ffmpeg-ocio-windows.zip
+          (Get-FileHash ffmpeg-ocio-windows.zip -Algorithm SHA256).Hash | Out-File ffmpeg-ocio-windows.zip.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-ocio-windows
+          path: |
+            ffmpeg-ocio-windows.zip
+            ffmpeg-ocio-windows.zip.sha256
+          if-no-files-found: error
