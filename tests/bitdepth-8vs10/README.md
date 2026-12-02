@@ -13,6 +13,12 @@ Unlike traditional smooth gradient ramps—which require squinting for faint Mac
 
 ---
 
+## Viewer
+
+[Open the viewer page](view.html) to play the videos and look at the pictures in your browser at exactly 1:1
+pixels, with the simulated 10-bit and 8-bit results alongside for comparison. This tests the browser's own
+decoding and display path, which is often not the same as a desktop player's.
+
 ## Downloads
 
 | File | What it is |
