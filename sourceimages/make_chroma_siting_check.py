@@ -269,6 +269,10 @@ def distant_view(rgb):
 # 4:2:0, with the chroma dropped, filtered co-sited [1 2 1] or averaged in pairs, at either pixel phase: the word's
 # contrast is at least 0.039 (Oklab, linear light), against 0.0002 over RGB. That is as large as what such a link
 # does to the check files themselves (0.03 to 0.06), so a blank link check means the link is not the cause.
+# The word always shows as a texture (a finer checkerboard), even from across a room on a large-pixel screen,
+# because the two colours differ in brightness. That cannot be designed away: the link's error comes from the
+# colours' different luma, and pairs of nearly equal brightness were simulated at a worst case of 0.011 (brightness
+# contrast 0.18) or 0.025 (0.40), against 0.039 for these (0.90). So the check asks about colour, not texture.
 LINK_COLOURS = ((62, 0, 183), (90, 255, 0))
 LINK_BLOCK = 4
 
@@ -280,7 +284,7 @@ def link_chart():
     d = ImageDraw.Draw(img)
     big, small = ImageFont.load_default(size=20), ImageFont.load_default(size=14)
     d.text((12, 8), "Display link check: a still picture, no video", fill=255, font=big)
-    d.text((12, 36), "View at 100%, from a distance. A word = the link subsamples colour.", fill=220, font=small)
+    d.text((12, 36), "Judge colour, not texture: letters in another colour = link subsamples.", fill=220, font=small)
     d.text((12, 52), "Scale check (right): both halves equally bright, or not 100%.", fill=220, font=small)
     d.text((12, CAPTION + ROW // 2 - 10), "Link", fill=255, font=big)
     grey = 0.15 + 0.7 * np.asarray(img) / 255.0

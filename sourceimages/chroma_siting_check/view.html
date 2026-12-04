@@ -65,10 +65,10 @@
   <div id="error"></div>
   <div id="answers"></div>
   <p class="small">
-    <b>Start with the display link check</b> (file 1), on the screen you will use: a still picture that shows
-    <b>WRONG</b> if the graphics card or the cable is cutting down the colour detail (YCbCr 4:2:2 or 4:2:0 instead of
-    RGB, common over HDMI). If it does, the results for the videos would not be valid, so the page stops until it
-    passes. Moving the window to another screen, or changing the scale, asks for the check again.
+    <b>Start with the display link check</b> (file 1), on the screen you will use: a still picture whose word
+    changes colour if the graphics card or the cable is cutting down the colour detail (YCbCr 4:2:2 or 4:2:0 instead
+    of RGB, common over HDMI). The word's texture always shows; only its colour matters. If the colour changes, the
+    results for the videos would not be valid, so the page stops until it passes. Moving the window to another screen, or changing the scale, asks for the check again.
     <b>How to read it:</b> the page shows the video at exactly one video pixel per screen pixel. Step back, or look
     from across the room. If you can read <b>WRONG</b> in a panel, the browser put the chroma somewhere other than
     where the file says; if the panel looks like a flat field, it got it right. Close up the word is always faintly
@@ -226,8 +226,10 @@
     const [name, label, , panels] = FILES[index];
     document.getElementById('title').textContent = `${index + 1}/${FILES.length}: ${PREFIX}${name}`;
     document.getElementById('expect').textContent = name === LINK
-      ? 'Close up the word is plain to see as a different texture: that is normal. From across the room it should ' +
-        'disappear into a flat green field, like the "Right" picture. If you can still read WRONG, answer WRONG.'
+      ? 'Judge the colour, not the texture. The word always shows as a finer checkerboard, even from across the ' +
+        'room: that is normal. Answer "Different colour" only if the letters are a different colour from the ' +
+        'background (greyer or lighter, like the "Wrong" picture). Squinting, or looking slightly out of focus, ' +
+        'hides the texture and leaves the colour.'
       : `Label: ${label}. Every panel should be a flat field (blank).`;
     const state = linkState();
     const locked = name !== LINK && state !== 'ok';
@@ -237,7 +239,8 @@
     if (name === LINK) {
       if (state === 'ok') { gate.className = 'ok'; gate.textContent = 'The display link passed on this screen.'; }
       else if (state === 'bad') gate.textContent = 'Stop: the link is changing the colour, so results on this ' +
-        'screen would not be valid. ' + LINK_FIX;
+        'screen would not be valid. (A different texture alone is normal: if only the texture differs, answer ' +
+        '"Same colour".) ' + LINK_FIX;
       else gate.textContent = '';
     } else if (state === 'unchecked') {
       gate.innerHTML = 'First do the display link check on this screen: it confirms that nothing between the ' +
@@ -259,7 +262,9 @@
       for (const kind of ['blank', 'word']) {
         const b = document.createElement('button');
         b.className = kind + (((results[name] || [])[k] === kind) ? ' chosen' : '');
-        b.textContent = kind === 'blank' ? `Blank (${2 * k + 1})` : `WRONG visible (${2 * k + 2})`;
+        b.textContent = name === LINK
+          ? (kind === 'blank' ? `Same colour (${2 * k + 1})` : `Different colour (${2 * k + 2})`)
+          : (kind === 'blank' ? `Blank (${2 * k + 1})` : `WRONG visible (${2 * k + 2})`);
         b.onclick = () => answer(k, kind);
         b.disabled = locked;
         div.append(b);
@@ -316,6 +321,9 @@
     const stem = PREFIX + name.replace(/\.\w+$/, '');
     document.getElementById('right').src = stem + '-right.png';
     document.getElementById('wrong').src = stem + '-wrong.png';
+    document.querySelector('#sim th.right').textContent = name === LINK ? 'Right: one colour' : 'Right: flat fields';
+    document.querySelector('#sim th.wrong').textContent = name === LINK ? 'Wrong: letters another colour'
+                                                                         : 'Wrong: WRONG shows';
     document.getElementById('simnote').textContent = name === LINK
       ? 'Wrong here: a link sending YCbCr 4:2:2, simulated.'
       : name.includes('-pq-')

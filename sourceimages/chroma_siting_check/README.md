@@ -41,14 +41,20 @@ videos until the link check passes on the screen the window is on, and asks agai
 screen or the scale changes.
 
 The word is a one-pixel checkerboard of two colours, and the background a checkerboard of 4x4 blocks of the same
-two. Both contain the same pixels, so over an RGB link the word disappears from a distance, whatever the display's
-gamma. Subsampling mixes the colours of neighbouring pixels: inside the word every neighbour is the other colour, in
+two. Both contain the same pixels, so over an RGB link the word is the same colour as the background from a
+distance, whatever the display's gamma. Subsampling mixes the colours of neighbouring pixels: inside the word every neighbour is the other colour, in
 the blocks most are the same, so the word changes colour and shows. Simulated for 4:2:2 and 4:2:0 with the chroma
 dropped, filtered co-sited, or averaged in pairs, at either pixel phase, the word's contrast is at least 0.039 in
 Oklab, against 0.0002 over RGB. That is as large as what such a link does to the check files themselves (0.03 to
-0.06), so a blank link check means the link is not the cause. Close up, the word is plain to see as a texture:
-judge it from across the room. If it shows **WRONG**, set the graphics card's output colour format to RGB and the
-range to Full, or connect with DisplayPort.
+0.06), so a blank link check means the link is not the cause.
+
+**Judge the colour, not the texture.** The word always shows as a finer checkerboard than the background, even from
+across a room on a screen with large pixels (a 27" 2560x1440, say), because the two colours differ in brightness.
+That cannot be designed away: the link's error comes from the two colours' different luma, and pairs of nearly
+equal brightness, which hide the texture, were simulated at a worst case of only 0.011 to 0.025. So the page asks
+whether the letters are a *different colour* from the background (greyer or lighter, as in the simulated "Wrong"
+picture). Squinting, or looking slightly out of focus, hides the texture and leaves the colour. If the colour
+differs, set the graphics card's output colour format to RGB and the range to Full, or connect with DisplayPort.
 
 ## The files
 
