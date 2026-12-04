@@ -56,6 +56,20 @@ whether the letters are a *different colour* from the background (greyer or ligh
 picture). Squinting, or looking slightly out of focus, hides the texture and leaves the colour. If the colour
 differs, set the graphics card's output colour format to RGB and the range to Full, or connect with DisplayPort.
 
+## The baseline
+
+The second file on the viewer page is
+[420-h264-untagged.mp4](chroma_siting_check_420-h264-untagged.mp4): untagged 8-bit H.264, the most common video
+there is, which every browser tested so far gets right in its normal drawing path. If it shows **WRONG**, the
+browser is drawing video through a path that does not even get the default right, and the other files then
+describe that path rather than the browser's normal behaviour. On one Windows machine, plugging in a second screen
+on another graphics chip did it (see [Windows](#windows)).
+
+Unlike the link check, the baseline does not stop the page: those results are real, and are what anyone with the
+same setup sees. The page shows a warning on every file instead, and each submission records whether the baseline
+passed, so the two kinds of result can be told apart. Answers are kept separately for each screen, and the summary
+says which screen, and whether the desktop spans more than one (Chromium only).
+
 ## The files
 
 A 4:2:0 file has two panels, Across and Down, which can be wrong independently; a 4:2:2 file has only Across. The
@@ -111,9 +125,10 @@ instead. Each should be blank, as for the file it was made from.
 
 ## Viewing them
 
-* **Check the display link first**, on each screen you use (see [above](#the-display-link-check)). A computer with
-  two screens on two graphics chips (a laptop's built-in one and a discrete card, say) can give different results
-  on each, from the decoder and the drawing path as well as the link.
+* **Check the display link first, then the baseline**, on each screen you use (see
+  [above](#the-display-link-check)). A computer with two screens on two graphics chips (a processor's built-in one
+  and a discrete card, say) can change the results on both screens, from the drawing path as well as the link: try
+  with the second screen unplugged too, and say which in the note.
 * **Exactly 100%, from a distance.** A viewer that scales the picture averages the code values first, and the word
   disappears whatever the player does. The scale check at the top right shows it: its two halves look equally
   bright from a distance only at 100%.
@@ -123,9 +138,10 @@ instead. Each should be blank, as for the file it was made from.
 * **Large pixels need more distance.** On a screen with about 110 pixels per inch, such as a 27" 2560x1440, the
   stripes and the word's outline are easy to see close up. Stand back further than for a Retina screen.
 * **Browsers draw video in more than one way**: handed to the operating system, or composited into the page.
-  Clicking, pausing, or showing controls can switch between them. The viewer page has switches for controls and
-  nearest-neighbor rendering, and a link to open the file on its own, to compare. A result that changes with these
-  is a real difference between the browser's drawing paths, not a fault in the file.
+  Clicking, pausing, or showing controls can switch between them on some browsers. The viewer page has switches
+  for the browser's own video controls and nearest-neighbor rendering (under "Advanced"), and a link to open the
+  file on its own, to compare. A result that changes with these is a real difference between the browser's drawing
+  paths, not a fault in the file. On Chrome 158 on Windows they changed nothing; a second screen did.
 * **HDR10 needs an HDR display in its HDR mode**, with the whole window on it: on a Mac, a window on (or partly on)
   an SDR screen is tone mapped to SDR. On a TV, turn off dynamic tone mapping, sharpening and noise reduction, and
   use a mode with no picture processing (Filmmaker or Cinema mode).
@@ -183,7 +199,38 @@ positions, or blur it vertically; on the chart both down bands kept a checkerboa
 contrast of a wrong band. They follow a `topleft` tag exactly. The same SDR files were right, so the cause is
 probably the macOS HDR video path the three share (not confirmed). Safari's ProRes takes each odd column's chroma
 from the nearest sample, and rounding decides which, so it is close to right over an area but every odd pixel is
-wrong. The rotated files have not been tried in any player yet.
+wrong. The rotated files have not been tried in any player on macOS yet.
+
+### Windows
+
+Chrome 158 on Windows 11 with an NVIDIA RTX 5070 Ti, measured with the check files themselves, by eye, on the viewer
+page. The main screen is a Dell S2716DG (2560x1440, DisplayPort, 100% scale), on the NVIDIA card; the second, a
+Lenovo M14 (1920x1080, USB-C), is on the processor's AMD graphics. The link check passed in every case, and
+`chrome://gpu` showed the NVIDIA card active, and Windows the video decoded on it, in both setups.
+
+| File | Dell alone | Dell, M14 also connected | M14 (Dell connected) |
+| :--- | :--- | :--- | :--- |
+| 4:2:0 untagged and `left` (H.264 and HEVC; the baseline) | Blank | **WRONG** both | **WRONG** both |
+| 4:2:0 `topleft` | **WRONG** down | **WRONG** across | **WRONG** across |
+| 4:2:0 `center` | **WRONG** across | **WRONG** down | **WRONG** down |
+| 4:2:2 HEVC | **WRONG** | **WRONG** | **WRONG** |
+| HDR10 untagged and `left` (on SDR screens) | **WRONG** across | **WRONG** across | **WRONG** across |
+| HDR10 `topleft` (on SDR screens) | **WRONG** both | **WRONG** both | **WRONG** both |
+
+Chrome followed none of the labels, unlike Chrome on macOS. Every 4:2:0 SDR file got one fixed placement, whatever
+its label: with the Dell alone, co-sited across and centred down, which is the default, so untagged video looks
+right; with the M14 connected, on either screen, centred across and co-sited down, so every ordinary video is half
+a pixel and half a line out. 4:2:2 was centred across, and HDR10 (tone mapped to SDR here) centred both ways, in
+both setups. The controls and nearest-neighbour switches changed nothing.
+
+Chrome applies an NVIDIA driver workaround, `use_g22_topleft_color_space_for_yuv_vp`
+([crbug.com/556956704](https://crbug.com/556956704)), that relabels `left`-sited YUV copies as top-left; it may
+explain the co-sited vertical placement with two screens, when the video is copied rather than shown as an overlay,
+but not the centred horizontal one. Not confirmed.
+
+The rotated files did not follow one rule with the Dell alone (`420-hevc-left-rot90` **WRONG** both,
+`420-h264-untagged-rot90` blank, both `topleft` copies **WRONG** down only) and are not in the table until they are
+checked again. With the M14 connected they matched the fixed placement above, applied before the rotation.
 
 If you go through the files, please press **Submit results** on the [viewer page](view.html): it sends your answers,
 the browser and display details to the project's results sheet. Or copy the summary into an issue on the repository.

@@ -8,6 +8,8 @@
   html, body { margin: 0; background: #262626; color: #bbb; font: 14px/1.5 system-ui, sans-serif; }
   #video { display: block; background: #000; }
   #video.pixelated { image-rendering: crisp-edges; image-rendering: pixelated; }
+  #still { display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
+  [hidden] { display: none !important; }
   /* The video at the top left, the table of simulated results beside it (below it on a narrow window). The
      pictures are sized in device pixels by fit(), so the browser does not rescale them. */
   #row { display: flex; flex-wrap: wrap; align-items: flex-start; }
@@ -19,31 +21,50 @@
   #sim img { display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
   #sim caption { caption-side: bottom; color: #999; font-size: 12px; text-align: left; padding-top: 4px; }
   body.nopreviews #sim { display: none; }
-  #bar { padding: 12px 16px; max-width: 980px; }
-  h1 { font-size: 18px; color: #eee; margin: 0 0 4px; }
+  #bar { padding: 10px 16px; max-width: 980px; }
+  h1 { font-size: 18px; color: #eee; margin: 0; }
   a { color: #5ac8f0; }
   button { font: inherit; padding: 4px 12px; margin-right: 6px; border-radius: 4px; border: 1px solid #666;
            background: #333; color: #eee; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: default; }
   button.blank { border-color: #4a4; }
   button.word { border-color: #c44; }
   button.chosen { background: #555; font-weight: 600; }
+  /* Stepping through the files: previous / next, where you are, and one box per file coloured by its answers. */
+  #nav { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  #nav button { font-size: 16px; padding: 6px 18px; }
+  #nav button.ready { background: #2d6a2d; border-color: #5c5; }
+  #where { color: #eee; font-size: 15px; }
+  #steps { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 10px; }
+  #steps a { display: block; min-width: 20px; height: 18px; padding: 0 3px; box-sizing: border-box; border: 1px solid #555;
+             background: #333; color: #ddd; font-size: 11px; line-height: 16px; text-align: center; text-decoration: none; }
+  #steps a.blank { background: #2f7a2f; }
+  #steps a.word { background: #9a2f2f; }
+  #steps a.partial { background: #6a6a3a; }
+  #steps a.current { outline: 2px solid #fff; outline-offset: 1px; }
+  #steps .legend { color: #999; font-size: 12px; margin-left: 8px; line-height: 18px; }
+  #file { color: #999; font-size: 12px; margin-bottom: 4px; }
   #expect { color: #ddd; }
   #warn, #error { color: #ebaf46; }
+  /* The display link check's verdict (a hard stop), and the baseline's (a warning: results still count). */
+  #gate, #baseline { color: #fff; padding: 8px 12px; margin: 8px 0; border-radius: 4px; max-width: 900px; }
+  #gate { background: #7a2222; }
+  #gate.ok { background: #235c23; }
+  #baseline { background: #6b4f12; }
+  #baseline.ok { background: #235c23; }
+  #gate:empty, #baseline:empty { display: none; }
+  #gate a, #baseline a { color: #fff; font-weight: 600; }
   table { border-collapse: collapse; margin-top: 8px; }
   td, th { border: 1px solid #444; padding: 2px 8px; text-align: left; }
   tr.current { background: #3a3a3a; }
   td.blank { color: #6c6; }
   td.word { color: #e66; }
-  #summary { width: 100%; height: 9em; background: #1b1b1b; color: #ccc; border: 1px solid #444;
+  #summary { width: 100%; height: 11em; background: #1b1b1b; color: #ccc; border: 1px solid #444;
              font: 12px ui-monospace, monospace; }
   .small { color: #999; font-size: 12px; }
-  #still { display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
-  [hidden] { display: none !important; }
-  /* The display link check's verdict, and why the other files are locked until it passes. */
-  #gate { color: #fff; background: #7a2222; padding: 8px 12px; margin: 8px 0; border-radius: 4px; max-width: 900px; }
-  #gate.ok { background: #235c23; }
-  #gate:empty { display: none; }
-  #gate a { color: #fff; font-weight: 600; }
+  details { margin: 8px 0; }
+  details summary { cursor: pointer; color: #ccc; }
+  details p { margin: 4px 0 4px 18px; }
 </style>
 </head>
 <body>
@@ -59,16 +80,29 @@
   </table>
 </div>
 <div id="bar">
+  <div id="nav">
+    <button id="prev" title="Previous file (left arrow key)">&#9664; Previous</button>
+    <span id="where"></span>
+    <button id="next" title="Next file (right arrow key)">Next &#9654;</button>
+  </div>
+  <div id="steps"></div>
   <h1 id="title"></h1>
+  <div id="file"></div>
   <div id="expect"></div>
   <div id="gate"></div>
+  <div id="baseline"></div>
   <div id="error"></div>
   <div id="answers"></div>
   <p class="small">
-    <b>Start with the display link check</b> (file 1), on the screen you will use: a still picture whose word
-    changes colour if the graphics card or the cable is cutting down the colour detail (YCbCr 4:2:2 or 4:2:0 instead
-    of RGB, common over HDMI). The word's texture always shows; only its colour matters. If the colour changes, the
-    results for the videos would not be valid, so the page stops until it passes. Moving the window to another screen, or changing the scale, asks for the check again.
+    <b>Step 1, the display link check:</b> a still picture whose word changes colour if the graphics card or the
+    cable is cutting down the colour detail (YCbCr 4:2:2 or 4:2:0 instead of RGB, common over HDMI). Its texture
+    always shows; only its colour matters. If the colour changes, the results would not be valid, so the page stops
+    until it passes. <b>Step 2, the baseline:</b> untagged H.264, the most common video there is, which every
+    browser tested so far gets right. If it shows <b>WRONG</b>, the browser is drawing video through a broken path
+    on this setup (a second screen on another graphics chip did it on one test machine); you can carry on, and the
+    results are marked as coming from that path. Answers are kept separately for each screen.
+  </p>
+  <p class="small">
     <b>How to read it:</b> the page shows the video at exactly one video pixel per screen pixel. Step back, or look
     from across the room. If you can read <b>WRONG</b> in a panel, the browser put the chroma somewhere other than
     where the file says; if the panel looks like a flat field, it got it right. Close up the word is always faintly
@@ -78,32 +112,38 @@
     The two small pictures beside the video are simulated from the chart before it was encoded, blurred as if seen
     from across the room: what a player that follows the label shows, and what one that uses the other siting in
     every direction shows (a real player can be wrong in only one, so judge each panel against its own row).
-    Compare the colours as well as the word. They are still pictures, so they do not change with the browser's
-    video path.
     Keys: <b>&larr;</b>/<b>&rarr;</b> previous/next file, <b>1</b>/<b>2</b> first panel blank/word,
     <b>3</b>/<b>4</b> second panel blank/word.
   </p>
-  <p class="small">
-    Rendering, to find out what changes the result:
-    <label><input type="checkbox" id="pixelated"> nearest-neighbour (<code>image-rendering: pixelated</code>)</label>
-    <label><input type="checkbox" id="controls"> show controls</label>
-    <label><input type="checkbox" id="previews"> show the simulated right and wrong results</label>
-    <a id="alone" target="_blank">open this file on its own</a>
-  </p>
+  <p class="small"><label><input type="checkbox" id="previews"> show the simulated right and wrong pictures</label>
+    &nbsp; <a id="alone" target="_blank">open this file on its own</a></p>
+  <details>
+    <summary>Advanced: drawing-path experiments</summary>
+    <p class="small">A browser can draw a video in more than one way: hand it to the graphics card as a hardware
+      overlay, or composite it into the page itself, and the two can place the chroma differently. These switches
+      can push some browsers from one way to the other. If ticking one changes your answer for a file, that is a
+      real difference between the browser's drawing paths: answer as you see it (the switches are recorded with each
+      answer). On many browsers they change nothing.</p>
+    <p class="small"><label><input type="checkbox" id="controls"> Show the browser's own video controls</label>
+      (its play/pause bar, drawn over the video)</p>
+    <p class="small"><label><input type="checkbox" id="pixelated"> Nearest-neighbour drawing</label>
+      (<code>image-rendering: pixelated</code>; at exactly 100% it should change nothing)</p>
+  </details>
   <div id="status" class="small"></div>
   <div id="mode" class="small"></div>
   <div id="warn"></div>
   <div id="skipped" class="small"></div>
-  <table id="list"><thead><tr><th>File</th><th>Label</th><th>Panel 1</th><th>Panel 2</th></tr></thead>
+  <table id="list"><thead><tr><th>Step</th><th>File</th><th>Label</th><th>Panel 1</th><th>Panel 2</th></tr></thead>
     <tbody></tbody></table>
-  <p>Results, to copy (kept in this browser):</p>
+  <p>Results for this screen, to copy (kept in this browser):</p>
   <textarea id="summary" readonly></textarea>
-  <p><label>Optional note about this setup (for example "Dell U2720Q at 3840x2160, 100% scaling"). Do not include
-    personal details.<br><input id="note" type="text" maxlength="200" size="80"></label></p>
-  <p><button id="submit">Submit results</button> <button id="clear">Clear results</button> <span id="sendstate"></span></p>
-  <p class="small">Submitting sends your answers, the rendering switches and display scale you used for each, your
-    browser's user agent and GPU name, and your note, to a Google Sheet kept by the ORI Encoding Guidelines project.
-    Submit again after answering more files: each submission is kept.</p>
+  <p><label>Optional note about this setup (for example "Dell U2720Q at 3840x2160, 100% scaling, laptop screen also
+    connected"). Do not include personal details.<br><input id="note" type="text" maxlength="200" size="80"></label></p>
+  <p><button id="submit">Submit results for this screen</button> <button id="clear">Clear results for this screen</button>
+    <span id="sendstate"></span></p>
+  <p class="small">Submitting sends your answers on this screen, the rendering switches and display details for each,
+    whether the link check and baseline passed, your browser's user agent and GPU name, and your note, to a Google
+    Sheet kept by the ORI Encoding Guidelines project. Submit again after answering more files: each submission is kept.</p>
   <p class="small">The lossless FFV1 (.mkv) and MXF files are for desktop players, not browsers:
     <a href="chroma_siting_check_420-lossless-left.mkv">420 left</a>,
     <a href="chroma_siting_check_420-lossless-topleft.mkv">420 topleft</a>,
@@ -118,11 +158,11 @@
   // name, what the label says, displayed height (all 640 wide), panels top to bottom
   const ALL_FILES = [
     ['link.png', 'Display link check: a still picture, no video', 216, ['Link']],
+    ['420-h264-untagged.mp4', 'Baseline: H.264 8-bit 4:2:0, no label (= left)', 360, ['Across', 'Down']],
     ['420-hevc-untagged.mp4', 'HEVC 10-bit 4:2:0, no label (= left)', 360, ['Across', 'Down']],
     ['420-hevc-left.mp4', 'HEVC 10-bit 4:2:0, left', 360, ['Across', 'Down']],
     ['420-hevc-topleft.mp4', 'HEVC 10-bit 4:2:0, topleft', 360, ['Across', 'Down']],
     ['420-hevc-center.mp4', 'HEVC 10-bit 4:2:0, center', 360, ['Across', 'Down']],
-    ['420-h264-untagged.mp4', 'H.264 8-bit 4:2:0, no label (= left)', 360, ['Across', 'Down']],
     ['420-h264-topleft.mp4', 'H.264 8-bit 4:2:0, topleft', 360, ['Across', 'Down']],
     ['420-h264-center.mp4', 'H.264 8-bit 4:2:0, center', 360, ['Across', 'Down']],
     ['422-hevc-untagged.mp4', 'HEVC 10-bit 4:2:2, no label (= co-sited)', 216, ['Across']],
@@ -142,17 +182,12 @@
   const FILES = ALL_FILES.filter(([n]) => SAFARI || !n.includes('prores'));
   const PREFIX = 'chroma_siting_check_';
   const KEY = 'chroma_siting_check_results';
-  const PAGE_VERSION = '2026-12-02a';
+  // Answers, kept per screen: { screens: { "<screen>": { results: {file: [answers]}, details: {file: {...}} } } }.
+  const STORE = 'chroma_siting_check_v2';
+  const PAGE_VERSION = '2026-12-04a';
   const LINK = 'link.png';
+  const BASE = '420-h264-untagged.mp4';
   const isStill = name => name.endsWith('.png');
-  // Whether the display link check passed on the screen the window is on now: 'ok', 'bad' (it showed WRONG),
-  // 'unchecked', or 'moved' (answered on another screen, or at another scale).
-  function linkState() {
-    const r = (results[LINK] || [])[0], d = details[LINK];
-    if (!r) return 'unchecked';
-    if (!d || d.screen !== display.screen) return 'moved';
-    return r === 'blank' ? 'ok' : 'bad';
-  }
   const LINK_FIX = 'The graphics card is probably sending YCbCr 4:2:2 or 4:2:0 instead of RGB. In its control panel ' +
     '(NVIDIA: Change resolution, "Use NVIDIA colour settings"; AMD: Display, Pixel format; Intel: Display, Colour), ' +
     'set the output colour format to RGB and the range to Full, or connect with DisplayPort instead of HDMI. Then ' +
@@ -166,9 +201,35 @@
   // localStorage can be unavailable (private windows, blocked site data): the page still works without it.
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
   const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* not kept */ } };
-  let results = load(KEY, '{}');
-  // How each file was viewed when it was answered: the rendering switches and the display scale.
-  let details = load(KEY + '_details', '{}');
+  let store = load(STORE, '{"screens":{}}');
+  if (!store.screens) store = { screens: {} };
+  // The answers for the screen the window is on now.
+  function current() {
+    return store.screens[display.screen] || (store.screens[display.screen] = { results: {}, details: {} });
+  }
+  const results = () => current().results;
+  const details = () => current().details;
+  const otherScreens = () => Object.keys(store.screens).filter(s => s !== display.screen &&
+    Object.keys(store.screens[s].results || {}).length);
+
+  // Whether the display link check passed on this screen: 'ok', 'bad' (the colour changed), or 'unchecked'.
+  function linkState() {
+    const r = (results()[LINK] || [])[0];
+    return !r ? 'unchecked' : r === 'blank' ? 'ok' : 'bad';
+  }
+  // Whether the baseline (untagged H.264) came out right on this screen: 'right', 'wrong', or 'unchecked'.
+  function baselineState() {
+    const r = results()[BASE] || [];
+    if (r.includes('word')) return 'wrong';
+    return r[0] === 'blank' && r[1] === 'blank' ? 'right' : 'unchecked';
+  }
+  // A file's state, for its box in the progress strip: '' (not answered), 'partial', 'blank' or 'word'.
+  function fileState(name, panels) {
+    const r = results()[name] || [];
+    if (r.includes('word')) return 'word';
+    const n = panels.filter((p, k) => r[k]).length;
+    return n === 0 ? '' : n < panels.length ? 'partial' : 'blank';
+  }
 
   // Size the video so one video pixel covers exactly one device pixel, whatever the display scaling (2x Retina,
   // Windows 150%) or browser zoom. The size comes from the list, not videoWidth, which not every browser reports
@@ -188,13 +249,16 @@
     const vw = video.videoWidth, vh = video.videoHeight;
     document.getElementById('status').textContent =
       `640x${h} pixels, device pixel ratio ${dpr}, shown 1:1.` +
-      (vw ? ` The browser reports the video as ${vw}x${vh}.` : '');
+      (vw && !isStill(FILES[index][0]) ? ` The browser reports the video as ${vw}x${vh}.` : '');
     // What the OS sends to this screen. If the panel's native resolution is lower, the OS shrinks it (a macOS
     // "looks like" mode, Windows scaling on some setups) and the picture is no longer 1:1.
     const fbW = Math.round(screen.width * dpr), fbH = Math.round(screen.height * dpr);
+    // Whether the desktop spans more than one screen (Chromium only; undefined elsewhere).
+    const extended = screen.isExtended;
     document.getElementById('mode').textContent =
       `This screen is sent ${fbW}x${fbH} pixels. Your panel's native resolution must be exactly that, or the OS ` +
-      `is rescaling the picture (the scale check in the video will say).`;
+      `is rescaling the picture (the scale check in the video will say).` +
+      (extended === undefined ? '' : extended ? ' The desktop spans more than one screen.' : ' One screen.');
     const pinch = window.visualViewport ? window.visualViewport.scale : 1;
     // Panel widths that exist. A framebuffer width that is not one of them (6400 for a 4K screen in macOS's
     // "looks like 3200x1800" mode) is being shrunk or stretched to fit the panel.
@@ -208,29 +272,51 @@
                  'of it (for a 3840x2160 panel, "looks like" 1920x1080 or 3840x2160).');
     document.getElementById('warn').textContent = warns.join(' ');
     // Which screen the window is on: its size and scale, and where it sits on the desktop where the browser says
-    // (Chromium's availLeft and availTop). The link check has to be passed again when this changes.
+    // (Chromium's availLeft and availTop). Answers are kept per screen, and the link check is per screen.
     const where = screen.availLeft !== undefined ? ` at ${screen.availLeft},${screen.availTop}` : '';
     const previous = display.screen;
     display = { dpr, framebuffer: `${fbW}x${fbH}`, rescaled: !PANELS.includes(fbW), pinch: +pinch.toFixed(3),
-                screen: `${fbW}x${fbH}@${dpr}${where}` };
+                screen: `${fbW}x${fbH}@${dpr}${where}`, extended: extended === undefined ? null : extended };
     if (previous && previous !== display.screen) render();
     matchMedia(`(resolution: ${dpr}dppx)`).addEventListener('change', fit, { once: true });
   }
 
   function answerCell(name, k) {
-    const r = (results[name] || [])[k];
+    const r = (results()[name] || [])[k];
     return r ? `<td class="${r}">${r}</td>` : '<td></td>';
   }
 
   function render() {
     const [name, label, , panels] = FILES[index];
-    document.getElementById('title').textContent = `${index + 1}/${FILES.length}: ${PREFIX}${name}`;
+    // Where you are, and a box per file: click one to go there.
+    document.getElementById('where').textContent = `Step ${index + 1} of ${FILES.length}`;
+    document.getElementById('prev').disabled = index === 0;
+    document.getElementById('next').disabled = index === FILES.length - 1;
+    const done = fileState(name, panels);
+    document.getElementById('next').classList.toggle('ready', done === 'blank' || done === 'word');
+    const steps = document.getElementById('steps');
+    steps.innerHTML = '';
+    FILES.forEach(([n, l, , ps], i) => {
+      const a = document.createElement('a');
+      a.href = '#' + n;
+      a.title = `${i + 1}: ${l}`;
+      a.className = fileState(n, ps) + (i === index ? ' current' : '');
+      a.textContent = n === LINK ? 'Link' : n === BASE ? 'Base' : String(i + 1);
+      steps.append(a);
+    });
+    steps.insertAdjacentHTML('beforeend', '<span class="legend">green all blank, red WRONG seen, grey not done</span>');
+    document.getElementById('title').textContent = label;
+    document.getElementById('file').textContent = PREFIX + name;
     document.getElementById('expect').textContent = name === LINK
       ? 'Judge the colour, not the texture. The word always shows as a finer checkerboard, even from across the ' +
         'room: that is normal. Answer "Different colour" only if the letters are a different colour from the ' +
         'background (greyer or lighter, like the "Wrong" picture). Squinting, or looking slightly out of focus, ' +
         'hides the texture and leaves the colour.'
-      : `Label: ${label}. Every panel should be a flat field (blank).`;
+      : name === BASE
+      ? 'The baseline: the most common kind of video. Every panel should be a flat field (blank); every browser ' +
+        'tested so far gets this right.'
+      : 'Every panel should be a flat field (blank).';
+    // The link check: a hard stop.
     const state = linkState();
     const locked = name !== LINK && state !== 'ok';
     const gate = document.getElementById('gate');
@@ -243,16 +329,31 @@
         '"Same colour".) ' + LINK_FIX;
       else gate.textContent = '';
     } else if (state === 'unchecked') {
-      gate.innerHTML = 'First do the display link check on this screen: it confirms that nothing between the ' +
+      gate.innerHTML = (otherScreens().length ? 'Answers are kept separately for each screen, and this one has ' +
+        'none yet. ' : '') + 'First do the display link check on this screen: it confirms that nothing between the ' +
         'browser and the screen cuts down the colour.' + goLink;
-    } else if (state === 'moved') {
-      gate.innerHTML = 'The window is on another screen, or the scale has changed, since the link check. Check ' +
-        'this screen too.' + goLink;
     } else if (state === 'bad') {
-      gate.textContent = 'Stop: the display link check showed WRONG on this screen, so these results would not ' +
-        'be valid. ' + LINK_FIX + ' ';
+      gate.textContent = 'Stop: the display link check showed a different colour on this screen, so these ' +
+        'results would not be valid. ' + LINK_FIX + ' ';
       gate.insertAdjacentHTML('beforeend', goLink);
     } else gate.textContent = '';
+    // The baseline: a warning that labels the results, not a stop.
+    const base = baselineState(), baseBox = document.getElementById('baseline');
+    baseBox.className = '';
+    if (name === LINK || state !== 'ok') baseBox.textContent = '';
+    else if (base === 'wrong') {
+      baseBox.innerHTML = '<b>This setup gets the baseline wrong</b>, the most common kind of video, so its results ' +
+        'describe a broken video path rather than the browser\'s normal behaviour. They still count, and are marked ' +
+        'as coming from that path. Common causes: a second screen on another graphics chip, remote desktop, or a ' +
+        'screen recorder. If you can, try again with the other screen unplugged and note both in your results.';
+    } else if (base === 'right' && name === BASE) {
+      baseBox.className = 'ok';
+      baseBox.textContent = 'The baseline is right on this screen.';
+    } else if (base === 'unchecked' && name !== BASE) {
+      baseBox.innerHTML = `Do the baseline next (step 2) if you have not: it tells whether this setup draws video ` +
+        `normally. <a href="#${BASE}">Go to the baseline</a>.`;
+    } else baseBox.textContent = '';
+    // The answer buttons.
     const box = document.getElementById('answers');
     box.innerHTML = '';
     panels.forEach((p, k) => {
@@ -261,7 +362,7 @@
       div.append(`${p} panel: `);
       for (const kind of ['blank', 'word']) {
         const b = document.createElement('button');
-        b.className = kind + (((results[name] || [])[k] === kind) ? ' chosen' : '');
+        b.className = kind + (((results()[name] || [])[k] === kind) ? ' chosen' : '');
         b.textContent = name === LINK
           ? (kind === 'blank' ? `Same colour (${2 * k + 1})` : `Different colour (${2 * k + 2})`)
           : (kind === 'blank' ? `Blank (${2 * k + 1})` : `WRONG visible (${2 * k + 2})`);
@@ -271,19 +372,22 @@
       }
       box.append(div);
     });
+    // The table of every file, and the summary to copy.
     const body = document.querySelector('#list tbody');
     body.innerHTML = '';
     FILES.forEach(([n, l, , ps], i) => {
       const tr = document.createElement('tr');
       if (i === index) tr.className = 'current';
-      tr.innerHTML = `<td><a href="#${n}">${n}</a></td><td>${l}</td>` +
+      tr.innerHTML = `<td>${i + 1}</td><td><a href="#${n}">${n}</a></td><td>${l}</td>` +
         ps.map((p, k) => answerCell(n, k).replace('<td', `<td title="${p}"`)).join('') +
         (ps.length < 2 ? '<td></td>' : '');
       body.append(tr);
     });
-    const lines = [`Browser: ${navigator.userAgent}`, `Device pixel ratio: ${window.devicePixelRatio}`];
+    const ext = display.extended === null ? 'unknown' : display.extended ? 'yes' : 'no';
+    const lines = [`Browser: ${navigator.userAgent}`, `Screen: ${display.screen}`,
+      `Desktop spans more than one screen: ${ext}`, `Link check: ${linkState()}`, `Baseline: ${baselineState()}`];
     for (const [n, , , ps] of FILES) {
-      const r = results[n];
+      const r = results()[n];
       if (r) lines.push(`${n}: ` + ps.map((p, k) => `${p} ${r[k] || '?'}`).join(', '));
     }
     document.getElementById('summary').value = lines.join('\n');
@@ -293,13 +397,13 @@
     const [name, , , panels] = FILES[index];
     if (k >= panels.length) return;
     if (name !== LINK && linkState() !== 'ok') return;     // the keys too: no answers until the link passes
-    results[name] = results[name] || [];
-    results[name][k] = kind;
-    details[name] = Object.assign({ pixelated: video.classList.contains('pixelated'), controls: video.controls,
-                                    previews: !document.body.classList.contains('nopreviews'),
-                                    time: new Date().toISOString() }, display);
-    save(KEY, JSON.stringify(results));
-    save(KEY + '_details', JSON.stringify(details));
+    const r = results();
+    r[name] = r[name] || [];
+    r[name][k] = kind;
+    details()[name] = Object.assign({ pixelated: video.classList.contains('pixelated'), controls: video.controls,
+                                      previews: !document.body.classList.contains('nopreviews'),
+                                      time: new Date().toISOString() }, display);
+    save(STORE, JSON.stringify(store));
     render();
   }
 
@@ -335,7 +439,8 @@
   }
 
   function go(step) {
-    location.hash = FILES[(index + step + FILES.length) % FILES.length][0];
+    const i = index + step;
+    if (i >= 0 && i < FILES.length) location.hash = FILES[i][0];
   }
 
   video.addEventListener('error', () => {
@@ -343,7 +448,10 @@
     document.getElementById('error').textContent = 'This browser cannot play this file.';
   });
   video.addEventListener('loadedmetadata', fit);
+  document.getElementById('prev').onclick = () => go(-1);
+  document.getElementById('next').onclick = () => go(1);
   document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;     // typing the note
     if (e.key === 'ArrowRight') go(1);
     else if (e.key === 'ArrowLeft') go(-1);
     else if ('1234'.includes(e.key) && e.key.length === 1) {
@@ -352,9 +460,8 @@
     }
   });
   document.getElementById('clear').onclick = () => {
-    results = {};
-    details = {};
-    try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '_details'); } catch (e) { /* nothing kept */ }
+    delete store.screens[display.screen];
+    save(STORE, JSON.stringify(store));
     render();
   };
 
@@ -394,19 +501,20 @@
     return env;
   }
   async function report() {
+    const r = results(), d = details();
     return {
       kind: 'chroma_siting_check', pageVersion: PAGE_VERSION, page: location.href.split('#')[0],
       time: new Date().toISOString(), note: document.getElementById('note').value.trim(),
-      environment: await environment(), display, linkCheck: linkState(),
-      answers: FILES.filter(([n]) => results[n]).map(([n, l, , ps]) => ({
-        file: n, label: l, panels: ps.map((p, k) => ({ panel: p, answer: results[n][k] || null })),
-        viewed: details[n] || null })),
+      environment: await environment(), display, linkCheck: linkState(), baseline: baselineState(),
+      answers: FILES.filter(([n]) => r[n]).map(([n, l, , ps]) => ({
+        file: n, label: l, panels: ps.map((p, k) => ({ panel: p, answer: r[n][k] || null })),
+        viewed: d[n] || null })),
     };
   }
   const submit = document.getElementById('submit'), sendstate = document.getElementById('sendstate');
   submit.onclick = async () => {
     const r = await report();
-    if (!r.answers.length) { sendstate.textContent = 'Answer at least one file first.'; return; }
+    if (!r.answers.length) { sendstate.textContent = 'Answer at least one file on this screen first.'; return; }
     submit.disabled = true; sendstate.textContent = 'Sending…';
     try {
       // text/plain avoids a CORS preflight; Apps Script sends no CORS headers, so the reply cannot be read.
