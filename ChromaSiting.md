@@ -64,7 +64,7 @@ that way. For 4:2:0, H.264, HEVC and AV1 can say where the chroma is, but most p
 - **Use `zscale` and leave its chroma location at the default.** On every FFmpeg version we tested it co-sites horizontally (and centers vertically for 4:2:0), in both directions of conversion. See the [recommended commands](FFmpegChanges.html#recommended-commands).
 - **Do not use `scale` (libswscale)**, which is also what FFmpeg inserts when there is no filter. Chroma siting is one of [several problems](FFmpegChanges.html#summary) with it, which are being addressed.
 - **4:2:2 needs no label**: every standard says co-sited, and ProRes, DNxHR and 4:2:2 H.264/HEVC have no field for it.
-- **For 4:2:0, use `left` for SDR**, the default, which needs no label. For BT.2020/HDR the specifications mostly point to `topleft`, which must then be signalled (see [What specifications ask for](#what-specifications-ask-for)).
+- **For 4:2:0, use `left` for SDR**, the default, which needs no label. For BT.2020/HDR the specifications mostly  point to `topleft`, which must then be signalled (see [What specifications ask for](#what-specifications-ask-for)).
 - **Players disagree**, and most ignore the chroma location tag. See [Checking a player by eye](#checking-a-player).
 
 ## What it looks like
