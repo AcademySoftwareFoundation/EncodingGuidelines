@@ -52,8 +52,8 @@ Oklab, against 0.0002 over RGB. That is as large as what such a link does to the
 across a room on a screen with large pixels (a 27" 2560x1440, say), because the two colours differ in brightness.
 That cannot be designed away: the link's error comes from the two colours' different luma, and pairs of nearly
 equal brightness, which hide the texture, were simulated at a worst case of only 0.011 to 0.025. So the page asks
-whether the letters are a *different colour* from the background (greyer or lighter, as in the simulated "Wrong"
-picture). Squinting, or looking slightly out of focus, hides the texture and leaves the colour. If the colour
+whether the letters are a *different colour* from the background, and lighter or darker counts, as in the simulated
+"Wrong" picture. Squinting, or looking slightly out of focus, hides the texture and leaves the colour. If the colour
 differs, set the graphics card's output colour format to RGB and the range to Full, or connect with DisplayPort.
 
 ## The baseline

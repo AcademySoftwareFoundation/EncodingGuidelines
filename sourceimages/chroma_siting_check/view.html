@@ -96,7 +96,7 @@
   <p class="small">
     <b>Step 1, the display link check:</b> a still picture whose word changes colour if the graphics card or the
     cable is cutting down the colour detail (YCbCr 4:2:2 or 4:2:0 instead of RGB, common over HDMI). Its texture
-    always shows; only its colour matters. If the colour changes, the results would not be valid, so the page stops
+    always shows; only its colour matters, and lighter or darker counts as a different colour. If the colour changes, the results would not be valid, so the page stops
     until it passes. <b>Step 2, the baseline:</b> untagged H.264, the most common video there is, which every
     browser tested so far gets right. If it shows <b>WRONG</b>, the browser is drawing video through a broken path
     on this setup (a second screen on another graphics chip did it on one test machine); you can carry on, and the
@@ -104,8 +104,9 @@
   </p>
   <p class="small">
     <b>How to read it:</b> the page shows the video at exactly one video pixel per screen pixel. Step back, or look
-    from across the room. If you can read <b>WRONG</b> in a panel, the browser put the chroma somewhere other than
-    where the file says; if the panel looks like a flat field, it got it right. Close up the word is always faintly
+    from across the room. If you can see the word <b>WRONG</b> in a panel at all, whether it is lighter, darker or a
+    different colour from the background, the browser put the chroma somewhere other than where the file says; if
+    the panel looks like a flat field, it got it right. Close up the word is always faintly
     visible as a change of texture; judge it from a distance. First check the patch at the top right of the video:
     its two halves must look equally bright from a distance, or the picture is being scaled and the result means
     nothing. The HDR10 files need an HDR display in its HDR mode, with the whole window on it.
@@ -309,13 +310,15 @@
     document.getElementById('file').textContent = PREFIX + name;
     document.getElementById('expect').textContent = name === LINK
       ? 'Judge the colour, not the texture. The word always shows as a finer checkerboard, even from across the ' +
-        'room: that is normal. Answer "Different colour" only if the letters are a different colour from the ' +
-        'background (greyer or lighter, like the "Wrong" picture). Squinting, or looking slightly out of focus, ' +
-        'hides the texture and leaves the colour.'
+        'room: that is normal. Answer "Different colour" if the letters are lighter, darker or a different colour ' +
+        'from the background, like the "Wrong" picture. Squinting, or looking slightly out of focus, hides the ' +
+        'texture and leaves the colour.'
       : name === BASE
       ? 'The baseline: the most common kind of video. Every panel should be a flat field (blank); every browser ' +
-        'tested so far gets this right.'
-      : 'Every panel should be a flat field (blank).';
+        'tested so far gets this right. If you can see the word at all, lighter, darker or a different colour, ' +
+        'answer WRONG.'
+      : 'Every panel should be a flat field (blank). If you can see the word at all, lighter, darker or a ' +
+        'different colour, answer WRONG.';
     // The link check: a hard stop.
     const state = linkState();
     const locked = name !== LINK && state !== 'ok';
@@ -325,8 +328,8 @@
     if (name === LINK) {
       if (state === 'ok') { gate.className = 'ok'; gate.textContent = 'The display link passed on this screen.'; }
       else if (state === 'bad') gate.textContent = 'Stop: the link is changing the colour, so results on this ' +
-        'screen would not be valid. (A different texture alone is normal: if only the texture differs, answer ' +
-        '"Same colour".) ' + LINK_FIX;
+        'screen would not be valid. (A different texture alone is normal: if the letters are the same colour and ' +
+        'brightness and only the texture differs, answer "Same colour".) ' + LINK_FIX;
       else gate.textContent = '';
     } else if (state === 'unchecked') {
       gate.innerHTML = (otherScreens().length ? 'Answers are kept separately for each screen, and this one has ' +
