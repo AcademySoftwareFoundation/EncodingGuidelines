@@ -216,6 +216,7 @@ Lenovo M14 (1920x1080, USB-C), is on the processor's AMD graphics. The link chec
 | 4:2:2 HEVC | **WRONG** | **WRONG** | **WRONG** |
 | HDR10 untagged and `left` (on SDR screens) | **WRONG** across | **WRONG** across | **WRONG** across |
 | HDR10 `topleft` (on SDR screens) | **WRONG** both | **WRONG** both | **WRONG** both |
+| Rotated 90 (all six) | **WRONG** all | see below | see below |
 
 Chrome followed none of the labels, unlike Chrome on macOS. Every 4:2:0 SDR file got one fixed placement, whatever
 its label: with the Dell alone, co-sited across and centred down, which is the default, so untagged video looks
@@ -228,9 +229,13 @@ Chrome applies an NVIDIA driver workaround, `use_g22_topleft_color_space_for_yuv
 explain the co-sited vertical placement with two screens, when the video is copied rather than shown as an overlay,
 but not the centred horizontal one. Not confirmed.
 
-The rotated files did not follow one rule with the Dell alone (`420-hevc-left-rot90` **WRONG** both,
-`420-h264-untagged-rot90` blank, both `topleft` copies **WRONG** down only) and are not in the table until they are
-checked again. With the M14 connected they matched the fixed placement above, applied before the rotation.
+With the Dell alone, every rotated file showed **WRONG** on every panel (a first run, counting only differences in
+hue as WRONG, was mixed; a word that is only lighter or darker counts too). A screen capture of
+`420-hevc-left-rot90` showed it drawn pixel for pixel (the scale check exact), and its panels matched Chrome
+rebuilding the chroma by sample repeat on the stored frame, not by interpolation: each chroma sample fills two
+pixels across, and its own row and the one above it down (mean error 2.8 of 255 against 5.0 for the next best of
+72 placements and filters tried). No label can come out blank that way. With the M14 connected the rotated files
+matched the fixed placement above, applied before the rotation.
 
 If you go through the files, please press **Submit results** on the [viewer page](view.html): it sends your answers,
 the browser and display details to the project's results sheet. Or copy the summary into an issue on the repository.
