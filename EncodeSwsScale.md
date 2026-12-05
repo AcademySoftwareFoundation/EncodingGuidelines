@@ -21,10 +21,8 @@ with `--enable-libzimg` (the Docker builds and the Conan recipe in this reposito
 libswscale: where its color conversion goes wrong, how to replace it with `zscale`, and its options for when you do
 use it.
 
-- **Color conversion** (RGB to and from Y'CbCr, range, and chroma subsampling to 4:2:2 or 4:2:0): use `zscale`.
-  libswscale puts 10-bit white at 943 instead of 940 ([below](#color-conversion-use-zscale)),
-  centers the chroma when subsampling, and up to FFmpeg 9.0 assumes it is centered when converting back to RGB
-  ([Chroma Siting](ChromaSiting.html#reading-back-to-rgb)). For the `zscale` options, see
+- **Color conversion** (RGB to and from Y'CbCr, range, and chroma subsampling to 4:2:2 or 4:2:0): use `zscale`; see
+  [below](#color-conversion-use-zscale), [Chroma Siting](ChromaSiting.html#reading-back-to-rgb) and
   [FFmpeg zscale Filter](EncodeZscale.html).
 - **Resizing**: see [Resizing](Resizing.html). Do it outside FFmpeg, or in linear light; the scaler matters much less
   than that.
@@ -36,8 +34,7 @@ use it.
 > higher sources: the result is slightly too bright. Use `zscale` for range and matrix conversions. This is not fixed
 > in any release up to and including FFmpeg 9.1.
 
-This is the detailed table; the other pages give the 10-bit figure and link here. Converting full-range RGB white
-to limited-range Y'CbCr, `scale` puts white above the value the specification calls for whenever the source is
+Converting full-range RGB white to limited-range Y'CbCr, `scale` puts white above the value the specification calls for whenever the source is
 more than 8 bits, at every output bit depth. The 100% white patch of the SMPTE RP 219 bars, on every version from
 6.0 to 9.1:
 
@@ -73,8 +70,9 @@ more than 8 bits, at every output bit depth. The 100% white patch of the SMPTE R
 One code value is below the threshold of visibility in a single pass, but the error is systematic, it accumulates
 over round trips, and it grows with bit depth. You can see it in the
 [Y'CbCr conversion comparison](tests/chip-chart-yuvconvert/compare.html#src=bars&a=splinecolormatrix&b=zscale&mode=wipe&zoom=0)
-with the pixel probe on the 100% white patch. The measurements were taken against a float64 reference
-implementation of the BT.709 conversion with
+with the pixel probe on the 100% white patch.
+
+**Method:** the measurements were taken against a float64 reference implementation of the BT.709 conversion with
 [`tests/rgb2ycbcr_accuracy.py`](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/blob/main/tests/rgb2ycbcr_accuracy.py),
 and cross-checked against uncompressed reference renders from Nuke. Every combination, by version and subsampling, is in
 [RGB to Y'CbCr Accuracy by Version](FFmpegChangesRGBToYCbCr.html).
@@ -169,10 +167,8 @@ on the material. The range and siting are not a close call, though: `scale` puts
 10-bit and centers the chroma, so use `zscale`. In earlier tests, SMPTE HD bars were the one pattern that gave both
 scalers trouble at 4:2:2; the `area` filter did best on them, but is not a good general choice.
 
-When converting files that are already Y'CbCr (for example ProRes to DNxHR or H.264), note that libswscale centers
-the chroma when it subsamples to 4:2:2 or 4:2:0, where professional 4:2:2 and H.264/HEVC 4:2:0 expect it co-sited,
-and that converting 4:2:0 or 4:2:2 back to RGB it assumes the chroma is centered whatever the file says, on every
-release up to 9.0; see [Chroma Siting](ChromaSiting.html).
+libswscale also centers the chroma where professional 4:2:2 and H.264/HEVC 4:2:0 expect it co-sited, including when
+converting files that are already Y'CbCr; see [Chroma Siting](ChromaSiting.html).
 
 ## See also
 
