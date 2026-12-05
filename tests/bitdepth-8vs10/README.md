@@ -85,6 +85,28 @@ What you see:
 
 ---
 
+## Reading the Results
+
+This is a comparison, not a pass/fail test. A real display is never a perfect 10-bit path, so expect a **faint**
+residue even on a true 10-bit one. Judge it by how much stronger the effect gets when the path is 8-bit.
+
+- **The Band S strobe is the most sensitive indicator.** The eye is far more sensitive to flicker than to a
+  static 1-LSB edge. A path that rounds to 8 bits often shows the strobe clearly while the `8-BIT` watermark stays
+  hard to see, because the watermark differs from its dither background by only half an 8-bit step.
+- **A faint strobe on a 10-bit display is normal.** The chart assumes every 1/1023 step is an equal step in light.
+  Small errors in the panel's calibration, the display's color management, or a browser converting the video's
+  color to the display profile can make the four quarter-steps differ slightly.
+- **A pass does not prove the panel is 10-bit.** The chart tests the whole path, including dithering. Macs, GPUs
+  and monitors (8-bit plus FRC) can dither an 8-bit output so that it averages to the 10-bit level, which hides
+  the watermark. Dither shows up as shimmer or grain when you look very close.
+- **Browsers are a weaker test than a player.** A browser may dither or convert the video before it reaches the
+  screen. If you can, check in a player that has an explicit 8-bit or 10-bit output setting (for example OpenRV)
+  and compare the two settings on the same display.
+
+Observed on an 8-bit TN monitor (Dell S2716DG, macOS): the strobe was strong with the 10-bit and 8-bit HEVC files
+and with both OpenRV output settings, as expected for an 8-bit path with no dithering. A 10-bit display showed the
+strobe much more faintly.
+
 ## Usage
 
 Generate the 16-bit PNGs and simulated views:

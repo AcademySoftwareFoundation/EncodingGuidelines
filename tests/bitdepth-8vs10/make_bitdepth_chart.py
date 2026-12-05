@@ -529,7 +529,7 @@ def encode_videos():
     ]
     for name, args in jobs:
         out = HERE / name
-        subprocess.run([ffmpeg, "-v", "error", "-y", *args, str(out)], input=raw_stream, check=True)
+        subprocess.run([ffmpeg, "-v", "error", "-y", *args, "-movflags", "+faststart", str(out)], input=raw_stream, check=True)
         print(f"Encoded animated video {out.name:30s} ({out.stat().st_size:,} bytes)")
 
 
