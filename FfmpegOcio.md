@@ -232,7 +232,7 @@ The following extreme example of a slate and burn-in was generated with the prot
 | :---: | :---: |
 | <img src="sourceimages/netflix_sparks_slate.jpg" width="80%" alt="Example slate"> | <img src="sourceimages/frame-burn-in.jpg" width="80%" alt="Example burn-ins"> |
 
-This stores the filter graph in a separate file.
+This stores the filter graph in a separate file, which is easier to maintain.
 
 ```console
 ffmpeg -y \
