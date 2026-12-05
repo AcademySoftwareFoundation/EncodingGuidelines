@@ -61,7 +61,7 @@ ffmpeg -i input.%06d.dpx \
   zscale's default `bilinear`; see [FFmpeg zscale Filter](EncodeZscale.html#recommended-commands).
 * **`setparams=color_primaries=bt709:color_trc=iec61966-2-1`** sets primaries and transfer on the frames. This is
   the only way to set them on 7.1 and later.
-* **The four `-color_*` flags** turned out to be redundant with this filter chain on every version we tested,
+* **The four `-color_*` flags** are redundant with this filter chain on every version we tested,
   because the encoder takes its tags from the frames, which `zscale` and `setparams` have already set. They do no
   harm, and make the intent of the command explicit. The exception is full-range output: there `-color_range pc`
   is needed for many encoders; see [Some encoders only accept limited range](#limited-range-encoders-71).
@@ -160,7 +160,7 @@ Two consequences:
   not fully correct: the conversion is done by libswscale, which puts white at 943 instead of 940 from a 10-bit or
   16-bit source, so use `zscale` as in the recommended commands.
 * **On a source that is already Y'CbCr, `-colorspace` now converts.** Before 7.1, transcoding a BT.709 file with
-  `-colorspace bt2020nc` just relabelled it, leaving BT.709 pixels tagged as BT.2020. From 7.1 the pixels are
+  `-colorspace bt2020nc` just relabeled it, leaving BT.709 pixels tagged as BT.2020. From 7.1 the pixels are
   re-matrixed to BT.2020, and the file still decodes to the same RGB (measured on 6.1.6, 7.0, 7.1.5, 9.0.2 and
   9.1; `-color_range` behaves the same way). Neither is a retag. To change the label without touching the pixels, use `setparams`; see
   [Relabelling a file](#relabelling-a-file).
@@ -186,7 +186,7 @@ The same applies when transcoding: a tagged source keeps its own primaries and t
 
 `setparams` sets the values on the frames, so it works on every version and every codec. For H.264 only, the
 `h264_metadata` bitstream filter (`-bsf:v h264_metadata=colour_primaries=1:transfer_characteristics=13`) also
-sets them, but only in the H.264 stream, not in the MP4 `colr` atom. Encoding with only the matrix set, the muxer
+sets them, but only in the H.264 stream, not in the MP4 `colr` atom. When only the matrix is set, the muxer
 writes no `colr` at all, so the stream is the only place the values are; `ffprobe` shows them (6.1.6, 8.1 and
 9.0.2). Use `setparams`, so the container gets them too. For using the filter to relabel an existing file, see
 [Relabelling a file](#relabelling-a-file).
@@ -274,7 +274,7 @@ Errors against the ideal BT.709 conversion of the SMPTE bars, in 10-bit code val
 * **RGB to full range, 8.0 and later:** the luma gain is too high. A 10-bit gray of 1019 comes out as 1022 instead
   of 1019, 851 as 854, and the brightest values clip at 1023. The 8.1 fix for the same commit's green tint on greys
   ([ticket 11646](https://trac.ffmpeg.org/ticket/11646)) did not change our results.
-  8-bit output is affected less: the largest error went from 1 to 2 (8-bit) code values.
+  8-bit output is affected less: the largest error went from 1 to 2 code values.
 * **Y'CbCr range conversion, 7.1 and earlier:** white was 3 to 4 code values out in both directions. From 8.0 it
   is close to `zscale`, though limited to full at 10-bit still has a mean error about twice `zscale`'s.
 * **RGB to limited-range Y'CbCr** (the usual case) is unchanged; see
@@ -324,7 +324,7 @@ atom. Encoding a 16-bit PQ TIFF:
 | `-x265-params` + `-color_primaries`/`-color_trc`/`-colorspace` | **BT.601 pixels**, tagged BT.2020 | BT.2020 pixels, but with `+write_colr` the `colr` atom says primaries and transfer are unspecified |
 | `zscale` + `setparams` (below) | BT.2020 pixels, tagged BT.2020 everywhere | BT.2020 pixels, tagged BT.2020 everywhere |
 
-The first is wrong on every version: nothing tells FFmpeg which matrix to convert with, so it uses BT.601, a
+The first is wrong on every version: nothing tells FFmpeg which matrix to convert with, so it uses BT.601, giving a
 mean luma error of about 15 code values on the test chart.
 
 The same pattern as the SDR commands works for HDR. On every version:
@@ -352,7 +352,7 @@ ffmpeg -i hdr_pq.tif \
 * `colorprim`, `transfer` and `colormatrix` are no longer needed in `-x265-params`: `libx265` fills them in from
   the frames. Leaving them in does no harm as long as they agree with the filters.
 * The mastering display and content light level (`master-display`, `max-cll`) have to be passed through
-  `-x265-params` before FFmpeg 9.0, which has no command line options for them. They end up in the HEVC stream
+  `-x265-params` before FFmpeg 9.0 (earlier versions have no command line options for them). They end up in the HEVC stream
   only, not in the MP4 `mdcv`/`clli` boxes (tested on 8.1 and 9.0.2). From 9.0, `-mastering_display` and
   `-content_light` write both; see [Adding the metadata with
   FFmpeg](enctests/HDR_Encoding.html#mastering-display-option).
@@ -429,7 +429,7 @@ the matrix and range (commits `02abeae2c7`, "fftools/ffmpeg: add chroma location
 
 * **Encoding:** with no conversion filter, `-chroma_sample_location left` now makes the inserted conversion
   co-site the chroma (measured -0.05 of a pixel; 0.5, centered, on 9.0 and earlier). Explicit `scale` without
-  `out_chroma_loc` still centres it.
+  `out_chroma_loc` still centers it.
 * **Decoding to RGB:** libswscale now follows a file's chroma location instead of assuming centered (to packed RGB
   such as PNG, only for coarse detail; see [ChromaSitingTests.md](ChromaSitingTests.html#reading-back-results)). A file with
   no chroma location is still taken as centered, so co-sited material that does not say so, which includes all
@@ -439,7 +439,7 @@ the matrix and range (commits `02abeae2c7`, "fftools/ffmpeg: add chroma location
 
 ## Relabelling a file
 
-From 7.1 there are three distinct operations, and it helps to keep them separate:
+From 7.1 there are three distinct operations:
 
 * **Convert:** `-pix_fmt`, `-colorspace` and `-color_range` say what you want the output to be, and `ffmpeg`
   converts to it if the input differs.
@@ -454,7 +454,7 @@ ffmpeg -i mislabelled.mov \
   -c:v prores_ks -profile:v 3 fixed.mov
 ```
 
-Before 7.1, `-colorspace` and `-color_range` also relabelled, which is how files ended up tagged BT.709 with
+Before 7.1, `-colorspace` and `-color_range` also relabeled, which is how files ended up tagged BT.709 with
 BT.601 pixels in them. From 7.1 they convert, even when the source is already Y'CbCr and tagged. Transcoding a
 10-bit BT.709 limited-range FFV1 file to FFV1, and comparing the decoded pixels with the source's:
 
