@@ -90,10 +90,8 @@ ffmpeg -i input.%06d.dpx \
   output.mov
 ```
 
-Do not be tempted to drop `zscale` on 7.1 and later. From 7.1, `-colorspace bt709 -color_range tv` alone does
-get the matrix right, but the conversion is then done by libswscale, which puts 100% white at 943 instead of 940
-from a 10-bit or 16-bit source (see [below](#libswscale-white-level-for-high-bit-depth-input)). The explicit
-`zscale` is what makes it accurate, on every version.
+Do not drop `zscale` on 7.1 and later: `-colorspace bt709 -color_range tv` alone gets the matrix right, but
+libswscale then does the conversion and gets the [white level wrong](#libswscale-white-level-for-high-bit-depth-input).
 
 The MOV and MP4 muxers write the `colr` atom by default when the primaries, transfer and matrix are all set, so
 `-movflags +write_colr` is not needed (measured on 6.1.6, 7.1.5 and 9.0.2). It was needed up to FFmpeg 4.3: the
@@ -111,23 +109,13 @@ unspecified.
   SMPTE RP 219 reference bars generated from the specification's own Y'CbCr tables, and validated against them;
   see `sourceimages/README.md`.
 
-The scripts are in the repository, and run once per FFmpeg version:
+The scripts are in `tests/` and run once per FFmpeg version; see `tests/README.md`.
 
-```console
-python tests/colour_flags_matrix.py --label 9.0     # once per FFmpeg version
-python tests/colour_flags_matrix.py --summarize     # tests/colour-flags-matrix/summary.md
-python tests/rgb2ycbcr_accuracy.py --label 9.0
-python tests/rgb2ycbcr_accuracy.py --summarize
-```
+The full results for every version are on their own pages:
 
-Each script measures whichever `ffmpeg` is on the `PATH` (or `FFMPEG_BIN` and `FFPROBE_BIN`). Run it once per
-FFmpeg version with `--label`, then `--summarize` combines the runs into the script's `summary.md`. With a rez
-setup that has an `ffmpeg-<version>` package per version, `--rez 6.0 7.0 ...` does both. The scripts need numpy
-and the OpenImageIO Python bindings (`requirements.txt`).
-
-The full results for every version are on their own pages: [Color Flags by Version](FFmpegChangesColorFlags.html),
-[RGB to Y'CbCr Accuracy by Version](FFmpegChangesRGBToYCbCr.html) and, for `tests/chroma_siting.py`,
-[Chroma Siting by Version](FFmpegChangesChromaSiting.html).
+* [Color Flags by Version](FFmpegChangesColorFlags.html)
+* [RGB to Y'CbCr Accuracy by Version](FFmpegChangesRGBToYCbCr.html)
+* [Chroma Siting by Version](FFmpegChangesChromaSiting.html), from `tests/chroma_siting.py`
 
 The same checks are also in the encoding test framework, which is run on each FFmpeg version (6.1.6, 7.0, 7.1.5,
 8.0.1, 8.1, 9.0.2 and 9.1 so far) and reports what changed between versions:
@@ -472,14 +460,20 @@ Do not relabel H.264 in MP4 with the `h264_metadata` bitstream filter alone (for
 `-c copy -bsf:v h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1`). It
 rewrites the stream's VUI but not the container's `colr` atom:
 
-* If the source has a `colr` atom, it is copied with the old values, so the stream and the container disagree.
-  What `ffprobe` shows depends on the version: for the stream, 6.1.6 to 8.0.1 show the new VUI values and 8.1
-  and later show the old `colr` values; the decoded frames (`-show_frames`) have the new values on every version.
-  Changing only the transfer function of a BT.709 file to sRGB, 8.1 and later report it as unchanged. Where the
-  `colr` values are unspecified (2), 9.1 shows the new VUI values again; 8.1 and 9.0.2 show them as unspecified.
-* If the source has no `colr` atom (it is only written when primaries, transfer and matrix are all set), the
+* **The source has a `colr` atom:** it is copied with the old values, so the stream and the container disagree.
+  The decoded frames (`-show_frames`) have the new values on every version, but what `ffprobe` reports for the
+  stream depends on the version:
+
+  | Version | `ffprobe` stream shows |
+  | :--- | :--- |
+  | 6.1.6 to 8.0.1 | New VUI values |
+  | 8.1 and later | Old `colr` values, so a transfer-only change to sRGB is reported as unchanged |
+  | 8.1, 9.0.2, where `colr` is unspecified (2) | Unspecified |
+  | 9.1, where `colr` is unspecified (2) | New VUI values |
+
+* **The source has no `colr` atom** (it is only written when primaries, transfer and matrix are all set): the
   output has none either, and `ffprobe` shows the new values. With `-movflags +write_colr` the muxer writes one
   with the old values (unspecified).
 
-Wherever there is a `colr` atom, a player that reads it sees the old tags. Tested on 6.1.6, 7.0, 7.1.5, 8.0.1, 8.1, 9.0.2 and
-9.1. Re-encoding with `setparams`, as above, sets both.
+Wherever there is a `colr` atom, a player that reads it sees the old tags. Re-encoding with `setparams`, as above,
+sets both. Tested on 6.1.6, 7.0, 7.1.5, 8.0.1, 8.1, 9.0.2 and 9.1.
