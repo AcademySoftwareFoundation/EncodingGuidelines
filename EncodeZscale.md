@@ -150,12 +150,12 @@ RGB, but they break everything else:
 | JPEG sequence (4:2:0) | `scale=in_color_matrix=bt709:...` | BT.601 decoded as BT.709: a visible hue and saturation shift, mean error 19, 99th percentile 110 |
 | BT.709 limited range video | `zscale=rangein=full:...` or `scale=in_range=full:...` | Limited range read as full: white about 70 code values low |
 
-Primaries and transfer are a separate question. `setparams` sets what the output is labelled as, and should
+Primaries and transfer are a separate question. `setparams` sets what the output is labeled as, and should
 describe the signal your pipeline produced (for example, the OCIO display and view it rendered to), not whatever
 the source file says. Image files rarely say anything useful: FFmpeg 9.0 reads a PNG `cICP` chunk and reports
-EXR as linear, but DPX and TIFF come out unknown. 6.0 already reads `cICP` into the frames (its `ffprobe` shows
+EXR as linear, but DPX and TIFF come out unknown. FFmpeg 6.0 already reads `cICP` into the frames (its `ffprobe` shows
 the stream as unknown), but not EXR. Source tags are worth checking as a
-warning, for example a PNG tagged PQ in a pipeline that is labelling its output sRGB.
+warning, for example a PNG tagged PQ in a pipeline that is labeling its output sRGB.
 
 ## Things to watch
 
@@ -186,7 +186,7 @@ the frames with `setparams` first and let `zscale` convert:
 
 `zscale` resizes (`w`, `h`, `filter`), but does not pad or fit to an aspect ratio, so command lines that combine
 scaling with `pad`, `force_original_aspect_ratio` or `setsar` need the color conversion separated from the
-geometry rather than swapping `scale` for `zscale`. Its default filter is `bilinear`; for resizing, as for chroma
+geometry rather than swapping `scale` for `zscale`. For resizing, as for chroma
 subsampling, use `filter=lanczos`. Resizing scene-linear EXR data must be done with `zscale`, not `scale`;
 see [FFmpeg OCIO Filter](FfmpegOcio.html).
 
@@ -221,13 +221,13 @@ action already carries its own grain and noise, which does the job of a dither: 
 * At 8-bit, `ordered` and `random` cut the banding by half or more on every gradient. `random` did best on the radial
   gradients, and looked best by eye: `ordered` leaves a regular pattern that can show close up, while `random` reads
   as grain. `ordered` did best on the plain ramps. `error_diffusion` helped least.
-* Dithering slightly raises the per-pixel error, since it adds fine noise. It survives `-crf 18`; a lower-quality
+* Dithering slightly raises the per-pixel error, since it adds fine noise. The dither survives `-crf 18`; a lower-quality
   encode may smooth it away.
 * From a 16-bit source, 10-bit needs no dither. From an 8-bit source, dithering to 10-bit also hides the source's
   own 8-bit steps.
 
 So for 8-bit deliveries of motion graphics, CG or anything with smooth gradients, add a dither to the conversion, for
 example `zscale=matrix=709:range=limited:filter=lanczos:dither=random`. For live action there is little to gain: on the
-photograph, dither changed neither the banding nor the error (mean 2.24 against 2.25 8-bit codes). The recommended commands leave it at `none`, which is what the accuracy tests check. To see the
+photograph, dither changed neither the banding nor the error (mean 2.24 against 2.25 8-bit codes). The recommended commands leave it at `none`. To see the
 effect, flip between the two in the
 [range and dither comparison](tests/greyramp-fulltv/compare.html#src=radialgrad16&a=tv&b=tv_random&mode=toggle&zoom=2&show=measured).
