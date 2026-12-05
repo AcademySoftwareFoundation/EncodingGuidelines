@@ -14,6 +14,13 @@ Fields (each only when it applies; values are strings):
                             colour space number and range: "vp9 color_space 2 tv".
     bitstream_chroma_loc -- the chroma location in the bitstream: H.264/HEVC chroma_sample_loc_type, AV1
                             chroma_sample_position, or "not written".
+    mastering_display    -- the mastering display colour volume the container stores (MOV/MP4 mdcv, Matroska
+                            MasteringMetadata, MXF), in x265's master-display units:
+                            "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)", or "none".
+    content_light        -- the container's content light level, "MaxCLL,MaxFALL" e.g. "1000,400", or "none".
+    bitstream_mastering_display, bitstream_content_light -- the same, read from the SEI (H.264, HEVC), OBU metadata
+                            (AV1) or APV metadata with trace_headers, converted to the same units, or "not written".
+                            Not recorded for codecs trace_headers cannot read (ProRes, DNxHR, FFV1, ...).
     prores_header        -- primaries/transfer/matrix from the first ProRes frame header, e.g. "1/1/1".
     container_chroma_siting -- MKV ChromaSitingHorz/Vert, e.g. "H left, V half", or the MXF descriptor value.
     auto_conversions     -- conversions FFmpeg inserted itself that change the colour space or range, from the
@@ -30,6 +37,7 @@ and the ordinary log are unchanged.
 import json
 import re
 import subprocess
+from fractions import Fraction
 from pathlib import Path
 
 H264_LOC = {0: "left", 1: "center", 2: "topleft", 3: "top", 4: "bottomleft", 5: "bottom"}
@@ -142,6 +150,85 @@ def _trace_value(trace, name):
     return int(m.group(1)) if m else None
 
 
+def _trace_first(trace, name):
+    """The first value of a (possibly indexed) syntax element in a trace_headers log, or None."""
+    m = re.search(rf"(?<!\w){re.escape(name)}\s+\S+\s*=\s*(\d+)", trace)
+    return int(m.group(1)) if m else None
+
+
+def _hdr_text(primaries, white, luminance):
+    """x265's master-display string from primaries as {'R': (x, y), ...} in 1/50000, white point and (max, min)
+    luminance in 1/10000 cd/m2."""
+    text = "".join(f"{c}({primaries[c][0]},{primaries[c][1]})" for c in "GBR" if c in primaries)
+    if white:
+        text += f"WP({white[0]},{white[1]})"
+    if luminance:
+        text += f"L({luminance[0]},{luminance[1]})"
+    return text
+
+
+def container_hdr_fields(ffprobe, path):
+    """mastering_display and content_light, from the stream side data ffprobe reads from the container."""
+    result = _run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream_side_data_list",
+                   "-of", "json", str(path)])
+    try:
+        side_data = json.loads(result.stdout)["streams"][0].get("side_data_list", [])
+    except (AttributeError, ValueError, KeyError, IndexError):
+        side_data = []
+    fields = {"mastering_display": "none", "content_light": "none"}
+    for item in side_data:
+        kind = item.get("side_data_type", "")
+        if kind == "Mastering display metadata":
+            def units(key, scale):
+                return round(Fraction(str(item[key])) * scale) if key in item else None
+            primaries = {c: (units(f"{n}_x", 50000), units(f"{n}_y", 50000))
+                         for c, n in (("R", "red"), ("G", "green"), ("B", "blue")) if f"{n}_x" in item}
+            white = (units("white_point_x", 50000), units("white_point_y", 50000)) if "white_point_x" in item else None
+            luminance = (units("max_luminance", 10000), units("min_luminance", 10000)) if "max_luminance" in item else None
+            fields["mastering_display"] = _hdr_text(primaries, white, luminance)
+        elif kind == "Content light level metadata":
+            fields["content_light"] = f"{item.get('max_content')},{item.get('max_average')}"
+    return fields
+
+
+def trace_hdr_fields(trace):
+    """bitstream_mastering_display and bitstream_content_light from a trace_headers log. H.264/HEVC SEI and AV1 and
+    APV metadata use different units and orders, so each is converted to x265's master-display units."""
+    fields = {}
+    primaries = {}
+    white = luminance = None
+    cll = fall = None
+    if _trace_first(trace, "display_primaries_x[0]") is not None:
+        # H.264/HEVC SEI: G, B, R in 1/50000, luminance in 1/10000 cd/m2.
+        for i, c in enumerate("GBR"):
+            primaries[c] = (_trace_first(trace, f"display_primaries_x[{i}]"), _trace_first(trace, f"display_primaries_y[{i}]"))
+        white = (_trace_first(trace, "white_point_x"), _trace_first(trace, "white_point_y"))
+        luminance = (_trace_first(trace, "max_display_mastering_luminance"),
+                     _trace_first(trace, "min_display_mastering_luminance"))
+    elif _trace_first(trace, "max_mastering_luminance") is not None:
+        # APV: R, G, B in 1/50000, luminance in 1/10000 cd/m2.
+        for i, c in enumerate("RGB"):
+            primaries[c] = (_trace_first(trace, f"primary_chromaticity_x[{i}]"),
+                            _trace_first(trace, f"primary_chromaticity_y[{i}]"))
+        white = (_trace_first(trace, "white_point_chromaticity_x"), _trace_first(trace, "white_point_chromaticity_y"))
+        luminance = (_trace_first(trace, "max_mastering_luminance"), _trace_first(trace, "min_mastering_luminance"))
+    elif _trace_first(trace, "luminance_max") is not None:
+        # AV1 OBU: R, G, B and white point in 0.16 fixed point, luminance_max 24.8 and luminance_min 18.14 cd/m2.
+        for i, c in enumerate("RGB"):
+            primaries[c] = tuple(round(_trace_first(trace, f"primary_chromaticity_{a}[{i}]") / 65536 * 50000)
+                                 for a in "xy")
+        white = tuple(round(_trace_first(trace, f"white_point_chromaticity_{a}") / 65536 * 50000) for a in "xy")
+        luminance = (round(_trace_first(trace, "luminance_max") / 256 * 10000),
+                     round(_trace_first(trace, "luminance_min") / 16384 * 10000))
+    cll = _trace_first(trace, "max_content_light_level")
+    fall = _trace_first(trace, "max_pic_average_light_level")
+    if cll is None:
+        cll, fall = _trace_first(trace, "max_cll"), _trace_first(trace, "max_fall")
+    fields["bitstream_mastering_display"] = _hdr_text(primaries, white, luminance) if primaries else "not written"
+    fields["bitstream_content_light"] = f"{cll},{fall}" if cll is not None else "not written"
+    return fields
+
+
 def bitstream_fields(ffmpeg, path):
     """bitstream_colour and bitstream_chroma_loc, read with the trace_headers bitstream filter."""
     result = _run([ffmpeg, "-hide_banner", "-i", str(path), "-map", "0:v:0", "-c", "copy", "-frames:v", "1",
@@ -150,7 +237,7 @@ def bitstream_fields(ffmpeg, path):
     if "trace_headers" not in trace or not re.search(r"\[trace_headers @ [^]]+\] +\d+ +\w+", trace):
         # Not a codec trace_headers can read (ProRes, DNxHD, FFV1, ...).
         return {}
-    fields = {}
+    fields = trace_hdr_fields(trace)
     primaries = _trace_value(trace, "colour_primaries")
     if primaries is None:
         primaries = _trace_value(trace, "color_primaries")
@@ -234,6 +321,7 @@ def stream_metadata(ffmpeg, ffprobe, path, log_file=None):
     if not path.exists() or path.stat().st_size == 0:
         return {}
     fields = probe(ffprobe, path)
+    fields.update(container_hdr_fields(ffprobe, path))
     colr = read_colr(path)
     if colr is not None:
         fields["colr"] = colr

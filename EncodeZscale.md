@@ -153,7 +153,8 @@ RGB, but they break everything else:
 Primaries and transfer are a separate question. `setparams` sets what the output is labelled as, and should
 describe the signal your pipeline produced (for example, the OCIO display and view it rendered to), not whatever
 the source file says. Image files rarely say anything useful: FFmpeg 9.0 reads a PNG `cICP` chunk and reports
-EXR as linear, but DPX and TIFF come out unknown, and 6.0 reads none of them. Source tags are worth checking as a
+EXR as linear, but DPX and TIFF come out unknown. 6.0 already reads `cICP` into the frames (its `ffprobe` shows
+the stream as unknown), but not EXR. Source tags are worth checking as a
 warning, for example a PNG tagged PQ in a pipeline that is labelling its output sRGB.
 
 ## Things to watch

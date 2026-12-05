@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>10-bit vs 8-bit check, 1:1 pixels</title>
+<style>
+  /* The picture sits at the page origin with no margin so its pixels land on the device pixel grid. */
+  html, body { margin: 0; background: #262626; color: #bbb; font: 14px/1.5 system-ui, sans-serif; }
+  #video, #image { display: block; background: #000; }
+  [hidden] { display: none !important; }
+  .pixelated { image-rendering: crisp-edges; image-rendering: pixelated; }
+  #bar, #bar2 { padding: 12px 16px; max-width: 980px; }
+  h1 { font-size: 18px; color: #eee; margin: 0 0 4px; }
+  a { color: #5ac8f0; }
+  button { font: inherit; padding: 4px 12px; margin: 0 6px 6px 0; border-radius: 4px; border: 1px solid #666;
+           background: #333; color: #eee; cursor: pointer; }
+  button.chosen { background: #555; font-weight: 600; }
+  #expect { color: #ddd; }
+  #warn, #error { color: #ebaf46; }
+  .small { color: #999; font-size: 12px; }
+  h2 { font-size: 14px; color: #ddd; margin: 12px 0 4px; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1 id="title"></h1>
+  <div id="expect"></div>
+  <div id="error"></div>
+  <h2>Video, as the browser decodes it</h2>
+  <div id="videos"></div>
+  <h2>Pictures</h2>
+  <div id="images"></div>
+</div>
+<video id="video" muted loop autoplay playsinline hidden></video>
+<img id="image" alt="" hidden>
+<div id="bar2">
+  <p class="small">
+    <b>How to read it:</b> the chart is shown at exactly one chart pixel per screen pixel, so nothing is scaled.
+    Look at it from a normal viewing distance, not close up. On a <b>true 10-bit path</b> the <b>8-BIT</b>
+    watermark and the bars at the top vanish into a flat field, and rows A to D in the middle all show the same
+    faint bar pattern. On an <b>8-bit path</b> the watermark pops out and one of the rows A to D jumps in contrast
+    while the others go flat. The <b>simulated</b> pictures show what each of those looks like (amplified), so you
+    know what to expect. Keys: <b>&larr;</b>/<b>&rarr;</b> previous/next item.
+  </p>
+  <p class="small">
+    The 16-bit PNGs only test the browser if it decodes them at full depth; many browsers reduce 16-bit PNGs to 8
+    bits on the way to the screen, so a flat result there says more about the browser than about your display. The
+    videos are the better test of a real playback path: the 10-bit and 8-bit HEVC files should look different, and
+    the ProRes file plays in Safari only.
+  </p>
+  <p class="small">
+    Rendering, to find out what changes the result:
+    <label><input type="checkbox" id="pixelated"> nearest-neighbour (<code>image-rendering: pixelated</code>)</label>
+    <label><input type="checkbox" id="controls"> show video controls</label>
+    <a id="alone" target="_blank">open this file on its own</a>
+  </p>
+  <div id="status" class="small"></div>
+  <div id="warn"></div>
+  <p class="small">See <a href="README.html">10-Bit vs 8-Bit Signal Path &amp; Encoding Test Chart</a> for how the
+    chart works.</p>
+</div>
+<script>
+  // file, label, what to expect. Everything is 1920x1080.
+  const W = 1920, H = 1080;
+  const VIDEOS = [
+    ['bitdepth_test_10bit_hevc.mp4', 'HEVC 10-bit',
+     'Expect: a true 10-bit path hides <b>8-BIT</b> and the top bars; rows A to D show the same faint pattern.'],
+    ['bitdepth_test_8bit_hevc.mp4', 'HEVC 8-bit (for comparison)',
+     'Expect: <b>8-BIT</b> pops out, and the rows A to D differ. This is what an 8-bit file looks like on any path.'],
+    ['bitdepth_test_10bit_prores.mov', 'ProRes 422 HQ 10-bit (Safari only)',
+     'Expect the same as the 10-bit HEVC. Other browsers cannot play ProRes.'],
+  ];
+  const IMAGES = [
+    ['bitdepth_8vs10_16bit_untagged.png', '16-bit PNG, untagged',
+     'Expect: like the 10-bit video only if the browser and display keep more than 8 bits.'],
+    ['bitdepth_8vs10_16bit_tagged_srgb.png', '16-bit PNG, tagged sRGB',
+     'The same chart tagged sRGB, so the browser color-manages it; compare with the untagged one.'],
+    ['simulated_10bit_path.png', 'Simulated: true 10-bit path',
+     'What a true 10-bit path looks like, amplified. <b>8-BIT</b> is hidden; rows A to D match.'],
+    ['simulated_8bit_rounded_path.png', 'Simulated: 8-bit, rounded',
+     'What an 8-bit path that rounds looks like, amplified. <b>8-BIT</b> shows; row B jumps, A, C and D are flat.'],
+    ['simulated_8bit_truncated_path.png', 'Simulated: 8-bit, truncated',
+     'What an 8-bit path that truncates looks like, amplified. <b>8-BIT</b> shows; row D jumps, A, B and C are flat.'],
+  ];
+  const ITEMS = [...VIDEOS.map(v => ({ kind: 'video', file: v[0], label: v[1], expect: v[2] })),
+                 ...IMAGES.map(v => ({ kind: 'image', file: v[0], label: v[1], expect: v[2] }))];
+  const video = document.getElementById('video');
+  const image = document.getElementById('image');
+  let index = 0;
+
+  const get = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* not kept */ } };
+
+  function shown() { return ITEMS[index].kind === 'video' ? video : image; }
+
+  // Size the picture so one pixel covers exactly one device pixel, whatever the display scaling or browser zoom.
+  function fit() {
+    const dpr = window.devicePixelRatio || 1;
+    for (const el of [video, image]) {
+      el.style.width = (W / dpr) + 'px';
+      el.style.height = (H / dpr) + 'px';
+    }
+    const pinch = window.visualViewport ? window.visualViewport.scale : 1;
+    document.getElementById('status').textContent =
+      `${W}x${H} pixels, device pixel ratio ${dpr}, shown 1:1.`;
+    document.getElementById('warn').textContent = Math.abs(pinch - 1) > 0.001
+      ? 'Pinch zoom is active: zoom back out, or the picture is resampled.' : '';
+    matchMedia(`(resolution: ${dpr}dppx)`).addEventListener('change', fit, { once: true });
+  }
+
+  function buttons(id, items, offset) {
+    const box = document.getElementById(id);
+    items.forEach((it, i) => {
+      const b = document.createElement('button');
+      b.textContent = it[1];
+      b.onclick = () => select(offset + i);
+      b.dataset.index = offset + i;
+      box.appendChild(b);
+    });
+  }
+
+  function select(i) {
+    index = (i + ITEMS.length) % ITEMS.length;
+    const it = ITEMS[index];
+    document.getElementById('title').textContent = it.label;
+    document.getElementById('expect').innerHTML = it.expect;
+    document.getElementById('error').textContent = '';
+    document.getElementById('alone').href = it.file;
+    document.querySelectorAll('button[data-index]').forEach(b =>
+      b.classList.toggle('chosen', +b.dataset.index === index));
+    video.pause();
+    video.hidden = it.kind !== 'video';
+    image.hidden = it.kind !== 'image';
+    if (it.kind === 'video') {
+      video.src = it.file;
+      video.play().catch(() => {});
+    } else {
+      video.removeAttribute('src');
+      image.src = it.file;
+    }
+    put('bitdepth_view_index', index);
+  }
+
+  video.addEventListener('error', () => {
+    const e = video.error;
+    const names = { 1: 'aborted', 2: 'network error', 3: 'decode error', 4: 'format not supported' };
+    document.getElementById('error').textContent =
+      `This browser could not play this file (${e ? (names[e.code] || e.code) : 'unknown'}` +
+      `${e && e.message ? ': ' + e.message : ''}). Try another item, or open the file in a desktop player. ` +
+      `Lossless HEVC is not supported by every hardware decoder.`;
+  });
+  document.getElementById('pixelated').addEventListener('change', e => {
+    video.classList.toggle('pixelated', e.target.checked);
+    image.classList.toggle('pixelated', e.target.checked);
+  });
+  document.getElementById('controls').addEventListener('change', e => { video.controls = e.target.checked; });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') select(index + 1);
+    else if (e.key === 'ArrowLeft') select(index - 1);
+  });
+
+  buttons('videos', VIDEOS, 0);
+  buttons('images', IMAGES, VIDEOS.length);
+  fit();
+  window.addEventListener('resize', fit);
+  select(Math.min(+get('bitdepth_view_index', 0) || 0, ITEMS.length - 1));
+</script>
+</body>
+</html>

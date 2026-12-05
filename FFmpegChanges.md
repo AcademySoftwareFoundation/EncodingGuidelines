@@ -351,9 +351,11 @@ ffmpeg -i hdr_pq.tif \
 
 * `colorprim`, `transfer` and `colormatrix` are no longer needed in `-x265-params`: `libx265` fills them in from
   the frames. Leaving them in does no harm as long as they agree with the filters.
-* The mastering display and content light level (`master-display`, `max-cll`) still have to be passed through
-  `-x265-params`, as FFmpeg has no command line options for them. They end up in the HEVC stream only; we have not
-  checked whether players also need them in the MP4 `mdcv`/`clli` boxes.
+* The mastering display and content light level (`master-display`, `max-cll`) have to be passed through
+  `-x265-params` before FFmpeg 9.0, which has no command line options for them. They end up in the HEVC stream
+  only, not in the MP4 `mdcv`/`clli` boxes (tested on 8.1 and 9.0.2). From 9.0, `-mastering_display` and
+  `-content_light` write both; see [Adding the metadata with
+  FFmpeg](enctests/HDR_Encoding.html#mastering-display-option).
 * Tested on 7.0, 8.0.1, 8.1 and 9.0. The 7.1 build we had crashes on any `libx265` encode, so HDR was not
   tested on 7.1.
 

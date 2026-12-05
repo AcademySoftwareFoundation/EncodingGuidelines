@@ -13,6 +13,11 @@ try:
 except ImportError:
     from yaml import SafeLoader, SafeDumper
 
+# Input options (before -i) that are kept in the encoding template; any other option becomes a wedge argument,
+# which the framework puts after -i.
+INPUT_OPTIONS = ["-mastering_display", "-content_light"]
+
+
 def parse_args():
     parser = argparse.ArgumentParser()
 
@@ -110,6 +115,11 @@ def main():
             arg = templateargs.pop(0) # Grab first
             if arg in ["-y"]:
                 newtemplate = newtemplate + arg + " "
+                continue
+            if arg in INPUT_OPTIONS:
+                # Options that belong to the input stay before -i in the template, not in the wedge.
+                nextarg = templateargs.pop(0)
+                newtemplate = f'{newtemplate}{arg} "{nextarg}" '
                 continue
             if arg in ["-i", "-frames:v"]:
                 # Assume its an argument followed by something.
