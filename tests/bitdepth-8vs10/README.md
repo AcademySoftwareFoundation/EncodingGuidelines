@@ -103,9 +103,10 @@ residue even on a true 10-bit one. Judge it by how much stronger the effect gets
   screen. If you can, check in a player that has an explicit 8-bit or 10-bit output setting (for example OpenRV)
   and compare the two settings on the same display.
 
-Observed on an 8-bit TN monitor (Dell S2716DG, macOS): the strobe was strong with the 10-bit and 8-bit HEVC files
-and with both OpenRV output settings, as expected for an 8-bit path with no dithering. A 10-bit display showed the
-strobe much more faintly.
+Observed on an 8-bit TN monitor (Dell S2716DG) from an Apple Silicon Mac, where macOS reports display dithering
+enabled (`enableDither = Yes` in `ioreg`): in Chrome the strobe was visible with the 8-bit HEVC file and fainter
+with the 10-bit one, but less faint than on a 10-bit display. In OpenRV the `8-BIT` watermark was visible with both
+its 8-bit and 10-bit output settings. This fits dithering that recovers some, but not all, of the 10-bit precision.
 
 ## Usage
 
