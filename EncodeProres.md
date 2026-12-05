@@ -80,36 +80,7 @@ Useful options:
 | `-vendor apl0` | Tricks the codec into believing it's from an Apple codec. |
 | `-alpha_bits 16` | Number of bits for the alpha channel (default 16) |
 
-To extract a still from a ProRes file, convert it with `zscale`:
-
-```console
-ffmpeg -i INPUTFILE.mov -frames:v 1 -vf "zscale,format=gbrp16le" -pix_fmt rgb48be OUTPUTFILE.png
-```
-
-Decoding ProRes to 16-bit PNG and comparing with the RGB it was made from (errors in 10-bit code values, away from
-edges; `prores_ks` at `-qscale:v 1`, tagged BT.709):
-
-| Conversion | 422 HQ | 4444 |
-| :--- | :--- | :--- |
-| No filter | 12.3 max, 1.26 mean | 7.8 max, 1.27 mean |
-| `scale=in_color_matrix=bt709:out_color_matrix=bt709`, with `-sws_flags spline+accurate_rnd+full_chroma_int` | 19.6 max, 1.27 mean | 7.8 max, 1.27 mean |
-| `zscale,format=gbrp16le` | 5.5 max, 0.35 mean | 4.1 max, 0.35 mean |
-
-The results were identical on 6.1.6, 7.0, 7.1.5, 8.1, 9.0.2 and 9.1. Telling `scale` the matrix gains nothing for a tagged file, and libswscale also
-puts the chroma of 4:2:2 ProRes in the wrong place ([Chroma Siting](ChromaSiting.html#reading-back-to-rgb)).
-
-`zscale` needs the file to say what its matrix is, and gives no output for a file with no tags. You can add them to
-an existing ProRes file without re-encoding:
-
-```console
-ffmpeg -i INPUTFILE.mov -c copy \
-   -bsf:v prores_metadata=color_primaries=bt709:color_trc=bt709:colorspace=bt709 \
-   OUTPUTFILE.mov
-```
-
-`zscale` then accepts the file (tested on 6.1.6, 7.1.5 and 9.0.2; of those, only 9.0.2's `ffprobe` shows the new
-tags). This only changes the label, so use it only if the pixels really are BT.709: an encode with no color settings
-and no conversion filter is converted as BT.601.
+To extract a still from a ProRes file, or to add color tags to one, see [Reading ProRes back to RGB](#reading-prores-back-to-rgb).
 
 ### Prores_ks profile
 
@@ -208,13 +179,37 @@ The `format=yuv422p10le` after `zscale` matters: `prores_videotoolbox` takes a s
 
 ### Prores_videotoolbox profile
 
-Similar to prores_ks, except that the XQ profile is called `xq` rather than `4444xq`. Profile values can be one of:
+The profiles and data rates are the same as for [`prores_ks`](#prores_ks-profile), except that the XQ profile is called `xq` rather than `4444xq`.
 
-| Profile | Number | Chroma | Data Rate HD @ 29.97 | Description |
-| :---------- | :----------- | :----------- | :----------- | :----------- |
-| proxy | 0 | 4:2:2 | 45Mbps | Proxy |
-| lt | 1 | 4:2:2 | 102Mbps | Light |
-| standard | 2 | 4:2:2 | 147Mbps | Standard |
-| hq | 3 | 4:2:2 | 220Mbps | High Quality 10-bit |
-| 4444 | 4 | 4:4:4:4 | 330Mbps | High quality mastering format, can support both RGB and Y'CbCr. Also supports a 16-bit mathematically lossless alpha. |
-| xq | 5 | 4:4:4:4 | 500Mbps | High quality mastering format, supports up to 12-bit, and 16-bit alpha. |
+## Reading ProRes back to RGB {#reading-prores-back-to-rgb}
+
+To extract a still from a ProRes file, convert it with `zscale`:
+
+```console
+ffmpeg -i INPUTFILE.mov -frames:v 1 -vf "zscale,format=gbrp16le" -pix_fmt rgb48be OUTPUTFILE.png
+```
+
+Decoding ProRes to 16-bit PNG and comparing with the RGB it was made from (errors in 10-bit code values, away from
+edges; `prores_ks` at `-qscale:v 1`, tagged BT.709):
+
+| Conversion | 422 HQ | 4444 |
+| :--- | :--- | :--- |
+| No filter | 12.3 max, 1.26 mean | 7.8 max, 1.27 mean |
+| `scale=in_color_matrix=bt709:out_color_matrix=bt709`, with `-sws_flags spline+accurate_rnd+full_chroma_int` | 19.6 max, 1.27 mean | 7.8 max, 1.27 mean |
+| `zscale,format=gbrp16le` | 5.5 max, 0.35 mean | 4.1 max, 0.35 mean |
+
+The results were identical on 6.1.6, 7.0, 7.1.5, 8.1, 9.0.2 and 9.1. Telling `scale` the matrix gains nothing for a tagged file, and libswscale also
+puts the chroma of 4:2:2 ProRes in the wrong place ([Chroma Siting](ChromaSiting.html#reading-back-to-rgb)).
+
+`zscale` needs the file to say what its matrix is, and gives no output for a file with no tags. You can add them to
+an existing ProRes file without re-encoding:
+
+```console
+ffmpeg -i INPUTFILE.mov -c copy \
+   -bsf:v prores_metadata=color_primaries=bt709:color_trc=bt709:colorspace=bt709 \
+   OUTPUTFILE.mov
+```
+
+`zscale` then accepts the file (tested on 6.1.6, 7.1.5 and 9.0.2; of those, only 9.0.2's `ffprobe` shows the new
+tags). This only changes the label, so use it only if the pixels really are BT.709: an encode with no color settings
+and no conversion filter is converted as BT.601.

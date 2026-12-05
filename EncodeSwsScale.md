@@ -129,7 +129,7 @@ For converting from 4:2:2 or 4:2:0 to RGB (or to another Y'CbCr format):
 ```
 
 This avoids visible artifacts, but in our measurements these flags did not make the Y'CbCr to RGB conversion more
-accurate (for 4:2:2 ProRes they were worse than no flags; see [ProRes](EncodeProres.html#prores_ks)), and libswscale
+accurate (for 4:2:2 ProRes they were worse than no flags; see [ProRes](EncodeProres.html#reading-prores-back-to-rgb)), and libswscale
 assumes the chroma is centered whatever the flags. `zscale` is the better choice for this direction too; see
 [Reading back to RGB](ChromaSiting.html#reading-back-to-rgb).
 
