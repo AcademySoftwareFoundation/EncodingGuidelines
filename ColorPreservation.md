@@ -23,27 +23,27 @@ parent: Encoding Overview
 > tell players how to display the result, [Color Metadata and Web Color Preservation](WebColorPreservation.html); and
 > if `zscale` is not available, [FFmpeg swscale Filter](EncodeSwsScale.html).
 
-We would like ffmpeg to do as little as possible in terms of color space conversion. i.e. what comes in, goes out. The problem is that most of the codecs prefer to convert from RGB to Y'CbCr (often called YUV). Do be aware that a number of codecs do support native RGB encoding (including H.264, hevc, vp9, av1), but they are not typically supported in web browsers; see [RGB Encoding](RGBEncoding.html).
+We would like `ffmpeg` to do as little color space conversion as possible: what comes in, goes out. The problem is that most of the codecs prefer to convert from RGB to Y'CbCr (often called YUV). A number of codecs do support native RGB encoding (including H.264, HEVC/H.265, VP9 and AV1), but they are not typically supported in web browsers; see [RGB Encoding](RGBEncoding.html).
 
 Without a filter that sets the matrix, FFmpeg's conversion depends on the version. Before FFmpeg 7.1 it converts
 any untagged still image (which is most of them) with the [rec601](https://en.wikipedia.org/wiki/Rec._601) matrix,
 which is very unlikely to be the color space your source media was generated in, producing a color shift. From 7.1,
 the `-colorspace` flag sets the matrix it converts with, but the conversion is done by libswscale, with the problems
-described below. Either way, we recommend converting explicitly with the zscale filter; see
+described below. Either way, we recommend converting explicitly with the `zscale` filter; see
 [FFmpeg Version Changes](FFmpegChanges.html) for what changed in 7.1.
 
 From 7.1, keep three things apart: the `-pix_fmt`, `-colorspace` and `-color_range` flags *convert* to what they
 ask for, filters such as `zscale` *transform* the pixels and set the tags, and `setparams` *relabels* without
 touching the pixels. So `-colorspace` on a file that is already Y'CbCr changes its pixels rather than fixing its
-tag; to fix a wrong tag, use `setparams`. See [Relabelling a file](FFmpegChanges.html#relabelling-a-file).
+tag; to fix a wrong tag, use `setparams`. See [Relabeling a file](FFmpegChanges.html#relabelling-a-file).
 
-Separately, Y'CbCr video normally uses limited range (16-235 for Y' at 8-bit), which can cause banding at 8-bit. Encoding at 10-bit avoids this; see [TV vs. Full range](#tvfull).
+Separately, Y'CbCr video normally uses limited range (16-235 for Y' at 8-bit), which can cause banding at 8-bit. 10-bit avoids this; see [TV vs. Full range](#tvfull).
 
-Even if you are sticking to 8-bits encodes, if your source media is able to have a higher bit-depth (e.g. you are able to write out 16-bit PNG's to do the encode) it will help with the accuracy of the RGB to Y'CbCr conversion. Use zscale for it: libswscale's errors are larger with 10-bit and 16-bit sources (see below).
+Even if you are sticking to 8-bit encodes, a higher bit depth in your source media (e.g. 16-bit PNGs) will help with the accuracy of the RGB to Y'CbCr conversion. Use `zscale` for it: libswscale's errors are larger with 10-bit and 16-bit sources (see below).
 
-For more information, see: [https://trac.ffmpeg.org/wiki/colorspace](https://trac.ffmpeg.org/wiki/colorspace)
+For more information, see [https://trac.ffmpeg.org/wiki/colorspace](https://trac.ffmpeg.org/wiki/colorspace)
 
-For examples comparing these see the [conversion comparison page](tests/chip-chart-yuvconvert/compare.html).
+For examples comparing these, see the [conversion comparison page](tests/chip-chart-yuvconvert/compare.html).
 
 ## Comparison
 
@@ -54,7 +54,7 @@ the worst case over the patches, in code values, as Y'/Cb/Cr; 10-bit white shoul
 | Filter | 10-bit white | 10-bit error | 8-bit error | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | [zscale](#zscale-filter) | 940 | 0 / 0 / 0 | 0 / 0 / 0 | Recommended |
-| [scale (libswscale)](#libswscale-filter) | 943 | 3 / 2 / 2 | 2 / 1 / 1 | Also centres 4:2:2/4:2:0 chroma |
+| [scale (libswscale)](#libswscale-filter) | 943 | 3 / 2 / 2 | 2 / 1 / 1 | Also centers 4:2:2/4:2:0 chroma |
 | [scale with `flags=unstable`](#the-new-libswscale-code-flagsunstable) (8.1+) | 940 | 1 / 1 / 1 | 1 / 1 / 1 | 4:4:4 only; 4:2:2/4:2:0 are the same as `scale` |
 | [colorspace](#older-filters-colorspace-and-colormatrix) | 943 | 3 / 2 / 2 | 2 / 1 / 1 | libswscale does the RGB conversion before it |
 | [colormatrix](#older-filters-colorspace-and-colormatrix) | 940 | 10 / 5 / 4 | 3 / 1 / 1, 25 / 13 / 8 on 9.0 | 8-bit only; converts twice from 7.1 |
@@ -68,11 +68,11 @@ The `flags=unstable` row is from FFmpeg 8.1, 9.0.2 and 9.1. For the white level 
 -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"
 ```
 
-[zscale](https://github.com/sekrit-twc/zimg) is an alternative to libswscale. **This is the recommended filter for RGB to Y'CbCr conversion.** It is required to be explicitly compiled into ffmpeg (`--enable-libzimg`); the Docker builds and the Conan recipe in this repository both enable it.
+[zscale](https://github.com/sekrit-twc/zimg) is an alternative to libswscale. **This is the recommended filter for RGB to Y'CbCr conversion.** It must be compiled into `ffmpeg` explicitly (`--enable-libzimg`); the Docker builds and the Conan recipe in this repository both enable it.
 
 `matrix=709` and `range=limited` describe the output; zscale tags its output frames with the matrix and range. The
 input is read from the frames (RGB is always full range, JPEG and video use their tags), so leave it alone unless
-the source has no tags; see [Sources without tags](EncodeZscale.html#sources-without-tags). `filter=lanczos` is the filter used for 4:2:2/4:2:0 chroma. `setparams` adds the
+the source has no tags; see [Sources without tags](EncodeZscale.html#sources-without-tags). `filter=lanczos` is the scaling filter used for 4:2:2/4:2:0 chroma. `setparams` adds the
 primaries and transfer function tags, which zscale leaves alone. For all the options, see
 [FFmpeg zscale Filter](EncodeZscale.html).
 
@@ -80,7 +80,7 @@ We previously recommended libswscale here on the basis that it looked very sligh
 measurement against a reference implementation shows the opposite: libswscale gets the white level wrong in its
 full-range to limited-range conversion when the source is 10-bit or higher (943 instead of 940 at 10-bit, 3774
 instead of 3760 at 12-bit), while zscale matches the specification exactly. The error is small in absolute terms,
-but it is systematic and it accumulates across round trips. libswscale also centres the chroma when subsampling to
+but it is systematic and accumulates across round trips. libswscale also centers the chroma when subsampling to
 4:2:2 or 4:2:0, where professional formats and H.264/HEVC expect it co-sited; zscale co-sites it. For the full
 measurements see [FFmpeg swscale Filter](EncodeSwsScale.html#color-conversion-use-zscale) and
 [Chroma Siting](ChromaSiting.html).
@@ -127,9 +127,9 @@ ffmpeg -y -i inputfile.png \
 -vf "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=iec61966-2-1:colorspace=bt709:range=tv"
 ```
 
-Using the libswscale library. Seems similar to colorspace, but with image resizing, and levels built in.  [https://www.ffmpeg.org/ffmpeg-filters.html#scale-1](https://www.ffmpeg.org/ffmpeg-filters.html#scale-1)
+The `scale` filter uses the libswscale library. It is similar to `colorspace`, but also resizes and handles levels. [https://www.ffmpeg.org/ffmpeg-filters.html#scale-1](https://www.ffmpeg.org/ffmpeg-filters.html#scale-1)
 
-This is the most widely available filter, since libswscale is always compiled in, and it is what you will find in most existing command lines. However it carries the white level error described in the [zscale](#zscale-filter) section above whenever the source is 10-bit or higher, and it centres 4:2:2/4:2:0 chroma, so we now recommend zscale where it is available. Encoding full range (`out_range=full`) does not avoid the errors: on 9.0 it was up to 4 code values out at 10-bit.
+This is the most widely available filter, since libswscale is always compiled in, and it is what you will find in most existing command lines. However it carries the white level error described in the [zscale](#zscale-filter) section above whenever the source is 10-bit or higher, and it centers 4:2:2/4:2:0 chroma, so we now recommend `zscale` where it is available. Encoding full range (`out_range=full`) does not avoid the errors: on 9.0 it was up to 4 code values out at 10-bit.
 
 On 9.0, `scale` tags its output with the matrix and range, but not the primaries and transfer function, so keep the `setparams`; on 6.0 it does not tag the matrix either, so keep `-colorspace bt709` as well.
 
@@ -166,7 +166,7 @@ ffmpeg -y -i inputfile.png \
    outputfile.mp4
 ```
 
-Note, there are a lot of other flags often used with the swscale filter (such as -sws_flags spline+full_chroma_int+accurate_rnd ) which really have minimal impact in the RGB to Y'CbCr conversion, if you are not resizing the image. For more details on this see [SWS Flags](EncodeSwsScale.html) section.
+Many other flags are often used with `scale` (such as `-sws_flags spline+full_chroma_int+accurate_rnd`), but they have minimal impact on RGB to Y'CbCr conversion unless you are resizing. For more detail, see [SWS Flags](EncodeSwsScale.html).
 
 ### The new libswscale code (`flags=unstable`) {#the-new-libswscale-code-flagsunstable}
 
@@ -193,9 +193,9 @@ FFmpeg also has two older filters that change the matrix of Y'CbCr video, `color
 find them in older command lines, but we do not recommend either for RGB sources:
 
 * **Neither converts from RGB.** Both only convert between Y'CbCr matrices, so FFmpeg inserts libswscale before
-  them to convert the RGB to Y'CbCr first, and the result has at least libswscale's errors (white at 943 at 10-bit).
-* **`colormatrix` is 8-bit only**, so a 10-bit encode goes through 8-bit (errors of up to 10 code values at 10-bit),
-  and from FFmpeg 7.1 the `-colorspace bt709` flag makes libswscale convert to BT.709 first, so it converts twice
+  them to convert the RGB to Y'CbCr, and the result has at least libswscale's errors (white at 943 at 10-bit).
+* **`colormatrix` is 8-bit only**, so a 10-bit encode goes through 8-bit (errors of up to 10 code values at 10-bit).
+  From FFmpeg 7.1 the `-colorspace bt709` flag also makes libswscale convert to BT.709 first, so it converts twice
   (up to 25 code values out at 8-bit on 9.0).
 * **They tag the output their own way.** `colorspace` tags the BT.709 transfer function, which from FFmpeg 7.1
   `-color_trc` cannot override; `colormatrix` sets neither primaries nor transfer function.
@@ -289,7 +289,7 @@ If you have to stay at 8-bit, you can encode full range by setting the output ra
 -vf "zscale=matrix=709:range=full:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"
 ```
 
-zscale tags the frames as full range. Also add `-color_range pc`: from FFmpeg 7.1, many encoders (including FFV1,
+zscale tags the frames as full range. Also add `-color_range pc`. From FFmpeg 7.1, many encoders (including FFV1,
 ProRes and DNxHR) only accept limited range, and without it `ffmpeg` silently converts the frames back to limited
 range. `libx264` and `libx265` accept full range either way. See
 [Some encoders only accept limited range](FFmpegChanges.html#limited-range-encoders-71).
@@ -335,7 +335,7 @@ ffmpeg -y -loop 1 -i inputfile.png \
     -color_range pc -colorspace bt709 -color_primaries bt709 -color_trc iec61966-2-1 outputfile.mp4
 ```
 
-We have seen the full range encoding work across all browsers, and a number of players including RV.
+Full range encoding has worked in all browsers we tried, and in a number of players including RV.
 
 For more details see:
 
