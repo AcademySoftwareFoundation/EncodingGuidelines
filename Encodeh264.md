@@ -32,9 +32,7 @@ Supported pixel formats: `yuv420p`, `yuvj420p`, `yuv422p`, `yuvj422p`, `yuv444p`
 
 For web browsers, use 4:2:0. 4:2:2 is not reliably supported (Firefox did not play 4:2:2 H.264 in our tests); see [H.264 Bitdepth](#h264-bitdepth) for 8-bit against 10-bit.
 
-Key flags (see [the FFmpeg H.264 wiki](https://trac.ffmpeg.org/wiki/Encode/H.264))
-
-Example encoding:
+Example encoding (for more flags, see [the FFmpeg H.264 wiki](https://trac.ffmpeg.org/wiki/Encode/H.264)):
 
 <!---
 name: test_h264
@@ -74,7 +72,7 @@ ffmpeg -framerate 24 -start_number 100 -i inputfile.%04d.png -frames:v 200 -c:v 
 
 | Flag | Description |
 | --- | --- |
-| **-crf 18** | This is the constant rate factor, which controls quality (see: [https://slhck.info/video/2017/02/24/crf-guide.html](https://slhck.info/video/2017/02/24/crf-guide.html) ) where lower values are higher quality (`-crf 0` is not lossless at 10-bit; see [Lossless Encoding](#lossless-encoding)). The default is 23, which is a little low in quality; values closer to 18 are recommended, at the expense of file size. For more on this see the [CRF comparison](#crf-comparison) below. Use `-crf` rather than a fixed quantizer (`-qp`), except for lossless encoding (see: [https://slhck.info/video/2017/03/01/rate-control.html](https://slhck.info/video/2017/03/01/rate-control.html) ). |
+| **-crf 18** | This is the constant rate factor, which controls quality (see: [https://slhck.info/video/2017/02/24/crf-guide.html](https://slhck.info/video/2017/02/24/crf-guide.html) ) where lower values are higher quality (`-crf 0` is not lossless at 10-bit; see [Lossless Encoding](#lossless-encoding)). The default is 23, which is a little low in quality; we recommend values closer to 18, at the expense of file size (see the [CRF comparison](#crf-comparison)). Use `-crf` rather than a fixed quantizer (`-qp`), except for lossless encoding (see [rate control](https://slhck.info/video/2017/03/01/rate-control.html)). |
 | **-pix_fmt yuv420p10le** | 10-bit 4:2:0; see [H.264 Bitdepth](#h264-bitdepth). |
 | **-preset slow** | [https://trac.ffmpeg.org/wiki/Encode/H.264#FAQ](https://trac.ffmpeg.org/wiki/Encode/H.264#FAQ); see the [preset comparison](#libx264-preset-comparisons) below. |
 | **-movflags +faststart** | `faststart` reorganizes the MP4 file so that a player doesn't have to read the whole file to start playback, which is useful for streaming. It can add a second or so, since it rewrites the file. |
@@ -115,9 +113,7 @@ By default, H.264 is created as yuv420p (8-bit 4:2:0), which is the most widely 
 
 In our tests on macOS 26, Safari, Chrome and Firefox all played 10-bit H.264, although Chrome placed its chroma half a pixel off (see [Chroma Siting Check](sourceimages/chroma_siting_check/README.html#players)). Browsers on other platforms, and hardware players, have not been retested. Where a file has to play everywhere, use `-pix_fmt yuv420p`.
 
-Other formats are selected with `-pix_fmt`.
-
-Setting `-pix_fmt` to a 10-bit or higher-chroma format usually selects the appropriate H.264 profile automatically. Set `-profile:v` explicitly for compatibility with specific hardware decoders.
+Other formats are selected with `-pix_fmt`, which usually selects the appropriate H.264 profile automatically. Set `-profile:v` explicitly for compatibility with specific hardware decoders.
 
 | Pixel Format | Recommended Profile | Supported Features |
 | :--- | :--- | :--- |
