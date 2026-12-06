@@ -61,8 +61,7 @@ that way. For 4:2:0, H.264, HEVC and AV1 can say where the chroma is, but most p
 
 ## Summary
 
-- **Use `zscale` and leave its chroma location at the default.** On every FFmpeg version we tested it co-sites horizontally (and centers vertically for 4:2:0), in both directions of conversion. See the [recommended commands](FFmpegChanges.html#recommended-commands).
-- **Do not use `scale` (libswscale)**, which is also what FFmpeg inserts when there is no filter. Chroma siting is one of [several problems](FFmpegChanges.html#summary) with it, which are being addressed.
+- **Use `zscale` and leave its chroma location at the default**, in both directions of conversion; see the [recommended commands](FFmpegChanges.html#recommended-commands). **Do not use `scale` (libswscale)**, which is also what FFmpeg inserts when there is no filter: chroma siting is one of [several problems](FFmpegChanges.html#summary) with it.
 - **4:2:2 needs no label**: every standard says co-sited, and ProRes, DNxHR and 4:2:2 H.264/HEVC have no field for it.
 - **For 4:2:0, use `left` for SDR**, the default, which needs no label. For BT.2020/HDR the specifications mostly point to `topleft`, which must then be signaled (see [What specifications ask for](#what-specifications-ask-for)).
 - **Players disagree**, and most ignore the chroma location tag. See [Checking a player by eye](#checking-a-player).
@@ -102,10 +101,9 @@ player still assumes co-sited, as players do for 4:2:2:
 | 5 | 0.03 px | 2.51 px |
 | 10 | 0.02 px | 4.00 px |
 
-Some softening is unavoidable with 4:2:2 either way, since every round trip loses a little color detail. With the wrong
-siting the color also moves about half a pixel to the left each time, and after a few round trips it is visibly
-off the detail. A smooth gradient, by contrast, hardly changes, because shifting it by half a pixel changes almost
-nothing. Siting errors show on sharp color edges, fine colored lines and colored text. Made with
+Some softening is unavoidable with 4:2:2 either way. With the wrong siting the color also moves about half a pixel to
+the left each time, and after a few round trips it is visibly off the detail. Smooth gradients hardly change; siting
+errors show on sharp color edges, fine colored lines and colored text. Made with
 `tests/chroma_siting_generations.py`; the results were identical on FFmpeg 6.1.6, 9.0.2 and 9.1 (zoomed 3 times with nearest neighbor).
 
 ## Where chroma siting is recorded
@@ -117,12 +115,10 @@ The chroma location can be recorded in these places ([each codec and container](
 - **Matroska and WebM** record it for every codec, and FFmpeg reads it back.
 - **MXF** records it, but FFmpeg does not read it back.
 
-Two things follow:
-
-- For ProRes and DNxHR in MOV, and for any 4:2:2 H.264 or HEVC, there is no field, and none is needed: 4:2:2 is
-  co-sited by every standard and read that way, so it has to be made co-sited.
-- `ffprobe`'s `chroma_location` is not always what is in the file. For H.264 it shows `left` when nothing is
-  written, even for 4:2:2, and for AV1 in MP4 it showed `unspecified` even when the stream had `left`.
+Where there is no field (ProRes and DNxHR in MOV, any 4:2:2 H.264 or HEVC), none is needed: 4:2:2 is co-sited by
+every standard, so it has to be made co-sited. Note that `ffprobe`'s `chroma_location` is not always what is in the
+file: for H.264 it shows `left` when nothing is written, even for 4:2:2, and for AV1 in MP4 it showed `unspecified`
+even when the stream had `left`.
 
 **For 4:2:2 MXF, leave `zscale`'s chroma location at its default** (or use `topleft`), which gives the correct
 `ColorSiting` of 0; do not set it to `left`. DNxHR in MXF made with `scale` is labeled co-sited while its chroma is
