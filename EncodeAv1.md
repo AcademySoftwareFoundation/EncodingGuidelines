@@ -91,35 +91,29 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 -c:v li
 | **-crf 18** | This is the constant rate factor, which controls quality over a range of 0-63. The default is 35 (SVT-AV1 as built with FFmpeg 6.1 to 9.0), which is a little low in quality. Values closer to 18 are recommended, at the expense of file size. For more on this see the [CRF comparison](#crf-comparison-for-libsvtav1) below. |
 | **-preset 5** | Trades encoding speed against compression efficiency. The supported preset range is 0-13. See below for comparisons. |
 
-See also:
-
-* [SVT-AV1 ffmpeg](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/Ffmpeg.md)
-* [SVT-AV1 arguments](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/Parameters.md)
-* [SVT-AV1 Common Args](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/CommonQuestions.md)
-
 ### CRF Comparison for libsvtav1
 
 To help pick appropriate values with the CRF flag, we ran the [Test Framework](enctests/README.html) on some of the [reference media](enctests/sources/enc_sources/README.html).
 
-| ![](enctests/reference-results/av1-crf-test-encode_time.png)  This is showing CRF values against encoding time. |
-| ![](enctests/reference-results/av1-crf-test-filesize.png) This is showing CRF values against file size. |
-| ![](enctests/reference-results/av1-crf-test-vmaf_harmonic_mean.png) This is showing CRF values against VMAF harmonic mean |
+| ![](enctests/reference-results/av1-crf-test-encode_time.png)  CRF values against encoding time. |
+| ![](enctests/reference-results/av1-crf-test-filesize.png) CRF values against file size. |
+| ![](enctests/reference-results/av1-crf-test-vmaf_harmonic_mean.png) CRF values against VMAF harmonic mean. |
 
 ### Preset values for libsvtav1
 
-| ![](enctests/reference-results/av1-preset-test-encode_time.png)  This is showing preset values against encoding time. |
-| ![](enctests/reference-results/av1-preset-test-filesize.png) This is showing preset values against file size. |
-| ![](enctests/reference-results/av1-preset-test-vmaf_harmonic_mean.png) This is showing preset values against VMAF harmonic mean |
-| ![](enctests/reference-results/av1-preset-test-psnr_y_harmonic_mean.png) This is showing preset values against PSNR harmonic mean |
+| ![](enctests/reference-results/av1-preset-test-encode_time.png)  Preset values against encoding time. |
+| ![](enctests/reference-results/av1-preset-test-filesize.png) Preset values against file size. |
+| ![](enctests/reference-results/av1-preset-test-vmaf_harmonic_mean.png) Preset values against VMAF harmonic mean. |
+| ![](enctests/reference-results/av1-preset-test-psnr_y_harmonic_mean.png) Preset values against PSNR harmonic mean. |
 
 These graphs use a CRF of 15 on four different media clips. They show that the preset affects the amount of compression and the encoding time, but not the quality of the result (at least up to preset 9).
 
-See [SVT-AV1 Common Questions](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/CommonQuestions.md)
-
 See also:
 
-* [svt-av1 encoder user guide](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/svt-av1_encoder_user_guide.md)
-* [FFmpeg svt-av1](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/Ffmpeg.md)
+* [SVT-AV1 with FFmpeg](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/Ffmpeg.md)
+* [SVT-AV1 arguments](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/Parameters.md)
+* [SVT-AV1 Common Questions](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/CommonQuestions.md)
+* [SVT-AV1 encoder user guide](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/svt-av1_encoder_user_guide.md)
 
 ## libaom-av1
 
@@ -155,8 +149,8 @@ To help pick appropriate values with the `-cpu-used` flag, we ran the [Test Fram
 | ![](enctests/reference-results/aomav1-crf-test-encode_time.png)  | ![](enctests/reference-results/aomav1-crf-test-encode_time_zoom.png) |
 | This shows `-cpu-used` values against encoding time. Values of 1 and 2 take more than 15 minutes, where most other encoders are closer to 30 seconds. | Same graph of `-cpu-used` value against encoding time, on a 0-500 scale. This shows `-cpu-used 5` is now only twice as slow as `libsvtav1`, but at 4:2:2 vs. 4:2:0. |
 
-| ![](enctests/reference-results/aomav1-crf-test-filesize.png) This is showing `-cpu-used` values against file size. |
-| ![](enctests/reference-results/aomav1-crf-test-vmaf_harmonic_mean.png) This is showing `-cpu-used` values against VMAF harmonic mean. |
+| ![](enctests/reference-results/aomav1-crf-test-filesize.png) `-cpu-used` values against file size. |
+| ![](enctests/reference-results/aomav1-crf-test-vmaf_harmonic_mean.png) `-cpu-used` values against VMAF harmonic mean. |
 
 See also (these are guides for `aomenc`, the encoder that is part of libaom, but many of the parameters map to FFmpeg):
 
