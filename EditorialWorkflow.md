@@ -48,15 +48,11 @@ There are three approaches for what to use for the timecode:
 
 ### Start Frame as Timecode
 
-It's extremely common to use a start frame of 1001 for a shot at the beginning of production, rather than frame 0. The main reasons are:
-
-1. Frames are automatically padded to 4 digits (which is really common for VFX work).
-2. If you do need to add additional frames to the head of the shot, for example because editorial requests it, there is plenty of room without having to move animation (which can be problematic if multiple departments are involved).
-3. It's easy for simulation to have pre-roll time without going into negative frames.
+It's extremely common to use a start frame of 1001 for a shot, rather than frame 0. Frames are then automatically padded to 4 digits (common in VFX work), there is room to add frames to the head of the shot (for example if editorial asks) without having to move animation, which can be problematic across departments, and simulation can have pre-roll time without going into negative frames.
 
 It's also common for VFX shows to deliver handles on the animation, e.g. if 8 frames of handle are expected to be provided to the VFX provider, then the first frame of animation would be frame 1009. Similarly, it's common to have a slate as the first frame: if frame 1001 is the first frame of the handles, 1000 is the slate.
 
-By remapping the frame number to a timecode number, e.g. frame 1001 to 00:00:41:17, if the editor later decided that the first frame of the delivery was going to be 1009 (i.e. TC 00:00:42:01) you would have an issue if the clip had no timecode, since there would be some versions of the clip where the frame number is 1001, and some that are 1009 (which is why burn-in frame numbers are so important). With the timecode added, you can automate the process: different versions of the clip (start frame 1001 or 1009) drop in and conform correctly.
+Mapping the frame number to a timecode (for example frame 1001 to 00:00:41:17) matters if editorial later decides the first frame of the delivery is 1009 (TC 00:00:42:01). Without a timecode on the clip, some versions would start at frame 1001 and some at 1009 (which is why burned-in frame numbers are so important). With the timecode added, you can automate the process: different versions of the clip drop in and conform correctly.
 
 Convert the frame number to timecode with OTIO:
 
@@ -172,7 +168,11 @@ The decision also depends on whether a single file should contain the audio, and
 If Avid imports a media file with no timecode, it will default to 01:00:00:00.
 For this reason, use one of the timecode approaches above, and confirm with editorial which they prefer.
 
-[OpAtom](EncodeDNXHD.html#op-atom-mxf) files are not imported directly into Avid. Instead, copy them into the `/Users/Shared/AvidMediaComposer/Avid MediaFiles/MXF/{NUMBER}` folder (for example `/Users/Shared/AvidMediaComposer/Avid MediaFiles/MXF/2`) on macOS or `C:\Avid MediaFiles\MXF\{NUMBER}` on Windows. You can use a higher number, but Media Composer also scans existing folders. Media Composer scans for new files and creates (or updates) an `msmMMOB.mdb` file, a database of the files' MOB IDs. Drag this into an Avid bin to import the new files.
+[OpAtom](EncodeDNXHD.html#op-atom-mxf) files are not imported directly into Avid. Instead:
+
+* Copy them into the `/Users/Shared/AvidMediaComposer/Avid MediaFiles/MXF/{NUMBER}` folder (for example `.../MXF/2`) on macOS or `C:\Avid MediaFiles\MXF\{NUMBER}` on Windows. You can use a higher number, but Media Composer also scans existing folders.
+* Media Composer scans for new files and creates (or updates) an `msmMMOB.mdb` file, a database of the files' MOB IDs.
+* Drag the `msmMMOB.mdb` file into an Avid bin to import the new files.
 
 There is also an associated folder, `/Users/Shared/AvidMediaComposer/Avid MediaFiles/UME/{NUMBER}`, that can take [Op1a](EncodeDNXHD.html#op1a-mxf) files. However, in recent testing (version 2023.8.2.58057.0), the metadata was not reliably imported.
 
@@ -180,9 +180,7 @@ There is also an associated folder, `/Users/Shared/AvidMediaComposer/Avid MediaF
 
 If you are tightly integrating your pipeline into an Avid workflow, you should check out [pyaaf2](https://github.com/markreidvfx/pyaaf2). In particular the [Embedding footage example](https://pyaaf.readthedocs.io/en/latest/quickstart.html#embedding-footage) which lets you specify the tape name, and the [OTIO To Multi AAF Transcode example](https://github.com/markreidvfx/otio_to_multi_aaf_alab_example) which uses OTIO and pyaaf2 to create an AAF file from an OTIO file, showing a fully conformed AAF.
 
-Ideally, an AAF should reference MXF files (like the example above), so Avid imports it without transcoding.
-
-A simple example is to convert all your clips to raw DNxHD files:
+Ideally, an AAF should reference MXF files (like the example above), so Avid imports it without transcoding. A simple example is to convert all your clips to raw DNxHD files:
 
 ```console
 ffmpeg -y -i <INPUTFILE> -pix_fmt yuv422p \
