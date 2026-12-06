@@ -24,11 +24,10 @@ A fixed set of resolutions, frame rates and bit rates is supported; see [AVID Re
 Supported pixel formats: `yuv422p`, `yuv422p10le`, `yuv444p10le`, `gbrp10le`
 
 {: .note }
-> The Y'CbCr examples on this page use `zscale` for the RGB to Y'CbCr conversion. Earlier versions used
-> `scale` (libswscale), which on every FFmpeg version centers the 4:2:2 chroma while the formats here assume it is
-> co-sited (half a pixel off, and in MXF labeled co-sited), and puts white at 943 instead of 940 from 10-bit
-> sources. See [Chroma Siting](ChromaSiting.html) and [FFmpeg zscale Filter](EncodeZscale.html). If your FFmpeg has no
-> `zscale`, see the fallback in [FFmpeg Version Changes](FFmpegChanges.html#recommended-commands).
+> The Y'CbCr examples on this page convert with `zscale`, not `scale` (libswscale), which centers the 4:2:2 chroma
+> where these formats expect it co-sited (in MXF it is also labeled co-sited) and puts white at 943 instead of 940
+> from 10-bit sources. See [Chroma Siting](ChromaSiting.html) and [FFmpeg zscale Filter](EncodeZscale.html). If your
+> FFmpeg has no `zscale`, see the fallback in [FFmpeg Version Changes](FFmpegChanges.html#recommended-commands).
 
 Example encoding:
 
@@ -88,12 +87,10 @@ on FFmpeg 9.0.2:
 
 * Sizes from 256x120 to 8192x4320 encoded with `dnxhr_hq`, including non-standard sizes such as 2048x858 and
   1998x1080; the other four profiles were checked at 4096x2160.
-* Anything narrower than 256 or shorter than 120 is rejected: "Input dimensions too small, input must be at least
-  256x120".
-* We did not find an upper limit in the encoder: 16384x8640 ran out of memory rather than being refused.
-* The width and height do not have to be even: 1921x1081 encoded and decoded at that size in FFmpeg, in 4:2:2 and
-  4:4:4. We have not checked whether other applications (Avid, Resolve) accept odd sizes, so even dimensions are the
-  safer choice for delivery.
+* Anything smaller than 256x120 is rejected ("Input dimensions too small"). We found no upper limit: 16384x8640 ran
+  out of memory rather than being refused.
+* Odd sizes work in FFmpeg (1921x1081 round-tripped in 4:2:2 and 4:4:4), but we have not checked Avid or Resolve, so
+  even dimensions are the safer choice for delivery.
 
 This is the difference from DNxHD, which only accepts four frame sizes; see [DNxHD Profiles](#dnxhd-profiles).
 
@@ -231,9 +228,7 @@ ffmpeg -y -framerate 24 -i inputfile.%04d.png -frames:v 100 \
 
 Typically you will want "MY CLIP" to match the outputfile, but it's not necessary. To get a reel name on the clip, wrap the MXF file in an AAF (see [AAF Creation](EditorialWorkflow.html#aaf-creation)) so the extra metadata is imported.
 
- See [https://johnwarburton.net/blog/?p=50731](https://johnwarburton.net/blog/?p=50731)
-
- Also see [Avid Media Composer Workflow](EditorialWorkflow.html#avid-media-composer-workflows) for other workflows such as AAF creation.
+See [Avid Media Composer Workflow](EditorialWorkflow.html#avid-media-composer-workflows) for other workflows such as AAF creation, and [John Warburton's blog post](https://johnwarburton.net/blog/?p=50731).
 
 ## DNxHD Profiles
 
@@ -287,9 +282,8 @@ by Avid compression ID (CID), with the bytes per frame from `libavcodec/dnxhddat
 
 Each variant writes a fixed number of bytes per frame, and `-b:v` only chooses the variant: FFmpeg does not check the
 frame rate. The real data rate is the frame size times your frame rate, so `-b:v 185M` at 24 fps gives 176 Mb/s,
-and `-b:v 145M` at 50 fps gives 242 Mb/s (measured, 9.0.2). The frame rates are the ones each `-b:v` value is named
-after (bytes per frame times frame rate). The 960x720 and 1440x1080 values do not line up with standard frame rates,
-so they are left blank.
+and `-b:v 145M` at 50 fps gives 242 Mb/s (measured, 9.0.2). The frame rates in the table are the ones each `-b:v`
+value is named after; the 960x720 and 1440x1080 values do not line up with standard frame rates, so they have none.
 
 | Resolution | CID | Pix Format | Bytes per frame | `-b:v` (frame rate) |
 | :--- | :--- | :--- | ---: | :--- |
