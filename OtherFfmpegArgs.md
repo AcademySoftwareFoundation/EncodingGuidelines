@@ -236,7 +236,7 @@ Will output a line like:
  identity Y:0.430940 U:0.516449 V:0.448389 average:0.465259 min:0.452062 max:0.480941
 ```
 
-Each number is on a 0-1 scale, where 1 is identical.
+Each number is the fraction of samples in that plane that are exactly equal in the two images (checked on FFmpeg 6.1.6 and 9.0.2), so 1 means identical and the Y of 0.43 above means 43% of the luma samples match. It does not measure how close the differing values are; for that, use `psnr` or `ssim`.
 
 The two images need to be the same resolution and pixel format (at least both RGB or Y'CbCr).
 
