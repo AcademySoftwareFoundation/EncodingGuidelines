@@ -20,7 +20,7 @@ You do not *have* to encode into Y'CbCr: a number of codecs support RGB directly
 
 | Codec Family | FFmpeg encoder | Bit depth | `pix_fmt` | Web Support |
 | ------------ | ------------ | ------------ | ------------ | ------------ |
-| [H.264](Encodeh264.html) | `libx264rgb` | 8 | rgb | no |
+| [H.264](Encodeh264.html) | `libx264rgb` | 8 | rgb | Chrome (8-bit only) |
 | [HEVC/H.265](EncodeHevc.html) | `libx265` | 8 10 12 | rgb rgb-10 rgb-12 | All browsers |
 | [HEVC/H.265](EncodeHevc.html) | `hevc_videotoolbox` | 8 10 | rgb rgb-10 rgb-12 | All browsers |
 | [VP9](EncodeVP9.html) | `libvpx-vp9` | 8 10 12 | rgb rgb-10 rgb-12 | All browsers |
@@ -37,7 +37,7 @@ as `gbrp`):
 -c:v libx264rgb
 ```
 
-It has no web browser support, but some players, such as RV, support it in a limited way. `-c:v libx264` has no RGB
+Chrome plays it (8-bit only), and some other players, such as RV, support it in a limited way. `-c:v libx264` has no RGB
 pixel formats: asking it for `-pix_fmt rgb24` or `-pix_fmt gbrp` does not fail: it logs "Incompatible pixel format ... auto-selecting format 'yuv444p'" and writes Y'CbCr 4:4:4 instead.
 Tested on FFmpeg 6.1.6, 7.1.5, 8.1, 9.0.2 and 9.1.
 
