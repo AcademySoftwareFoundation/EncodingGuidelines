@@ -17,9 +17,7 @@ parent: Encoding Overview
 {:toc}
 </details>
 
-Specify frame sequences carefully: an image sequence lacks metadata that a movie container (e.g. MP4 or MOV) normally carries.
-
-FFmpeg will convert an image sequence using the [image2](https://ffmpeg.org/ffmpeg-formats.html#image2-1) demuxer. It handles both the filename pattern and the frame rate.
+An image sequence lacks the metadata that a movie container (e.g. MP4 or MOV) normally carries, so you need to specify the filename pattern and the frame rate carefully. FFmpeg reads image sequences with the [image2](https://ffmpeg.org/ffmpeg-formats.html#image2-1) demuxer.
 
 ## Image sequences
 
@@ -27,9 +25,12 @@ There are two approaches for defining image sequences, globbing and printf style
 
 ### Printf image sequence definition
 
-The conventional approach is to define the image sequence with `%d` or `%0Nd`, which specifies where the frame number should go, for example `img.%d.png`, which would match `img.0.png`, `img.1.png`, `img.2.png` ... `img.10.png`, etc.
+The conventional approach is to define the image sequence with `%d` or `%0Nd`, which specifies where the frame number should go:
 
-`img.%04d.png` means the numbers must be zero-padded to 4 digits, so it would match `img.0000.png`, `img.0001.png`, `img.0002.png`, etc.
+| Pattern | Matches |
+| --- | --- |
+| `img.%d.png` | `img.0.png`, `img.1.png`, `img.2.png` ... `img.10.png`, etc. |
+| `img.%04d.png` (numbers zero-padded to 4 digits) | `img.0000.png`, `img.0001.png`, `img.0002.png`, etc. |
 
 By default, the frame number is expected to start from 0, but you can define it with the flag: `-start_number`, e.g.:
 
@@ -60,7 +61,9 @@ This matches all files that start with `img.` and end with `.png`. Globbing is n
 
 ## Frame Rate
 
-The following aliases can be used as values for `-r` or `-framerate`.
+For image sequences, use `-framerate` (the examples on this site do). The FFmpeg documentation says that `-r` as an input option is not the same as the `-framerate` option of input formats such as image2 (it used to be in older versions), and to use `-framerate` if in doubt. If not specified, the default is 25 fps (`pal`).
+
+Either option takes a fractional rate, which is more precise than a decimal (`-framerate 30000/1001` rather than 29.97), or one of these aliases:
 
 | Alias | Rate | Notes |
 | --- | --- | --- |
@@ -72,19 +75,8 @@ The following aliases can be used as values for `-r` or `-framerate`.
 | spal |   25 | square pixel PAL |
 | film |  24 | |
 | ntsc-film |  24000/1001 |  23.98 fps |
-
-Prefer a fractional rate or one of the aliases above: `-r 30000/1001` is more precise than 29.97.
-
-Other common fractional rates not defined with presets include:
-
-| Rate | Notes |
-| --- | --- |
-| 60000/1001 | 59.94 fps equivalent |
-| 120000/1001 | 119.88 fps equivalent |
-
-If not specified, the default is 25 fps (`pal`).
-
-For image sequences, prefer `-framerate`. The FFmpeg documentation says that `-r` as an input option is not the same as the `-framerate` option of input formats such as image2 (it used to be in older versions), and to use `-framerate` if in doubt. The examples on this site use `-framerate` for image sequences.
+| (none) | 60000/1001 | 59.94 fps equivalent |
+| (none) | 120000/1001 | 119.88 fps equivalent |
 
 ## Looping
 
