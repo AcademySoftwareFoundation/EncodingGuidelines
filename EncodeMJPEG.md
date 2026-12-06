@@ -16,14 +16,14 @@ parent: Codec Comparisons
 {:toc}
 </details>
 
-[Motion JPEG](https://en.wikipedia.org/wiki/Motion_JPEG) has historically been quite common in the VFX industry, and is part of the default Quicktime codecs, so is well supported on players, although not typically supported in web browsers.
+[Motion JPEG](https://en.wikipedia.org/wiki/Motion_JPEG) has historically been common in the VFX industry and is part of the default QuickTime codecs, so is well supported by players, although not typically in web browsers.
 
-While it does compress quickly, and maintains its quality fairly well, we would recommend other codecs at higher bit-depths such as VP9, H.264 or H.265 (or even ProRes or DNxHD), which will also compress better than MJPEG.
+MJPEG compresses quickly and holds its quality fairly well, but we recommend higher bit-depth codecs such as VP9, H.264 or HEVC/H.265 (or even ProRes or DNxHD), which also compress better.
 
 ## MJPEG
 
 MJPEG has a limited range of pixel formats:
-yuvj420p yuvj422p yuvj444p yuv420p yuv422p yuv444p
+`yuvj420p`, `yuvj422p`, `yuvj444p`, `yuv420p`, `yuv422p`, `yuv444p`
 
 Example encoding:
 
@@ -72,28 +72,28 @@ uses anyway; it does not change the pixels. Both are needed for the MOV to get a
 the muxer leaves out the primaries and transfer as well, and without `setparams` the file has neither (tested on
 6.1.6, 7.1.5 and 9.0.2). The JPEG data itself always says full range BT.601.
 
-Leave `-pix_fmt` off, as above, or use a `yuvj` format such as `-pix_fmt yuvj444p`. Both give correct full range
+Leave `-pix_fmt` off, as above, or use a `yuvj` format such as `-pix_fmt yuvj444p`. Both give correct full-range
 files on 6.1.6, 7.0, 7.1.5, 8.1, 9.0.2 and 9.1. On 7.0 and earlier, a plain `-pix_fmt yuv444p` does not encode, and adding `-color_range pc` to make it
-encode writes limited range pixels into a file tagged full range. From 7.1 it is converted correctly.
+encode writes limited-range pixels into a file tagged full range. From 7.1 the conversion is correct.
 
 ## Recommended Flags
 
 | Flag | Description |
 | --- | --- |
-| **-qscale:v 2** | This is the compression factor, which goes from 2 to 31 where 2 is the best quality. See the [alternative approach](#alternative-approach) for higher quality. |
+| `-qscale:v 2` | The compression factor, from 2 to 31, where 2 is the best quality. See the [alternative approach](#alternative-approach) for higher quality. |
 
 ### qscale:v Comparison
 
-Below is a comparison of different Qscale rates
+Below is a comparison of different `-qscale:v` values.
 
-| ![](enctests/reference-results/mjpeg-qscale-tests-encode_time.png)  This is showing qscale:v values against encoding time. |
-| ![](enctests/reference-results/mjpeg-qscale-tests-filesize.png) This is showing qscale:v values against file size. |
-| ![](enctests/reference-results/mjpeg-qscale-tests-vmaf_harmonic_mean.png) This is showing qscale:v values against VMAF harmonic mean |
-| ![](enctests/reference-results/mjpeg-qscale-tests-psnr_y_harmonic_mean.png) This is showing qscale:v values against PSNR-Y harmonic mean |
+| ![](enctests/reference-results/mjpeg-qscale-tests-encode_time.png)  `-qscale:v` values against encoding time. |
+| ![](enctests/reference-results/mjpeg-qscale-tests-filesize.png) `-qscale:v` values against file size. |
+| ![](enctests/reference-results/mjpeg-qscale-tests-vmaf_harmonic_mean.png) `-qscale:v` values against VMAF harmonic mean. |
+| ![](enctests/reference-results/mjpeg-qscale-tests-psnr_y_harmonic_mean.png) `-qscale:v` values against PSNR-Y harmonic mean. |
 
 ## Alternative approach
 
-You can generate the individual jpeg files using another tool, and then use FFmpeg to stitch them together. For example, to convert a series of png frames to jpeg, you can use oiiotool:
+You can generate the individual JPEG files with another tool and then use FFmpeg to stitch them together. For example, to convert a series of PNG frames to JPEG, you can use `oiiotool`:
 
 ```console
 oiiotool -v --parallel-frames -i PNGFILES.%05d.png --compression jpeg:95 -o JPEGFILES.%05d.jpg
@@ -105,9 +105,9 @@ and then stitch them together with:
 ffmpeg -f image2 -framerate 24 -i JPEGFILES.%05d.jpg -vcodec copy outputfile.mov
 ```
 
-This gives you more fine grain control over the quality setting, although it gives you less control over the jpeg compression, since it will always be YUV420, where you do get more control with FFmpeg.
-It's actually hard to get an exact mapping between the FFmpeg -qscale setting and the jpeg quality. The highest FFmpeg setting is 2, and that roughly maps to a jpeg quality setting of 86%.
-So if you require higher quality than 86% then use this approach. Settings below 95% do produce artifacts, so this is the recommended approach if you *have* to do this, a 10-bit encoder would be better though.
+This gives you finer-grained control over the quality setting, but less control over the JPEG compression, since the output is always YUV420, whereas FFmpeg gives you more control.
+It is hard to get an exact mapping between the `-qscale` setting and JPEG quality. The best `-qscale` setting, 2, roughly maps to a JPEG quality of 86%.
+If you need higher quality than 86%, use this approach. Settings below 95% do produce artifacts, so use this approach only if you *have* to use JPEG; a 10-bit encoder would be better.
 
-Below shows a comparison of jpeg compression to filesize for a HD sized image sequence of 200 frames.
+Below is a comparison of JPEG compression against file size for a 200-frame HD image sequence.
 ![](enctests/reference-results/mjpeg-compression-tests-filesize.png)
