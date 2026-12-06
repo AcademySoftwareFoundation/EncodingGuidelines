@@ -37,7 +37,9 @@ ask for, filters such as `zscale` *transform* the pixels and set the tags, and `
 touching the pixels. So `-colorspace` on a file that is already Y'CbCr changes its pixels rather than fixing its
 tag; to fix a wrong tag, use `setparams`. See [Relabeling a file](FFmpegChanges.html#relabelling-a-file).
 
-Y'CbCr video normally uses limited range, which can band at 8-bit; 10-bit avoids this (see [TV vs. Full range](#tvfull)). Even for 8-bit encodes, a higher bit depth in your source media (e.g. 16-bit PNGs) improves the accuracy of the conversion, provided you use `zscale`.
+Separately, Y'CbCr video normally uses limited range (16-235 for Y' at 8-bit), which can cause banding at 8-bit. 10-bit avoids this; see [TV vs. Full range](#tvfull).
+
+Even if you are sticking to 8-bit encodes, a higher bit depth in your source media (e.g. 16-bit PNGs) will help with the accuracy of the RGB to Y'CbCr conversion. Use `zscale` for it: libswscale's errors are larger with 10-bit and 16-bit sources (see below).
 
 For more information, see [https://trac.ffmpeg.org/wiki/colorspace](https://trac.ffmpeg.org/wiki/colorspace)
 
