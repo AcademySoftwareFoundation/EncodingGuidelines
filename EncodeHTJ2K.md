@@ -101,7 +101,7 @@ Without the `jph:qstep` attribute, lossless mode is used, which is typically qui
 
 | Flag | Description |
 | --- | --- |
-| `--attrib jph:qstep 0.001` | Interval size used to quantize wavelet coefficients. There is a rough mapping between this and the meaningful bit-depth of the resulting picture, qstep \= 2^(- bit-depth)   If not set, lossless compression is used. |
+| `--attrib jph:qstep 0.001` | Interval size used to quantize wavelet coefficients. It roughly maps to the meaningful bit depth of the resulting picture (see the [note below](#encoding-guidelines-benchmarks)). |
 | `--attrib jph:block_size 64,64` | The older JPEG 2000 standard defaulted to 32,32, but 64,64 seems to give a smaller file and is the OIIO default. |
 | `--attrib jph:prog_order RPCL` | (see [below](#progression-order)). |
 
@@ -145,8 +145,6 @@ In testing with OpenHTJ2K it feels nicer than the fractional `qstep`, but for ou
 | ![](enctests/reference-results/htj2k-qfactor-test-vmaf_harmonic_mean.png) QFactor values against VMAF harmonic mean. |
 | ![](enctests/reference-results/htj2k-qfactor-test-psnr_y_harmonic_mean.png) QFactor values against PSNR Y harmonic mean. |
 
-See  - [Controlling JPEG 2000 image quality using a single parameter (Qfactor)](https://ds.jpeg.org/documents/jpeg2000/wg1n100430-098-COM-Guideline_on_controlling_JPEG_2000_image_quality_using_a_single_parameter.pdf) for more info.
-
 ## Progression Order {#progression-order}
 
 The progression order (typically the `prog_order` flag in OpenJPH, or `jph:prog_order` in OIIO) defines how the compressed image data is organized in the codestream.
@@ -161,7 +159,7 @@ The progression order (typically the `prog_order` flag in OpenJPH, or `jph:prog_
 
 Of these, RPCL and LRCP are the two most common progression orders. OIIO does not currently support layers, so really LRCP and RLCP are very similar.
 
-For many cases position can be ignored, unless you start generating particularly large images where you are only interested in part of that large picture. For example, a 360-degree video where you view only part of the picture. There you may also want to tweak the codec's precinct parameters. This is definitely an area where JPEG 2000 shines, as its wavelet-based architecture allows for efficient resolution scalability and partial decoding, which is ideal for massive image datasets.
+For many cases position can be ignored, unless you start generating particularly large images where you are only interested in part of that large picture. For example, a 360-degree video where you view only part of the picture. There you may also want to tweak the codec's precinct parameters.
 
 ## HTJ2K Decoding and Playback
 
