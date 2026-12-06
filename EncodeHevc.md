@@ -16,11 +16,9 @@ parent: Codec Comparisons
 {:toc}
 </details>
 
-HEVC/H.265 (High Efficiency Video Coding) is one of the replacements for H.264. It reduces file size by 25-50% compared to H.264 and supports frame formats up to 8K (UHDTV). It also supports HDR; see [HDR Encoding](enctests/HDR_Encoding.html).
+HEVC/H.265 (High Efficiency Video Coding) is one of the replacements for H.264. It reduces file size by 25-50% compared to H.264 and supports frame formats up to 8K (UHDTV). It also supports HDR; see [HDR Encoding](enctests/HDR_Encoding.html). For more options, see the [FFmpeg H.265 docs](https://trac.ffmpeg.org/wiki/Encode/H.265).
 
 In our tests on macOS, Safari, Chrome and Firefox all played HEVC. On Windows, HEVC decoding is not enabled by default and may need a decoding license from the Microsoft Store (about $1). Browsers generally rely on the operating system or GPU to decode it, so support varies from machine to machine; see the note under [Codecs reviewed](Encoding.html#encode).
-
-See the [FFmpeg H.265 docs](https://trac.ffmpeg.org/wiki/Encode/H.265).
 
 FFmpeg has four HEVC encoders:
 
@@ -92,17 +90,17 @@ To map `-crf` values from H.264, [VS_Fan](http://forum.doom9.net/showthread.php?
 x265_crf(x264_crf) = 1.09 * x264_crf - 4.19
 ```
 
-| ![](enctests/reference-results/hevc-crf-test-encode_time.png)  This is showing CRF values against encoding time. |
-| ![](enctests/reference-results/hevc-crf-test-filesize.png) This is showing CRF values against file size. |
-| ![](enctests/reference-results/hevc-crf-test-vmaf_harmonic_mean.png) This is showing CRF values against VMAF harmonic mean. |
+| ![](enctests/reference-results/hevc-crf-test-encode_time.png)  CRF values against encoding time. |
+| ![](enctests/reference-results/hevc-crf-test-filesize.png) CRF values against file size. |
+| ![](enctests/reference-results/hevc-crf-test-vmaf_harmonic_mean.png) CRF values against VMAF harmonic mean. |
 
 ## libx265 preset comparisons
 
 The charts below compare preset values at `-crf 18`. `-preset medium` or `-preset slow` is enough: slower presets gain little.
 
-| ![](enctests/reference-results/hevc-test-encode_time.png)  This is showing preset values against encoding time. |
-| ![](enctests/reference-results/hevc-test-filesize.png) This is showing preset values against file size. |
-| ![](enctests/reference-results/hevc-test-vmaf_harmonic_mean.png) This is showing preset values against VMAF harmonic mean |
+| ![](enctests/reference-results/hevc-test-encode_time.png)  Preset values against encoding time. |
+| ![](enctests/reference-results/hevc-test-filesize.png) Preset values against file size. |
+| ![](enctests/reference-results/hevc-test-vmaf_harmonic_mean.png) Preset values against VMAF harmonic mean. |
 
 ## hevc_videotoolbox
 
@@ -114,5 +112,7 @@ nv12 yuv420p bgra ayuv p010le p210le
 Supported pixel formats:
 yuv420p nv12 p010le yuv444p p016le yuv444p16le bgr0 bgra rgb0 rgba x2rgb10le x2bgr10le gbrp gbrp16le cuda d3d11
 
-<https://gist.github.com/jbboehr/f487b659cac086b176703c718d797f3b>
-<https://superuser.com/questions/1296374/best-settings-for-ffmpeg-with-nvenc>
+See also:
+
+* <https://gist.github.com/jbboehr/f487b659cac086b176703c718d797f3b>
+* <https://superuser.com/questions/1296374/best-settings-for-ffmpeg-with-nvenc>
