@@ -6,9 +6,9 @@ title: Introduction
 
 # ORI Video Encoding Guidelines
 
-This project is from the [ASWF Open Review Initiative](https://openreviewinitiative.org/). It attempts to establish best practices for encoding Video media for VFX/Animation media review. We aim to explain what various parameters do, and in what situations you might want to choose to modify them.
+This project is from the [ASWF Open Review Initiative](https://openreviewinitiative.org/). It attempts to establish best practices for encoding video for VFX/animation review. We aim to explain what various parameters do and when you might want to change them.
 
-This is not the site for general encoding, although you may find answers here, we will likely opt for a simple one-size fits all solution over file-size efficiency.
+This is not the site for general encoding. Although you may find answers here, we will usually choose a simple one-size-fits-all solution over file-size efficiency.
 We welcome suggestions and improvements.
 
 {: .highlight }
@@ -20,12 +20,12 @@ We recommend [VP9](EncodeVP9.html) and [AV1](EncodeAv1.html) over H.264 and HEVC
 > **We now recommend `zscale` rather than `scale` for the RGB to Y'CbCr conversion.** Earlier versions of these
 > guidelines recommended FFmpeg's `scale` filter (libswscale). More careful measurement, against an independent
 > reference rather than by comparing the filters with each other, showed that libswscale puts white slightly too
-> high (943 instead of 940 at 10-bit) for 10-bit and higher sources, and centres the chroma in 4:2:2 and 4:2:0
+> high (943 instead of 940 at 10-bit) for 10-bit and higher sources, and centers the chroma in 4:2:2 and 4:2:0
 > where co-sited chroma is expected. We are sorry this was not caught earlier. The error is small in a single
 > pass, but it is systematic, and it builds up when files are re-encoded. See
 > [RGB to Y'CbCr Conversion](ColorPreservation.html) and [FFmpeg swscale Filter](EncodeSwsScale.html).
 
-libswscale is being rewritten, and its new code (`scale=...:flags=unstable`, FFmpeg 8.1 and later) already gets
+`libswscale` is being rewritten, and its new code (`scale=...:flags=unstable`, FFmpeg 8.1 and later) already gets
 the white level right for 4:4:4. We are tracking each FFmpeg release with a test suite, and once the new code has
 settled down we hope to bring the recommendation back to the built-in `scale` filter, which every FFmpeg build has.
 
@@ -41,9 +41,9 @@ Also new:
 
 ## Why is this needed
 
-There are a lot of excellent guides out there. But few addressing the needs of the VFX community.
+There are many excellent guides, but few address the needs of the VFX community.
 
-An example of why this is important is to compare:
+Compare:
 
 <table>
 <TR><TD style='padding-top:0px; padding-bottom: 0px' >Original PNG Image</TD><TD style='padding-top:0px; padding-bottom: 0px'><IMG src="sourceimages/original-png.png" style='height:70px'/></TD><TD style='padding-top:0px; padding-bottom: 0px'></td></TR>
@@ -51,7 +51,7 @@ An example of why this is important is to compare:
 <TR><TD style='padding-top:0px; padding-bottom: 0px'>Converting explicitly to BT.709 with zscale</TD><TD style='padding-top:0px; padding-bottom: 0px'><img src="sourceimages/zscale-example.png" style='height:70px'/> </td><td style='padding-top:0px; padding-bottom: 0px'> Should match original</TD></TR>
 </table>
 
-You can see the default FFmpeg conversion introduces a dramatic color shift, but with the right flags you can match the original. See [RGB to Y'CbCr Conversion](ColorPreservation.html) for more details on this.
+The default FFmpeg conversion introduces a dramatic color shift, but with the right flags you can match the original. See [RGB to Y'CbCr Conversion](ColorPreservation.html) for details.
 
 ## Where to start
 
@@ -69,7 +69,7 @@ These are the problems we see most often, each with the page that explains it:
 * **FFmpeg converts with the wrong matrix by default.** Before FFmpeg 7.1, untagged RGB images are converted with
   BT.601, the shift shown above. See [RGB to Y'CbCr Conversion](ColorPreservation.html).
 * **The `scale` filter (libswscale) gets 10-bit and higher white wrong**, putting it at 943 instead of 940, and
-  centres the chroma. We recommend `zscale`; see [FFmpeg zscale Filter](EncodeZscale.html).
+  centers the chroma. We recommend `zscale`; see [FFmpeg zscale Filter](EncodeZscale.html).
 * **The color flags changed meaning in FFmpeg 7.1.** `-color_primaries` and `-color_trc` are now ignored, and
   `-colorspace` converts the pixels rather than just tagging them. See [FFmpeg Version Changes](FFmpegChanges.html).
 * **Browsers ignore or misread some color tags**, so the same file can look different in Chrome, Safari and RV. See
@@ -88,7 +88,7 @@ This document is a result of feedback from many people, in particular I would li
 
 ### Status
 
-This document and project is still a work in progress. We are working on building a more complete testing framework, so that it is easy to confirm that changes to ffmpeg are not breaking existing functionality.
+This document and project are still a work in progress. We are working on building a more complete testing framework, so that it is easy to confirm that changes to `ffmpeg` are not breaking existing functionality.
 
 ### Authors
 
@@ -96,6 +96,6 @@ This document is primarily the work of Sam Richards with input from the ASWF com
 
 ### Feedback and error reporting
 
-We welcome feedback on this document, please report any errors or suggestions to the [github issues](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/issues) page.
+We welcome feedback on this document. Please report any errors or suggestions on the [GitHub issues](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/issues) page.
 
 The original Confluence page for this work is [Movie Compression with ffmpeg for media review](https://lf-aswf.atlassian.net/wiki/spaces/PRWG/pages/11274685/Movie+Compression+with+ffmpeg+for+media+review).

@@ -25,8 +25,8 @@ link to the page that explains it. If you just want a command that works, start 
 
 ### 1. Color-manage to display RGB
 
-Convert the scene-linear renders (typically ACEScg EXRs) to the display you are reviewing on, with OCIO. Either do it
-before FFmpeg and write 16-bit PNG or TIFF frames, see [Preparing Frames with oiiotool](OiiotoolConversion.html), or
+Convert the scene-linear renders (typically ACEScg EXRs) to the display you are reviewing on, with OCIO. Either do this
+before FFmpeg and write 16-bit PNG or TIFF frames (see [Preparing Frames with oiiotool](OiiotoolConversion.html)), or
 do it inside FFmpeg 8.1 or later with the [OCIO filter](FfmpegOcio.html). For HDR deliveries, see
 [HDR Encoding](enctests/HDR_Encoding.html).
 
@@ -43,7 +43,7 @@ Image sequences have no frame rate or start frame of their own, so you have to g
 
 ### 4. Convert RGB to Y'CbCr
 
-Most codecs store Y'CbCr, not RGB, and this is the step where FFmpeg most often gets the color wrong.
+Most codecs store Y'CbCr, not RGB. This is the step where FFmpeg most often gets the color wrong.
 
 * [RGB to Y'CbCr Conversion](ColorPreservation.html) explains the problem and compares the converters. Start here.
 * [FFmpeg zscale Filter](EncodeZscale.html) covers the converter we recommend, its options, and what to check.
@@ -51,7 +51,7 @@ Most codecs store Y'CbCr, not RGB, and this is the step where FFmpeg most often 
 * [FFmpeg swscale Filter](EncodeSwsScale.html) is for when `zscale` is not available.
 * [RGB Encoding](RGBEncoding.html) covers codecs that can skip the conversion entirely.
 
-FFmpeg's color flags changed meaning in FFmpeg 7.1. If a command gives different results on a different version,
+FFmpeg's color flags changed meaning in 7.1. If a command gives different results on a different version,
 see [FFmpeg Version Changes](FFmpegChanges.html).
 
 ### 5. Encode, tag and add metadata
