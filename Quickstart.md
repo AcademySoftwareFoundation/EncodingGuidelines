@@ -67,7 +67,7 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -pix_fmt yuv420p10le 
 > -vf "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=iec61966-2-1:colorspace=bt709:range=tv"
 > ```
 >
-> `setparams` labels the matrix and range here as well as the primaries and transfer: before FFmpeg 7.0, `scale` does not label its output frames, and ProRes then writes an unspecified matrix in its frame header even with `-colorspace bt709` (measured on 6.0 to 9.0.2 with `tests/colour_flags_matrix.py`). That gives the right tags on every version, with or without the four `-color_*` flags, but it is less accurate: from 10-bit and 16-bit sources libswscale puts white at 943 instead of 940 (at 10-bit), and it centers the 4:2:2/4:2:0 chroma rather than co-siting it. See [FFmpeg zscale Filter](EncodeZscale.html) and [Chroma Siting](ChromaSiting.html) for the measurements.
+> `setparams` labels the matrix and range here too, because before FFmpeg 7.0 `scale` does not label its output frames (ProRes then writes an unspecified matrix even with `-colorspace bt709`; measured on 6.0 to 9.0.2 with `tests/colour_flags_matrix.py`). The result is less accurate: from 10-bit and 16-bit sources libswscale puts white at 943 instead of 940 (at 10-bit), and it centers the 4:2:2/4:2:0 chroma rather than co-siting it. See [FFmpeg zscale Filter](EncodeZscale.html) and [Chroma Siting](ChromaSiting.html) for the measurements.
 
 | Flag | Description |
 | --- | --- |
@@ -93,7 +93,7 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -pix_fmt yuv420p10le 
 
 Setting the matrix is the important part. Without a filter that sets it, FFmpeg before 7.1 converts with the BT.601 matrix, a standard-definition spec from the last century that is not suitable for sRGB or HD displays. From 7.1, `-colorspace bt709` on its own does switch the conversion to BT.709, but through libswscale, and the primaries and transfer function are lost. The filter chain above gives the same, correct result on every version we tested.
 
-The input side is deliberately left to zscale. Earlier versions of this page forced it (`in_color_matrix=bt709`), which made no difference to RGB images but gave JPEG sequences a visible hue and saturation shift, because JPEGs are BT.601; forcing the input range to full does the same kind of damage to video sources. See [Sources without tags](EncodeZscale.html#sources-without-tags).
+Leave the input side to `zscale`: forcing `in_color_matrix=bt709` gives JPEG sequences (which are BT.601) a visible hue and saturation shift, and forcing the input range to full does the same kind of damage to video sources. See [Sources without tags](EncodeZscale.html#sources-without-tags).
 
 Separately, if you are converting from EXRs in other color spaces, **please use [OCIO](https://opencolorio.org/) for the color space conversions.** [oiiotool](https://openimageio.readthedocs.io/en/latest/oiiotool.html) is an excellent open-source tool for this. FFmpeg also now has an OCIO filter (see [FFmpeg OCIO Filter](FfmpegOcio.html)).
 
@@ -125,10 +125,9 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.exr -pix_fmt yuv420p10le 
 | **zscale=...,setparams=...** | The same conversion and tags as the [command above](#h264-encoding-from-an-image-sequence-for-web-review). `setparams` matters even more here: FFmpeg tags EXR frames as linear, and the OCIO filter does not change the tags. |
 
 This needs an FFmpeg built with OCIO (`ffmpeg -filters | grep ocio`); the [Conan recipes](conan/README.html)
-in this repository build one. On FFmpeg 8.1, 9.0.2 and 9.1, the result matched converting the same frames with
-`oiiotool --ociodisplay` and then using the command above, to within 1 code value at 10-bit.
-
-For more details, including HDR, resizing, and slates and burn-ins, see [FFmpeg OCIO Filter](FfmpegOcio.html).
+in this repository build one. On FFmpeg 8.1, 9.0.2 and 9.1 the result matched converting the same frames with
+`oiiotool --ociodisplay` and then using the command above, to within 1 code value at 10-bit. For HDR, resizing, and
+slates and burn-ins, see [FFmpeg OCIO Filter](FfmpegOcio.html).
 
 ## ProRes 422 encoding with FFmpeg
 
