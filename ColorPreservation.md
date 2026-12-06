@@ -37,9 +37,7 @@ ask for, filters such as `zscale` *transform* the pixels and set the tags, and `
 touching the pixels. So `-colorspace` on a file that is already Y'CbCr changes its pixels rather than fixing its
 tag; to fix a wrong tag, use `setparams`. See [Relabeling a file](FFmpegChanges.html#relabelling-a-file).
 
-Separately, Y'CbCr video normally uses limited range (16-235 for Y' at 8-bit), which can cause banding at 8-bit. 10-bit avoids this; see [TV vs. Full range](#tvfull).
-
-Even if you are sticking to 8-bit encodes, a higher bit depth in your source media (e.g. 16-bit PNGs) will help with the accuracy of the RGB to Y'CbCr conversion. Use `zscale` for it: libswscale's errors are larger with 10-bit and 16-bit sources (see below).
+Y'CbCr video normally uses limited range, which can band at 8-bit; 10-bit avoids this (see [TV vs. Full range](#tvfull)). Even for 8-bit encodes, a higher bit depth in your source media (e.g. 16-bit PNGs) improves the accuracy of the conversion, provided you use `zscale`.
 
 For more information, see [https://trac.ffmpeg.org/wiki/colorspace](https://trac.ffmpeg.org/wiki/colorspace)
 
@@ -76,14 +74,10 @@ the source has no tags; see [Sources without tags](EncodeZscale.html#sources-wit
 primaries and transfer function tags, which zscale leaves alone. For all the options, see
 [FFmpeg zscale Filter](EncodeZscale.html).
 
-We previously recommended libswscale here on the basis that it looked very slightly better. More careful
-measurement against a reference implementation shows the opposite: libswscale gets the white level wrong in its
-full-range to limited-range conversion when the source is 10-bit or higher (943 instead of 940 at 10-bit, 3774
-instead of 3760 at 12-bit), while zscale matches the specification exactly. The error is small in absolute terms,
-but it is systematic and accumulates across round trips. libswscale also centers the chroma when subsampling to
-4:2:2 or 4:2:0, where professional formats and H.264/HEVC expect it co-sited; zscale co-sites it. For the full
-measurements see [FFmpeg swscale Filter](EncodeSwsScale.html#color-conversion-use-zscale) and
-[Chroma Siting](ChromaSiting.html).
+Measured against a reference implementation, zscale matches the specification exactly, while libswscale puts white
+too high from 10-bit and higher sources (943 instead of 940 at 10-bit) and centers 4:2:2/4:2:0 chroma where
+professional formats and H.264/HEVC expect it co-sited. See [FFmpeg swscale Filter](EncodeSwsScale.html#color-conversion-use-zscale)
+and [Chroma Siting](ChromaSiting.html).
 
 More detailed docs are in the [FFmpeg filter documentation](https://ffmpeg.org/ffmpeg-filters.html#zscale).
 
@@ -129,14 +123,12 @@ ffmpeg -y -i inputfile.png \
 
 The `scale` filter uses the libswscale library. It is similar to `colorspace`, but also resizes and handles levels. [https://www.ffmpeg.org/ffmpeg-filters.html#scale-1](https://www.ffmpeg.org/ffmpeg-filters.html#scale-1)
 
-This is the most widely available filter, since libswscale is always compiled in, and it is what you will find in most existing command lines. However it carries the white level error described in the [zscale](#zscale-filter) section above whenever the source is 10-bit or higher, and it centers 4:2:2/4:2:0 chroma, so we now recommend `zscale` where it is available. Encoding full range (`out_range=full`) does not avoid the errors: on 9.0 it was up to 4 code values out at 10-bit.
+This is the most widely available filter, since libswscale is always compiled in, and it is what you will find in most existing command lines. However it carries the white level error described above whenever the source is 10-bit or higher, and it centers 4:2:2/4:2:0 chroma, so use `zscale` where it is available. Encoding full range (`out_range=full`) does not avoid the errors: on 9.0 it was up to 4 code values out at 10-bit.
 
 On 9.0, `scale` tags its output with the matrix and range, but not the primaries and transfer function, so keep the `setparams`; on 6.0 it does not tag the matrix either, so keep `-colorspace bt709` as well.
 
-Leave `in_color_matrix` and `in_range` at their default (`auto`, which uses the frame's tags). Older command lines,
-including earlier versions of this page, set `in_range=full:in_color_matrix=bt709`. That makes no difference for
-RGB sources, but decodes JPEG sequences (which are BT.601) with the wrong matrix and limited-range video as full
-range. Untagged video is the one case to say what the source is; see
+Leave `in_color_matrix` and `in_range` at their default (`auto`, which uses the frame's tags); setting
+`in_range=full:in_color_matrix=bt709`, as older command lines do, breaks JPEG and limited-range video. See
 [Sources without tags](EncodeZscale.html#sources-without-tags).
 
 Example:
