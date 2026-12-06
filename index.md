@@ -29,15 +29,7 @@ We recommend [VP9](EncodeVP9.html) and [AV1](EncodeAv1.html) over H.264 and HEVC
 the white level right for 4:4:4. We are tracking each FFmpeg release with a test suite, and once the new code has
 settled down we hope to bring the recommendation back to the built-in `scale` filter, which every FFmpeg build has.
 
-Also new:
-
-* [FFmpeg Version Changes](FFmpegChanges.html): FFmpeg 7.1 changed what the color flags do, and other changes up to
-  9.1 that alter the output of existing command lines, measured on each version.
-* [FFmpeg zscale Filter](EncodeZscale.html): the options, tags and pitfalls of `zscale`.
-* [Chroma Siting](ChromaSiting.html): where 4:2:2 and 4:2:0 chroma should sit, and which tools get it right.
-* [Downscaling](Resizing.html): shrinking in linear light, and the choices for scene-linear EXRs.
-* [Preparing Frames with oiiotool](OiiotoolConversion.html): the color management before FFmpeg, and tagging the
-  frames it writes.
+Also new: [Preparing Frames with oiiotool](OiiotoolConversion.html), covering the color management before FFmpeg and tagging the frames it writes. The detail pages linked under [Common pitfalls](#common-pitfalls) below ([FFmpeg Version Changes](FFmpegChanges.html), [FFmpeg zscale Filter](EncodeZscale.html), [Chroma Siting](ChromaSiting.html) and [Downscaling](Resizing.html)) are also new.
 
 ## Why is this needed
 
@@ -51,7 +43,7 @@ Compare:
 <TR><TD style='padding-top:0px; padding-bottom: 0px'>Converting explicitly to BT.709 with zscale</TD><TD style='padding-top:0px; padding-bottom: 0px'><img src="sourceimages/zscale-example.png" style='height:70px'/> </td><td style='padding-top:0px; padding-bottom: 0px'> Should match original</TD></TR>
 </table>
 
-The default FFmpeg conversion introduces a dramatic color shift, but with the right flags you can match the original. See [RGB to Y'CbCr Conversion](ColorPreservation.html) for details.
+See [RGB to Y'CbCr Conversion](ColorPreservation.html) for details.
 
 ## Where to start
 
@@ -86,15 +78,11 @@ The full list of pages is in the navigation on the left. The test framework behi
 
 This document is a result of feedback from many people, in particular I would like to thank Kevin Wheatley, Trevor Aylward, Mark Reid, Gates Roberg Clark, Rick Sayre, Wendy Heffner and J Schulte for their time and patience.  
 
-### Status
+### Status, authors and feedback
 
 This document and project are still a work in progress. We are working on building a more complete testing framework, so that it is easy to confirm that changes to `ffmpeg` are not breaking existing functionality.
 
-### Authors
-
 This document is primarily the work of Sam Richards with input from the ASWF community. The test suite was developed by Daniel Flehner Heen.
-
-### Feedback and error reporting
 
 We welcome feedback on this document. Please report any errors or suggestions on the [GitHub issues](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/issues) page.
 
