@@ -35,9 +35,7 @@ NCLC/NCLX is defined in the ISO spec [ISO-23091](https://www.iso.org/standard/73
 
 You can read the metadata using [mp4box.js](https://gpac.github.io/mp4box.js/test/filereader.html) which is a visual browser of the MP4 metadata, and look at moov/trak/mdia/minf/stbl/stsd/avc1/colr property.
 
-NOTE: These tags describe the file, to guide how it is decoded; setting a tag should not change the pixels. That is no longer true of the command-line flags: from FFmpeg 7.1, `-colorspace` and `-color_range` also convert the image, and `-color_primaries` and `-color_trc` are ignored, so set the tags with `setparams`. See [FFmpeg Version Changes](FFmpegChanges.html).
-
-The docs are sparse on this; some of the better information is in [FFmpeg/pixfmt.h at master](https://github.com/FFmpeg/FFmpeg/blob/master/libavutil/pixfmt.h)
+NOTE: These tags describe the file, to guide how it is decoded; setting a tag should not change the pixels. That is no longer true of the command-line flags: from FFmpeg 7.1, `-colorspace` and `-color_range` also convert the image, so set the tags with `setparams`. See [FFmpeg Version Changes](FFmpegChanges.html).
 
 There are four possible tags that you can apply to movies:
 
@@ -46,7 +44,7 @@ There are four possible tags that you can apply to movies:
 * <a href="ColorPreservation.html#tvfull">color_range</a> - Is it tv vs. full range
 * <a href="ColorPreservation.html">color_space</a> - The Y'CbCr matrix (e.g. bt709), or RGB
 
-For a detailed breakdown of which browsers support which flags, see [Color fidelity for Web Browsers](https://lf-aswf.atlassian.net/wiki/spaces/PRWG/pages/11274627/Color+fidelity+for+Web+Browsers)
+For a detailed breakdown of which browsers support which flags, see [Color fidelity for Web Browsers](https://lf-aswf.atlassian.net/wiki/spaces/PRWG/pages/11274627/Color+fidelity+for+Web+Browsers). The FFmpeg docs are sparse on this; some of the better information is in [FFmpeg/pixfmt.h at master](https://github.com/FFmpeg/FFmpeg/blob/master/libavutil/pixfmt.h).
 
 ## Transfer function tests (color_trc flag)
 
@@ -81,7 +79,7 @@ Screenshots
 
 ### Gamma 2.2
 
-Using the `-color_trc gamma22` flag. This does not work correctly on Safari; see [Color-TRC Comparison for OSX](tests/greyramp-osx/compare.html).
+Using the `-color_trc gamma22` flag. This does not work correctly on Safari.
 
 <table class='compare'>
 <TR><TD><img width=400 src="tests/greyramp-osx/greyscale-g22.png"/></TD><TD>Source gamma 2.2 PNG</TD></TR>
@@ -100,7 +98,7 @@ Using the `-color_trc linear` flag. This is unlikely to ever be used for video, 
 ### Apple Quicktime Gamma and bt1886
 
 Apple has a workaround for QuickTime files that lets you set the gamma explicitly. Adding the flags
-`-color_trc unknown -movflags write_colr+write_gama -mov_gamma 2.4` would correctly set the gamma of the media to bt1886 on Apple hardware. You can use the same flags for any other gamma; see [Color-TRC Comparison for OSX](tests/greyramp-osx/compare.html). NOTE: you need `-color_trc unknown` so that it falls back on the `-mov_gamma` value.
+`-color_trc unknown -movflags write_colr+write_gama -mov_gamma 2.4` would correctly set the gamma of the media to bt1886 on Apple hardware. You can use the same flags for any other gamma. NOTE: you need `-color_trc unknown` so that it falls back on the `-mov_gamma` value.
 
 <!---
 name: test_movgama
@@ -137,7 +135,7 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png \
 
 ### Summary
 
-We recommend tagging the transfer function as sRGB (`iec61966-2-1`). Browsers do not support a gamma of 2.4 (BT.1886). If you need it, the [`-mov_gamma` workaround](#apple-quicktime-gamma-and-bt1886) above gives it on Apple hardware; otherwise leave the transfer function as `unknown` and make sure your monitor is set correctly.
+We recommend tagging the transfer function as sRGB (`iec61966-2-1`). If you need a gamma of 2.4 (BT.1886), which browsers do not support, the [`-mov_gamma` workaround](#apple-quicktime-gamma-and-bt1886) above gives it on Apple hardware; otherwise leave the transfer function as `unknown` and make sure your monitor is set correctly.
 
 ## Gamut colorprimaries
 
