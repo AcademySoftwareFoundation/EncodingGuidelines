@@ -53,15 +53,9 @@ ffmpeg -i input.mp4 -metadata my_custom_key="my value" -c copy output.mkv
 
 `ffmpeg` can add some custom metadata to MXF files, with important limitations:
 
-* Standard metadata fields (like `material_package_name`) can be set and will persist in the output MXF file.
+* Standard metadata fields (like `material_package_name`, `company_name`, `product_name` and `product_version`) can be set and will persist in the output MXF file.
 * Custom metadata fields (such as `project` or `artist`) specified with `-metadata key=value` are generally not written into the MXF file in a way that survives a later `ffprobe` or `ffmpeg` read, except with the workaround below.
 * Workaround: if you prefix your custom metadata keys with `comment_` (e.g. `-metadata comment_project="TEST PROJECT"`), `ffmpeg` writes them as user comments in the MXF file. This requires at least FFmpeg 4.2 and works for the `mxf` and `mxf_opatom` formats, but not for `mxf_d10` (see [this Stack Overflow answer](https://stackoverflow.com/questions/69185798/how-can-i-add-custom-metadata-to-an-mxf-using-ffmpeg)).
-
-Other metadata strings used include:
-
-* company_name  
-* product_name  
-* product_version
 
 Example Command
 
@@ -74,20 +68,7 @@ ffmpeg -i input.mp4 -metadata comment_project="Test Project" -metadata comment_a
 
 By default, MP4 and MOV only support a limited set of standard metadata fields:
 
-* title  
-* artist  
-* album  
-* genre  
-* year  
-* comment  
-* copyright  
-* encoder  
-* track  
-* album_artist  
-* composer  
-* description  
-* creation_time  
-* publisher
+`title`, `artist`, `album`, `genre`, `year`, `comment`, `copyright`, `encoder`, `track`, `album_artist`, `composer`, `description`, `creation_time` and `publisher`.
 
 To add custom metadata keys, use `-movflags use_metadata_tags`. This writes your custom fields into the `mdta` atom, which `ffmpeg`, `ffprobe` and OpenRV can read, but most standard players (like QuickTime) ignore.
 
@@ -96,11 +77,7 @@ ffmpeg -i input.mp4 -movflags use_metadata_tags \
     -metadata my_custom_key="my value" -c copy output.mp4
 ```
 
-The flag also works when transcoding:
-
-```console
-ffmpeg -i input.mp4 -movflags use_metadata_tags -crf 22 output.mp4
-```
+The flag also works when transcoding: use encoder options such as `-crf 22` in place of `-c copy`.
 
 ## Common metadata values for VFX
 
