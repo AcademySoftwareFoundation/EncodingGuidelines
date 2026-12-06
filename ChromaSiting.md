@@ -49,7 +49,7 @@ which this page uses too:
 
 ![Where the chroma sample sits in each 2x2 block of luma samples: left, on the left column half way between the two rows; topleft, on the top-left luma sample; center, in the middle of the four; 4:2:2, on the left luma sample of each row](static/chroma-siting/siting_positions.svg)
 
-In FFmpeg, co-sited is usually called `left`. For 4:2:2, which has a chroma sample on every row, `left` and
+For 4:2:2, which has a chroma sample on every row, `left` and
 `topleft` are the same position. The names are FFmpeg's: the standards describe the positions in words or numbers
 instead (see [Where this is specified](ChromaSitingTests.html#where-this-is-specified)). "Left" only describes the horizontal
 position; that it also means vertically centered is FFmpeg's convention, taken from MPEG-2 and H.264.
@@ -64,7 +64,7 @@ that way. For 4:2:0, H.264, HEVC and AV1 can say where the chroma is, but most p
 - **Use `zscale` and leave its chroma location at the default.** On every FFmpeg version we tested it co-sites horizontally (and centers vertically for 4:2:0), in both directions of conversion. See the [recommended commands](FFmpegChanges.html#recommended-commands).
 - **Do not use `scale` (libswscale)**, which is also what FFmpeg inserts when there is no filter. Chroma siting is one of [several problems](FFmpegChanges.html#summary) with it, which are being addressed.
 - **4:2:2 needs no label**: every standard says co-sited, and ProRes, DNxHR and 4:2:2 H.264/HEVC have no field for it.
-- **For 4:2:0, use `left` for SDR**, the default, which needs no label. For BT.2020/HDR the specifications mostly  point to `topleft`, which must then be signalled (see [What specifications ask for](#what-specifications-ask-for)).
+- **For 4:2:0, use `left` for SDR**, the default, which needs no label. For BT.2020/HDR the specifications mostly point to `topleft`, which must then be signaled (see [What specifications ask for](#what-specifications-ask-for)).
 - **Players disagree**, and most ignore the chroma location tag. See [Checking a player by eye](#checking-a-player).
 
 ## What it looks like
@@ -125,7 +125,7 @@ Two things follow:
   written, even for 4:2:2, and for AV1 in MP4 it showed `unspecified` even when the stream had `left`.
 
 **For 4:2:2 MXF, leave `zscale`'s chroma location at its default** (or use `topleft`), which gives the correct
-`ColorSiting` of 0; do not set it to `left`. DNxHR in MXF made with `scale` is labelled co-sited while its chroma is
+`ColorSiting` of 0; do not set it to `left`. DNxHR in MXF made with `scale` is labeled co-sited while its chroma is
 centered, so the file states the wrong thing; see [DNxHR in MXF](ChromaSitingTests.html#dnxhr-in-mxf).
 
 ## What specifications ask for {#what-specifications-ask-for}
@@ -137,9 +137,9 @@ particular kind of device, and they do not agree:
 
 | Specification | Applies to | 4:2:0 siting |
 | :--- | :--- | :--- |
-| ITU-T H.264 / H.265, Annex E | Every H.264/HEVC decoder | `left` (0) when nothing is signalled. H.265 recommends `topleft` (2) for BT.2020 and BT.2100 4:2:0 video: "chroma_loc_info_present_flag should be equal to 1, and chroma_sample_loc_type_top_field and chroma_sample_loc_type_bottom_field should both be equal to 2" (H.265 V10, 07/2024, Annex E). [Dolby](https://ott.dolby.com/OnDelKits/Dolby_Vision_Online_Delivery_Kit/v1/Documentation/Specs/Visio_Profiles/help_files/topics/c_dovi_profiles_public.html) and 3GPP date this to the 2018 edition |
+| ITU-T H.264 / H.265, Annex E | Every H.264/HEVC decoder | `left` (0) when nothing is signaled. H.265 recommends `topleft` (2) for BT.2020 and BT.2100 4:2:0 video: "chroma_loc_info_present_flag should be equal to 1, and chroma_sample_loc_type_top_field and chroma_sample_loc_type_bottom_field should both be equal to 2" (H.265 V10, 07/2024, Annex E). [Dolby](https://ott.dolby.com/OnDelKits/Dolby_Vision_Online_Delivery_Kit/v1/Documentation/Specs/Visio_Profiles/help_files/topics/c_dovi_profiles_public.html) and 3GPP date this to the 2018 edition |
 | [ITU-T H.Sup19](https://www.itu.int/epublications/publication/itu-t-h-suppl-19-2021-04-usage-of-video-signal-type-code-points) / ISO/IEC TR 23091-4, typical values | Guidance, summarizing the delivery specifications | `left` (0) for SD and HD, `topleft` (2) for UHD with wide color gamut |
-| [DVB, ETSI TS 101 154](https://www.etsi.org/deliver/etsi_ts/101100_101199/101154/02.09.01_60/ts_101154v020901p.pdf) V2.9.1, clause 5.14.1.5.3 (HEVC) | Broadcast receivers and set-top boxes in Europe and most of the world outside the Americas, Japan and Korea | The siting **shall** be signalled; recommends `left` (0) for progressive BT.709 and `topleft` (2) for progressive BT.2020. (For H.264 it recommends 0.) |
+| [DVB, ETSI TS 101 154](https://www.etsi.org/deliver/etsi_ts/101100_101199/101154/02.09.01_60/ts_101154v020901p.pdf) V2.9.1, clause 5.14.1.5.3 (HEVC) | Broadcast receivers and set-top boxes in Europe and most of the world outside the Americas, Japan and Korea | The siting **shall** be signaled; recommends `left` (0) for progressive BT.709 and `topleft` (2) for progressive BT.2020. (For H.264 it recommends 0.) |
 | [ATSC 3.0, A/341:2024](https://www.atsc.org/wp-content/uploads/2024/04/A341-2024-04-Video-HEVC.pdf), section 6.2.3.2 | Broadcast receivers ("NextGen TV") in the US and Korea | **`topleft` (2), required for all progressive video**, including 1080p and 720p BT.709 SDR. `left` (0) for legacy SD and interlaced HD ([Amendment 1](https://www.atsc.org/wp-content/uploads/2022/09/A341-2022-03-Amendment-No-1.pdf), 2022) |
 | Blu-ray Disc (BD-ROM Part 3) | HD Blu-ray (H.264, VC-1, MPEG-2) and Ultra HD Blu-ray (HEVC) players | The specifications are not public. H.Sup19 cites BD-ROM Part 3 v3.2 for `topleft` (2) in UHD wide color gamut, and Dolby's profile 7 (the Ultra HD Blu-ray profile) defaults to `topleft`. [Encoder users report](https://forum.doom9.org/archive/index.php/t-175042.html) that a BT.2020 disc must signal 2 and a BT.709 one may use 0 or 2. For HD Blu-ray we have found nothing beyond the H.264/MPEG-2 default, `left` |
 | [Dolby Vision profiles](https://ott.dolby.com/OnDelKits/Dolby_Vision_Online_Delivery_Kit/v1/Documentation/Specs/Visio_Profiles/help_files/topics/c_dovi_profiles_public.html) | Dolby Vision devices: profile 5 and 8.1 for streaming, 7 for Ultra HD Blu-ray, 8.4 for HLG | Either, but the VUI must say so unless it is `left`. Default `left` (0) for profile 5 ("all commercially produced profile 5 ... bitstreams have used center-left siting"), for the HDR10 base layer of profile 8.1 and for the DVB HLG base layer of 8.4; `topleft` (2) for profile 7 and for the ARIB (Japanese broadcast) HLG base layer of 8.4 |
@@ -148,7 +148,7 @@ particular kind of device, and they do not agree:
 Where they disagree:
 
 - **HD:** a 1080p BT.709 HEVC stream for ATSC 3.0 must be `topleft`; the same stream for DVB is recommended to be
-  `left`, which is also what H.264/HEVC readers assume when nothing is signalled.
+  `left`, which is also what H.264/HEVC readers assume when nothing is signaled.
 - **HDR10 and HLG:** H.265, DVB, ATSC and Ultra HD Blu-ray point to `topleft` for BT.2020/BT.2100, but most
   streaming HDR (Dolby Vision profile 5, and the HDR10 base layer of profile 8.1) is `left`, and Dolby's own
   default for a DVB HLG base layer is `left` where DVB recommends `topleft`.
@@ -164,17 +164,17 @@ So for anything not going to a broadcaster or onto a disc with its own specifica
 and streaming, files played on desktops and phones), use `left`, the `zscale` default. Use `topleft` when the
 delivery specification asks for it: ATSC 3.0, Ultra HD Blu-ray, and BT.2020 HEVC for DVB.
 
-### Should the siting always be signalled? {#signalling}
+### Should the siting always be signaled? {#signalling}
 
-Signalling it is safe, but it is not enough on its own:
+Signaling it is safe, but it is not enough on its own:
 
 - **Most players ignore the tag** (see [Checking a player by eye](#checking-a-player)): of those we tried, only
   FFmpeg followed it reliably. So the pixels have to be where players assume, `left`, unless a specification says
   otherwise. A `topleft` file is shown correctly only by a player that reads the tag.
-- **Signalling `left` costs nothing**, and DVB requires it for HEVC. It is not needed
+- **Signaling `left` costs nothing**, and DVB requires it for HEVC. It is not needed
   elsewhere, since `left` is what H.264/HEVC readers assume when nothing is written.
-- **Signalling `topleft` is essential**: without it every reader assumes `left`.
-- **It can only be signalled for 4:2:0 H.264, HEVC and AV1, and in Matroska.** For ProRes, DNxHR and any 4:2:2 in
+- **Signaling `topleft` is essential**: without it every reader assumes `left`.
+- **It can only be signaled for 4:2:0 H.264, HEVC and AV1, and in Matroska.** For ProRes, DNxHR and any 4:2:2 in
   MOV or MP4 there is nothing to set; co-siting the chroma is all you can do (see
   [Where chroma siting is recorded](#where-chroma-siting-is-recorded)).
 
@@ -198,7 +198,7 @@ What we measured, with `libx265` and `libx264` 4:2:0 on FFmpeg 6.1.6, 7.1.5, 8.1
 The options that only set the label do not move the chroma, so with `scale`, or with `zscale` at its default and
 a `topleft` label, they give a file whose label is wrong:
 
-- **`-chroma_sample_location`** relabelled the frames without converting on 6.1.6, 8.1 and 9.0.2, was ignored on
+- **`-chroma_sample_location`** relabeled the frames without converting on 6.1.6, 8.1 and 9.0.2, was ignored on
   7.1.5, and from 9.1 makes `zscale` convert to it. Do not rely on it.
 - **`setparams=chroma_location=`** (FFmpeg 7.1 and later) only relabels.
 - **`-x265-params chromaloc=`** overrides what `libx265` writes, whatever the pixels are.
