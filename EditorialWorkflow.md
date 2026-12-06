@@ -31,9 +31,7 @@ parent: Encoding Overview
 
 When delivering media to editorial, it's useful to attach a start timecode value to the media.
 
-This can be done with the -timecode flag:
-
-E.g.
+This can be done with the `-timecode` flag, for example:
 
 ```console
 ffmpeg -framerate 24 -start_number <STARTFRAME> -i inputfile.%04d.png \
@@ -45,22 +43,22 @@ ffmpeg -framerate 24 -start_number <STARTFRAME> -i inputfile.%04d.png \
 There are three approaches for what to use for the timecode:
 
 1. [Convert the start frame number](#start-frame-as-timecode) to the related timecode.
-2. Use the timecode from the [original plate](#start-frame-as-original-plate-timecode)
-3. A "fixed" timecode for all deliverables (Same as 2, but with constant timecode)
+2. Use the timecode from the [original plate](#start-frame-as-original-plate-timecode).
+3. A fixed timecode for all deliverables (the same as 2, but constant).
 
 ### Start Frame as Timecode
 
-It's extremely common to use a start frame of 1001 for a shot at the beginning of production, rather than frame 0. The three big reasons for this are:
+It's extremely common to use a start frame of 1001 for a shot at the beginning of production, rather than frame 0. The main reasons are:
 
 1. Frames are automatically padded to 4 digits (which is really common for VFX work).
-2. If you do need to add additional frames to the head of the shot, for example because editorial requests it, there is plenty of wiggle room without requiring moving animation (which can be problematic if multiple departments are involved).
-3. It's easy for simulation to have ‘pre-roll’ time without going into negative frames.
+2. If you do need to add additional frames to the head of the shot, for example because editorial requests it, there is plenty of room without having to move animation (which can be problematic if multiple departments are involved).
+3. It's easy for simulation to have pre-roll time without going into negative frames.
 
-It's also common for VFX shows to deliver handles on the animation, e.g. if 8 frames of handle are expected to be provided to the VFX provider, then the first frame of animation would be frame 1009. Similarly it's common to have a slate as the first frame, so assuming frame 1001 is the first frame of the handles, 1000 would be the slate.
+It's also common for VFX shows to deliver handles on the animation, e.g. if 8 frames of handle are expected to be provided to the VFX provider, then the first frame of animation would be frame 1009. Similarly, it's common to have a slate as the first frame: if frame 1001 is the first frame of the handles, 1000 is the slate.
 
-By remapping the frame number to a timecode number, e.g. frame 1001 to 00:00:41:17, if later the editor decided that the first frame of the delivery was going to be 1009 (i.e. TC 00:00:42:01) you would have an issue if no timecode existed on the clip, since they would have some versions of the clip where the frame number is 1001, and some that are 1009 (which is why burn-in frame numbers are so important). By adding the timecode, its possible to automate the process, dropping in different versions of the clip (whether the start frame is 1001 or 1009) it should conform correctly.
+By remapping the frame number to a timecode number, e.g. frame 1001 to 00:00:41:17, if the editor later decided that the first frame of the delivery was going to be 1009 (i.e. TC 00:00:42:01) you would have an issue if the clip had no timecode, since there would be some versions of the clip where the frame number is 1001, and some that are 1009 (which is why burn-in frame numbers are so important). With the timecode added, you can automate the process: different versions of the clip (start frame 1001 or 1009) drop in and conform correctly.
 
-Converting the frame number to timecode can be done using OTIO:
+Convert the frame number to timecode with OTIO:
 
 ```python
 import opentimelineio as otio
@@ -71,27 +69,27 @@ timecode = otio.opentime.RationalTime(start_frame, rate=frame_rate).to_timecode(
 
 ### Start Frame as Original Plate Timecode
 
-Another scenario is that the client is delivering a single clip, that your facility is adding media to, and for a similar reason to the above, it would be helpful if the timecode of the media that you return to the client, contains the same timecode as the delivered media.
+In another scenario, the client delivers a single clip that your facility adds media to. For a similar reason, the media you return should carry the same timecode as the delivered media.
 
-This has a similar benefit in terms of conform, you can add or remove frames, and the conform will do the right thing, but it does require *a lot* more tracking, since if the frames are trimmed off the beginning, you will need to calculate the new timecode. Equally problematic is if you have multiple plates since you would need to track which clip is the baseline in terms of timecode and make sure any deliveries for the shot are appropriately using that timecode.
+This has a similar conform benefit (you can add or remove frames and the conform will do the right thing), but it needs *a lot* more tracking: if frames are trimmed off the beginning, you must calculate the new timecode. Multiple plates are equally problematic, since you must track which clip is the baseline in terms of timecode and make sure any deliveries for the shot are appropriately using that timecode.
 
 ## Reel Name
 
-While tracking the timecode for dailies may be too complex, it can be extremely useful for making proxies for source camera files. But the timecode alone is not enough, you also would need the reel-name, which typically is closely mapped to the filename of the original camera files.
+Tracking timecode for dailies may be too complex, but it is very useful for proxies of source camera files. Timecode alone is not enough, though: you also need the reel name, which typically maps closely to the original camera filename.
 
-For a QuickTime the reel name can be defined with the -metadata:s:v:0 flag:
+For QuickTime, define the reel name with the `-metadata:s:v:0` flag:
 
 ```console
 ffmpeg -f lavfi -i testsrc -t 1 -timecode 01:00:00:00 -metadata:s:v:0 reel_name=ABCD123 OUTPUT.mov
 ```
 
-For a Op1a mxf file it can be defined with a -metadata flag:
+For an Op1a MXF file, use the `-metadata` flag:
 
 ```console
 ffmpeg -f lavfi -i testsrc -t 1 -timecode 01:00:00:00 -metadata reel_name=ABCD123 OUTPUT.mxf
 ```
 
-However, metadata for reel-name is not consistently supported across the applications:
+However, applications do not consistently support reel name metadata:
 
 <table>
   <tr>
@@ -99,7 +97,7 @@ However, metadata for reel-name is not consistently supported across the applica
    </td>
    <td>Resolve
    </td>
-   <td>AVID MC
+   <td>Avid MC
    </td>
    <td>Premiere
    </td>
@@ -107,7 +105,7 @@ However, metadata for reel-name is not consistently supported across the applica
    </td>
   </tr>
   <tr>
-   <td>Quicktime -metadata:s:v:0 reel_name=xxx
+   <td>QuickTime -metadata:s:v:0 reel_name=xxx
    </td>
    <td>x
    </td>
@@ -119,7 +117,7 @@ However, metadata for reel-name is not consistently supported across the applica
    </td>
   </tr>
   <tr>
-   <td>Mxf -metadata reel_name=xxx
+   <td>MXF -metadata reel_name=xxx
    </td>
    <td>x
    </td>
@@ -131,7 +129,7 @@ However, metadata for reel-name is not consistently supported across the applica
    </td>
   </tr>
   <tr>
-   <td>Mxf -metadata:s:v:0 reel_name=xxx
+   <td>MXF -metadata:s:v:0 reel_name=xxx
    </td>
    <td>
    </td>
@@ -156,35 +154,35 @@ However, metadata for reel-name is not consistently supported across the applica
   </tr>
 </table>
 
-To get resolve to import the Reel-name you need to change how the reel name is defined, which is set under the project settings (see below). NB this can be done after the media has been added to the media pool.
+For Resolve to import the reel name, change how the reel name is defined in the project settings (see below). This can be done after the media has been added to the media pool.
 
 ![Resolve Project Settings](sourceimages/ResolveProjectSettings.png)
 
-For media composer you will find much more flexibility wrapping the MXF file in an AAF (see below).
+Media Composer is much more flexible if you wrap the MXF file in an AAF (see below).
 
 For examples of the conform workflow, see: [VFX Subclipping relink](https://www.youtube.com/watch?app=desktop&v=gbReqyofLLE).
 
 ## AVID Media Composer Workflows
 
-Deciding on whether to create Op1a vs. OpAtom does depend on which version of media composer you are using. Newer ones tend to prefer op-atom, but you should check with your editor.
+Whether to create Op1a or OpAtom depends on your Media Composer version. Newer versions tend to prefer OpAtom, but check with your editor.
 For details on creating MXF files, see [OpAtom](EncodeDNXHD.html#op-atom-mxf) and [Op1a](EncodeDNXHD.html#op1a-mxf).
 
-Part of the decision is whether you want a single file to also contain the audio, and whether you want to additionally use AAF files (see below).
+The decision also depends on whether a single file should contain the audio, and whether you also want AAF files (see below).
 
-If an AVID imports a media file with no timecode, it will default to 01:00:00:00.
-For this reason it can be desirable to do one of the above approaches, but do work with editorial to confirm what they would like.
+If Avid imports a media file with no timecode, it will default to 01:00:00:00.
+For this reason, use one of the timecode approaches above, and confirm with editorial which they prefer.
 
-[OpAtom](EncodeDNXHD.html#op-atom-mxf) files do not get directly imported into the AVID, instead you copy them directly into the /Users/Shared/AvidMediaComposer/Avid MediaFiles/MXF/{NUMBER} folder (e.g. /Users/Shared/AvidMediaComposer/Avid MediaFiles/MXF/2) on MacOS or C:\Avid MediaFiles\MXF\{NUMBER} on windows. You can make a higher number, but Media Composer will also scan existing folders. Media composer will scan for new files and create (or update) a msmMMOB.mdb file, which is a database of the MOB ID's of the files. This can then be dragged into a Avid Bin to import the new files.
+[OpAtom](EncodeDNXHD.html#op-atom-mxf) files are not imported directly into Avid. Instead, copy them into the `/Users/Shared/AvidMediaComposer/Avid MediaFiles/MXF/{NUMBER}` folder (for example `/Users/Shared/AvidMediaComposer/Avid MediaFiles/MXF/2`) on macOS or `C:\Avid MediaFiles\MXF\{NUMBER}` on Windows. You can use a higher number, but Media Composer also scans existing folders. Media Composer scans for new files and creates (or updates) an `msmMMOB.mdb` file, a database of the files' MOB IDs. Drag this into an Avid bin to import the new files.
 
-NOTE, there is also an associated folder called UME - /Users/Shared/AvidMediaComposer/Avid MediaFiles/UME/{NUMBER} that can take [Op1a](EncodeDNXHD.html#op1a-mxf) files. However, with recent testing (version 2023.8.2.58057.0), the metadata does not reliably get imported.
+There is also an associated folder, `/Users/Shared/AvidMediaComposer/Avid MediaFiles/UME/{NUMBER}`, that can take [Op1a](EncodeDNXHD.html#op1a-mxf) files. However, in recent testing (version 2023.8.2.58057.0), the metadata was not reliably imported.
 
 ## AAF Creation
 
-If you are tightly integrating your pipeline into an AVID workflow, you should checkout [pyaaf2](https://github.com/markreidvfx/pyaaf2). In particular the [Embedding footage example](https://pyaaf.readthedocs.io/en/latest/quickstart.html#embedding-footage) which does allow you to specify the tape-name, but also the [OTIO To Multi AAF Transcode example](https://github.com/markreidvfx/otio_to_multi_aaf_alab_example) which using OTIO and pyaaf2 to create a AAF file from an OTIO file, showing a full conformed AAF file.
+If you are tightly integrating your pipeline into an Avid workflow, you should check out [pyaaf2](https://github.com/markreidvfx/pyaaf2). In particular the [Embedding footage example](https://pyaaf.readthedocs.io/en/latest/quickstart.html#embedding-footage) which lets you specify the tape name, and the [OTIO To Multi AAF Transcode example](https://github.com/markreidvfx/otio_to_multi_aaf_alab_example) which uses OTIO and pyaaf2 to create an AAF file from an OTIO file, showing a fully conformed AAF.
 
-Ideally with AAF files, you would be importing MXF files (like the example above) to minimize the import time to the AVID (so it doesn't require any media transcoding).
+Ideally, an AAF should reference MXF files (like the example above), so Avid imports it without transcoding.
 
-A simple example of this is to convert all your clips to raw DNxHD files, e.g.:
+A simple example is to convert all your clips to raw DNxHD files:
 
 ```console
 ffmpeg -y -i <INPUTFILE> -pix_fmt yuv422p \
@@ -242,7 +240,7 @@ for filename in sys.argv[1:]:
     # mob.import_audio_essence("sample.wav", edit_rate) #Modify if you have audio too.
 ```
 
-In this simplistic example, we are overwriting the Shot and Scene metadata columns, which should then show up in the bin, when the resulting AAF files are dragged into a bin. For a more complex version of this see: [aaf_embed_media_tool](https://github.com/markreidvfx/pyaaf2/blob/main/examples/aaf_embed_media_tool.py).
+In this simplistic example, we overwrite the Shot and Scene metadata columns, which should then show up in the bin when the resulting AAF files are dragged into it. For a more complex version of this see: [aaf_embed_media_tool](https://github.com/markreidvfx/pyaaf2/blob/main/examples/aaf_embed_media_tool.py).
 
 ## See Also
 
