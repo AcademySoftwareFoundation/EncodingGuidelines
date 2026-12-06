@@ -80,9 +80,7 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 -c:v li
 
 ## Recommended Flags
 
-```console
--crf 22 -quality good -b:v 0  -cpu-used 2 -row-mt 1 
-```
+The example above uses these flags:
 
 | Flag | Description |
 | --- | --- |
@@ -104,10 +102,10 @@ If you are trying to map crf values from H.264, [VS_Fan](http://forum.doom9.net/
 vp9_crf (x264_crf) = 1.98 * x264_crf - 14.46
 ```
 
-| ![](enctests/reference-results/vp9-crf-test-encode_time.png)  This is showing CRF values against encoding time. |
-| ![](enctests/reference-results/vp9-crf-test-filesize.png) This is showing CRF values against file size. |
-| ![](enctests/reference-results/vp9-crf-test-vmaf_harmonic_mean.png) This is showing CRF values against VMAF harmonic mean. |
-| ![](enctests/reference-results/vp9-crf-test-psnr_y_harmonic_mean.png) This is showing CRF values against PSNR Y harmonic mean. |
+| ![](enctests/reference-results/vp9-crf-test-encode_time.png)  CRF values against encoding time. |
+| ![](enctests/reference-results/vp9-crf-test-filesize.png) CRF values against file size. |
+| ![](enctests/reference-results/vp9-crf-test-vmaf_harmonic_mean.png) CRF values against VMAF harmonic mean. |
+| ![](enctests/reference-results/vp9-crf-test-psnr_y_harmonic_mean.png) CRF values against PSNR Y harmonic mean. |
 
 ### Speed Comparison
 
@@ -116,7 +114,7 @@ Below is a comparison of different speed rates, with and without `-row-mt 1`, wi
 This shows that `-row-mt` gives an almost identical result, and can be up to twice as fast (for `-cpu-used 0`).
 At this CRF value, even `-cpu-used 4` still gives good quality.
 
-| ![](enctests/reference-results/vp9-speed-tests-encode_time.png)  This is showing speed against encoding time. |
-| ![](enctests/reference-results/vp9-speed-tests-filesize.png) This is showing speed values against file size. |
-| ![](enctests/reference-results/vp9-speed-tests-vmaf_harmonic_mean.png) This is showing speed values against VMAF harmonic mean. |
-| ![](enctests/reference-results/vp9-speed-tests-psnr_y_harmonic_mean.png) This is showing speed values against PSNR Y harmonic mean. |
+| ![](enctests/reference-results/vp9-speed-tests-encode_time.png)  Speed values against encoding time. |
+| ![](enctests/reference-results/vp9-speed-tests-filesize.png) Speed values against file size. |
+| ![](enctests/reference-results/vp9-speed-tests-vmaf_harmonic_mean.png) Speed values against VMAF harmonic mean. |
+| ![](enctests/reference-results/vp9-speed-tests-psnr_y_harmonic_mean.png) Speed values against PSNR Y harmonic mean. |
