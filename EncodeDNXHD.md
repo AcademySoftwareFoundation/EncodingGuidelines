@@ -17,16 +17,16 @@ parent: Codec Comparisons
 {:toc}
 </details>
 
-Avid [DNxHD](https://en.wikipedia.org/wiki/Avid_DNxHD) ("Digital Nonlinear Extensible High Definition") is a lossy post-production codec that is intended for use for editing as well as a presentation format.
+Avid [DNxHD](https://en.wikipedia.org/wiki/Avid_DNxHD) ("Digital Nonlinear Extensible High Definition") is a lossy post-production codec intended for editing and as a presentation format.
 
-There are a number of pre-defined resolutions, frame-rates and bit-rates that are supported, see [AVID Resolutions](#dnxhd-profiles) for a list, and these are commonly requested by Editorial. However, we recommend using the DNxHR version of the codec, since it allows quite a bit more flexibility for larger image sizes than HD, more flexible frame rates and bit-rates of up to 3730Mbit/s (See  [DNxHR-Codec-Bandwidth-Specifications](https://avid.secure.force.com/pkb/articles/en_US/White_Paper/DNxHR-Codec-Bandwidth-Specifications) ).
+A fixed set of resolutions, frame rates and bit rates is supported; see [AVID Resolutions](#dnxhd-profiles) for a list, and these are commonly requested by Editorial. However, we recommend using the DNxHR version of the codec, since it supports image sizes larger than HD, more flexible frame rates and bit rates of up to 3730Mbit/s (see [DNxHR-Codec-Bandwidth-Specifications](https://avid.secure.force.com/pkb/articles/en_US/White_Paper/DNxHR-Codec-Bandwidth-Specifications)).
 
-Supported pixel formats: yuv422p yuv422p10le yuv444p10le gbrp10le
+Supported pixel formats: `yuv422p`, `yuv422p10le`, `yuv444p10le`, `gbrp10le`
 
 {: .note }
 > The Y'CbCr examples on this page use `zscale` for the RGB to Y'CbCr conversion. Earlier versions used
-> `scale` (libswscale), which on every FFmpeg version centres the 4:2:2 chroma while the formats here assume it is
-> co-sited (half a pixel off, and in MXF labelled co-sited), and puts white at 943 instead of 940 from 10-bit
+> `scale` (libswscale), which on every FFmpeg version centers the 4:2:2 chroma while the formats here assume it is
+> co-sited (half a pixel off, and in MXF labeled co-sited), and puts white at 943 instead of 940 from 10-bit
 > sources. See [Chroma Siting](ChromaSiting.html) and [FFmpeg zscale Filter](EncodeZscale.html). If your FFmpeg has no
 > `zscale`, see the fallback in [FFmpeg Version Changes](FFmpegChanges.html#recommended-commands).
 
@@ -77,9 +77,9 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 -c:v dn
 | dnxhr_hqx | High Quality, 10-bit | 4 | Y'CbCr 4:2:2  (yuv422p10) | 12 (*) | 5.5:1 |
 | dnxhr_444 | DNxHR 4:4:4 | 5 | Y'CbCr 4:4:4 or RGB  (yuv444p10, gbrp10) | 12 (*) | 4.5:1 |
 
-There really are not any significant flags to be used, since the quality is adjusted automatically to fit the compression ratio. Similarly the bit-rate flag has no impact on this. For more Bit-rate control, see the [DNxHD settings](#dnxhd-profiles) below.
+There are no significant flags, since quality is adjusted automatically to fit the compression ratio, and the bit-rate flag has no effect. For more bit-rate control, see the [DNxHD settings](#dnxhd-profiles) below.
 
-(*) The 12-bit depth is what the codec can support, but does not appear to be supported by FFmpeg, since the encoding only allows 10-bit image data to be encoded.
+(*) The codec supports 12-bit, but FFmpeg only encodes 10-bit image data.
 
 ### DNxHR resolutions
 
@@ -97,7 +97,7 @@ on FFmpeg 9.0.2:
 
 This is the difference from DNxHD, which only accepts four frame sizes; see [DNxHD Profiles](#dnxhd-profiles).
 
-NOTE, we have sometimes seen incompatibility issues with DNxHD Quicktimes not being read by Black Magic devices (e.g. the HyperDeck Studio), so there may be cases where you will need to use Resolve or Adobe Media Encoder to create compatible media.
+Note: we have sometimes seen DNxHD QuickTime files that Blackmagic devices (e.g. the HyperDeck Studio) could not read, so there may be cases where you will need to use Resolve or Adobe Media Encoder to create compatible media.
 
 ## FFmpeg RGB support
 
@@ -138,7 +138,7 @@ ffmpeg -y -framerate 24 -i inputfile.%04d.png -frames:v 100 \
 
 ## AVID friendly MXF
 
-There are two types of MXF files, Op-atom and OP1a. Op-atom is designed for a single piece of media, whether it's audio or video, so a clip with both would be split into two sections. OP1a is a streaming format, where the audio and video streams are interleaved (see [MXF](https://web.archive.org/web/20121119151859/http://www.avid.com/static/resources/common/documents/mxf.pdf)).
+There are two types of MXF files, OP-Atom and OP1a. OP-Atom is designed for a single piece of media, whether it's audio or video, so a clip with both would be split into two sections. OP1a is a streaming format, where the audio and video streams are interleaved (see [MXF](https://web.archive.org/web/20121119151859/http://www.avid.com/static/resources/common/documents/mxf.pdf)).
 
 ### OP1a MXF
 
@@ -183,11 +183,11 @@ ffmpeg -y -framerate 24 -start_number 2500 -i inputfile.%04d.png  -frames:v 100 
     outputfile.mxf
 ```
 
-These can be imported directly into the AVID, although it will need to do some unpacking. For the fastest import you probably want to use OpAtom (see below). If you want to import with a reel-name, wrapping the file in an AAF (see [AAF Creation](EditorialWorkflow.html#aaf-creation)) is the recommended approach.
+These can be imported directly into Avid, although it will need to do some unpacking. For the fastest import you probably want to use OP-Atom (see below). If you want to import with a reel-name, wrapping the file in an AAF (see [AAF Creation](EditorialWorkflow.html#aaf-creation)) is the recommended approach.
 
 ### OP-Atom MXF
 
-AVID prefer deliveries in MXF using the Avid OP-Atom format. Generating the OP-Atom format used to be a separate application, but it's now integrated into FFmpeg. This works for a single piece of media (i.e. just video, or audio, not both).
+Avid prefers deliveries in MXF using the OP-Atom format. Generating OP-Atom used to need a separate application, but FFmpeg now does it. This works for a single piece of media (i.e. just video, or audio, not both).
 
 <!---
 name: test_dnxhd_opatom_mxf
@@ -229,7 +229,7 @@ ffmpeg -y -framerate 24 -i inputfile.%04d.png -frames:v 100 \
        outputfile.mxf
  ```
 
-Typically you will want "MY CLIP" to match the outputfile, but it's not necessary. Also note, that if you want a reel-name to also be on the clip that you will need to wrap the MXF file in an AAF (see [AAF Creation](EditorialWorkflow.html#aaf-creation)) to get the extra metadata imported.
+Typically you will want "MY CLIP" to match the outputfile, but it's not necessary. To get a reel name on the clip, wrap the MXF file in an AAF (see [AAF Creation](EditorialWorkflow.html#aaf-creation)) so the extra metadata is imported.
 
  See [https://johnwarburton.net/blog/?p=50731](https://johnwarburton.net/blog/?p=50731)
 
@@ -244,7 +244,7 @@ incompatible with DNxHD" followed by the list of combinations your build accepts
 3840x2160 at 175M were rejected, as was 1920x1080 at 100M). For any other frame size use DNxHR; see
 [DNxHR resolutions](#dnxhr-resolutions).
 
-Below is an example of DNxHD at 175Mbps at yuv422p10 at resolution 1920x1080.
+Example of DNxHD at 175Mbps, `yuv422p10`, 1920x1080:
 
 <!---
 name: test_dnxhd_profile
@@ -282,7 +282,7 @@ ffmpeg -y -framerate 24 -i inputfile.%04d.png -frames:v 100 \
       outputfile.mov
 ```
 
-Other combinations of resolution, bitrate and format are below. They are the list FFmpeg prints (9.0.2), grouped
+The table lists every combination FFmpeg 9.0.2 prints, grouped
 by Avid compression ID (CID), with the bytes per frame from `libavcodec/dnxhddata.c`.
 
 Each variant writes a fixed number of bytes per frame, and `-b:v` only chooses the variant: FFmpeg does not check the
