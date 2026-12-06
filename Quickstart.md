@@ -15,14 +15,14 @@ title: Encoding Cheatsheet
 {:toc}
 </details>
 
-This is a cheatsheet for encoding best practices for VFX/Animation production. For each section there are more detailed sections on why these settings are picked, and notes on what parameters you may want to change.
+This is a cheatsheet for encoding best practices for VFX/Animation production. Each section links to pages that explain why these settings were chosen and which parameters you may want to change.
 
 The commands on this page were tested with FFmpeg 6.0 and 9.0. Color handling changed in FFmpeg 7.1, and these
 commands give the same result either side of it; see [FFmpeg Version Changes](FFmpegChanges.html).
 
 ## H.264 Encoding from an image sequence for Web Review
 
-If you are encoding from an [image sequence](FfmpegInputs.html) (e.g. imagefile.0000.png imagefile.0001.png ...) to H.264 using ffmpeg, we recommend:
+If you are encoding from an [image sequence](FfmpegInputs.html) (e.g. `imagefile.0000.png`, `imagefile.0001.png`, ...) to H.264 using `ffmpeg`, we recommend:
 
 <!---
 name: test_quickstart
@@ -67,35 +67,35 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -pix_fmt yuv420p10le 
 > -vf "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=iec61966-2-1:colorspace=bt709:range=tv"
 > ```
 >
-> `setparams` labels the matrix and range here as well as the primaries and transfer: before FFmpeg 7.0, `scale` does not label its output frames, and ProRes then writes an unspecified matrix in its frame header even with `-colorspace bt709` (measured on 6.0 to 9.0.2 with `tests/colour_flags_matrix.py`). That gives the right tags on every version, with or without the four `-color_*` flags, but it is less accurate: from 10-bit and 16-bit sources libswscale puts white at 943 instead of 940 (at 10-bit), and it centres the 4:2:2/4:2:0 chroma rather than co-siting it. See [FFmpeg zscale Filter](EncodeZscale.html) and [Chroma Siting](ChromaSiting.html) for the measurements.
+> `setparams` labels the matrix and range here as well as the primaries and transfer: before FFmpeg 7.0, `scale` does not label its output frames, and ProRes then writes an unspecified matrix in its frame header even with `-colorspace bt709` (measured on 6.0 to 9.0.2 with `tests/colour_flags_matrix.py`). That gives the right tags on every version, with or without the four `-color_*` flags, but it is less accurate: from 10-bit and 16-bit sources libswscale puts white at 943 instead of 940 (at 10-bit), and it centers the 4:2:2/4:2:0 chroma rather than co-siting it. See [FFmpeg zscale Filter](EncodeZscale.html) and [Chroma Siting](ChromaSiting.html) for the measurements.
 
 | Flag | Description |
 | --- | --- |
-| **-framerate 24** | means 24 frames per second for the png files. |
-| **-start_number** 1 | The frame sequence starts from frame 1 (defaults to 0) |
-| **-i inputfile.%04d.png** | the %04d means the file sequence will be padded to 4 digits, i.e. 0000, 0001, 0002, etc. It is the same syntax supported by the C printf function. |
-| **[-frames:v](https://ffmpeg.org/ffmpeg.html#toc-Video-Options) 100** | is optional, but allows you to specify how many frames to encode, otherwise it will encode the entire frame range. There is an obsolete alias flag `-vframes` which will be retired. |
-| **-c:v libx264** | use the H.264 encoding library (libx264) |
-| **-preset slower** | a reasonably high quality preset, which will run slow, but not terribly slow. |
+| **-framerate 24** | 24 frames per second for the PNG files. |
+| **-start_number** 1 | The frame sequence starts at frame 1 (the default is 0). |
+| **-i inputfile.%04d.png** | `%04d` pads the frame number to 4 digits (0000, 0001, 0002, ...), using the same syntax as the C `printf` function. |
+| **[-frames:v](https://ffmpeg.org/ffmpeg.html#toc-Video-Options) 100** | is optional. It sets how many frames to encode; without it, the entire frame range is encoded. The obsolete alias `-vframes` will be retired. |
+| **-c:v libx264** | use the H.264 encoding library (`libx264`) |
+| **-preset slower** | a high-quality preset that is slow, but not terribly so. |
 | **-pix_fmt yuv420p10le** | 4:2:0 10-bit. 10-bit avoids most of the banding of 8-bit at a similar file size. Safari, Chrome and Firefox played 10-bit H.264 in our tests on macOS; other platforms have not been retested, so if a file has to play everywhere use `-pix_fmt yuv420p` (8-bit). See [H.264 Bitdepth](Encodeh264.html#h264-bitdepth). For better quality in RV or other desktop tools use `-pix_fmt yuv444p10le`. |
 | **-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc iec61966-2-1** | The color tags for the file: limited range (64-940 at 10-bit), BT.709 matrix, BT.709 primaries and the sRGB transfer function. The filter chain already sets all four (see below), so these are not needed, but they are harmless. Do not rely on them alone: before FFmpeg 7.1 they do not change the conversion, and from 7.1 `-color_primaries` and `-color_trc` are ignored. See [FFmpeg Version Changes](FFmpegChanges.html). |
-| **-movflags +faststart** | `faststart` reorganizes the MP4 file so that it doesn't have to read the whole file to start playback, useful for streaming. It can add a second or so to do this, since it does require re-writing the file. |
+| **-movflags +faststart** | `faststart` reorganizes the MP4 file so that a player doesn't have to read the whole file to start playback, which is useful for streaming. It can add a second or so to the encode, because the file is rewritten. |
 
-**-vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"** converts the RGB images to Y'CbCr with the zscale filter, then labels the result:
+**-vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"** converts the RGB images to Y'CbCr with the `zscale` filter, then labels the result:
 
 | Setting | Description |
 | --- | --- |
-| *(no input settings)* | zscale reads the input from the frames: RGB images (PNG, TIFF, DPX, EXR) are always full range, and JPEG and video sources carry their own tags. Only describe the input for a source with no tags; see [Sources without tags](EncodeZscale.html#sources-without-tags). |
+| *(no input settings)* | `zscale` reads the input from the frames: RGB images (PNG, TIFF, DPX, EXR) are always full range, and JPEG and video sources carry their own tags. Only describe the input for a source with no tags; see [Sources without tags](EncodeZscale.html#sources-without-tags). |
 | **matrix=709** | convert to Y'CbCr with the BT.709 matrix, and tag the frames as BT.709. |
 | **range=limited** | the outgoing video uses the limited (studio) range, which is the standard for web playback. |
 | **filter=lanczos** | the filter used to subsample the chroma to 4:2:0 (zscale's default, `bilinear`, is softer). |
 | **setparams=color_primaries=bt709:color_trc=iec61966-2-1** | tag the frames with the BT.709 primaries and sRGB transfer function. This does not change the pixels; the encoder copies the tags into the file. |
 
-Setting the matrix is the important part. Without a filter that sets it, FFmpeg before 7.1 converts with the BT.601 matrix, a standard definition spec from the last century, and not suitable for sRGB or HD displays. From 7.1, `-colorspace bt709` on its own does switch the conversion to BT.709, but through libswscale, and the primaries and transfer function are lost. The filter chain above gives the same, correct, result on every version we tested.
+Setting the matrix is the important part. Without a filter that sets it, FFmpeg before 7.1 converts with the BT.601 matrix, a standard-definition spec from the last century that is not suitable for sRGB or HD displays. From 7.1, `-colorspace bt709` on its own does switch the conversion to BT.709, but through libswscale, and the primaries and transfer function are lost. The filter chain above gives the same, correct result on every version we tested.
 
 The input side is deliberately left to zscale. Earlier versions of this page forced it (`in_color_matrix=bt709`), which made no difference to RGB images but gave JPEG sequences a visible hue and saturation shift, because JPEGs are BT.601; forcing the input range to full does the same kind of damage to video sources. See [Sources without tags](EncodeZscale.html#sources-without-tags).
 
-Separately, if you are converting from exr's in other colorspaces, **please use [OCIO](https://opencolorio.org/) to do the color space conversions.** [oiiotool](https://openimageio.readthedocs.io/en/latest/oiiotool.html) is an excellent open-source tool for this. But there is now also an OCIO filter for FFmpeg (see [FFmpeg OCIO Filter](FfmpegOcio.html)).
+Separately, if you are converting from EXRs in other color spaces, **please use [OCIO](https://opencolorio.org/) for the color space conversions.** [oiiotool](https://openimageio.readthedocs.io/en/latest/oiiotool.html) is an excellent open-source tool for this. FFmpeg also now has an OCIO filter (see [FFmpeg OCIO Filter](FfmpegOcio.html)).
 
 For more details see:
 
@@ -132,7 +132,7 @@ For more details, including HDR, resizing, and slates and burn-ins, see [FFmpeg 
 
 ## ProRes 422 encoding with FFmpeg
 
-Unlike H.264 and DNxHD, ProRes is a reverse-engineered codec. However, in many cases ffmpeg can produce adequate results. There are a number of codecs, we recommend the prores_ks one. If you are running on MacOS we would recommend using [prores_videotoolbox](EncodeProres.html#prores_videotoolbox) which is using the official Apple ProRes library and is hardware accelerated.
+Unlike H.264 and DNxHD, ProRes is a reverse-engineered codec. However, in many cases `ffmpeg` can produce adequate results. There are several ProRes encoders; we recommend `prores_ks`. If you are running on macOS we recommend [prores_videotoolbox](EncodeProres.html#prores_videotoolbox), which uses the official Apple ProRes library and is hardware accelerated.
 
 <!---
 name: test_proresquickstart
@@ -167,8 +167,8 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png \
 | --- | --- |
 | **-vf "zscale=...,setparams=..."** | Convert to BT.709 Y'CbCr and tag it, as for [H.264 above](#h264-encoding-from-an-image-sequence-for-web-review). ProRes takes its color tags from the frames, so no `-color_*` flags are needed. |
 | **-profile:v 3** | ProRes 422 HQ; see the [profile list](EncodeProres.html#prores_ks-profile) |
-| **-pix_fmt yuv422p10le** | Convert to 10-bit Y'CbCr 4:2:2 |
-| **-vendor apl0** | Treat the file as if it was created by the Apple ProRes encoder (even though it isn't), helps some tools correctly read the Quicktime |
+| **-pix_fmt yuv422p10le** | Convert to 10-bit Y'CbCr 4:2:2. |
+| **-vendor apl0** | Treat the file as if it were created by the Apple ProRes encoder (even though it isn't). This helps some tools read the QuickTime file correctly. |
 
 For ProRes 4444 (4:4:4, optionally with alpha), use `-profile:v 4444` with `-pix_fmt yuv444p10le`
 (`yuva444p10le` for alpha); see the [ProRes](EncodeProres.html) page.
