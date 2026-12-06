@@ -60,22 +60,16 @@ FFmpeg version, see [FFmpeg Version Changes](FFmpegChanges.html).
 
 \* HEVC support in browsers is inconsistent. It works in Safari, Firefox and Chrome on macOS. It works in Firefox and Chrome on Linux. It works in Firefox on Windows, but not in Chrome on Windows. In many cases it also needs GPU support and correct configuration.
 
-For a high-level comparison we encoded four sets of media using our recommended settings, all with the aim of getting a VMAF score above 98 (`chimera_wind`, the hardest clip, gets 96.6 to 97.9 except with ProRes and DNxHD). `libx264`, `libsvtav1` and `libvpx-vp9` were all encoded at 4:2:0, and DNxHD and ProRes at 10-bit 4:2:2.
-
-For details on codec flags, and how we picked the parameters, see the page for each codec.
+For a high-level comparison we encoded four sets of media using our recommended settings, aiming for a VMAF score above 98 (`chimera_wind`, the hardest clip, gets 96.6 to 97.9 except with ProRes and DNxHD). `libx264`, `libsvtav1` and `libvpx-vp9` were encoded at 4:2:0, and DNxHD and ProRes at 10-bit 4:2:2. For codec flags, and how we picked the parameters, see each codec's page.
 
 | ![](enctests/reference-results/codec-test-encode_time.png)  Comparing encoding time for codecs applied to different media. |
 | ![](enctests/reference-results/codec-test-filesize.png) Comparing file size for codecs applied to different media. |
 | ![](enctests/reference-results/codec-test-vmaf_harmonic_mean.png) Comparing VMAF score for codecs applied to different media. |
 | ![](enctests/reference-results/codec-test-psnr_y_harmonic_mean.png) Comparing PSNR-Y harmonic mean for codecs applied to different media.|
 
-## Uncompressed containers
-
-[Y4M](https://wiki.multimedia.cx/index.php/YUV4MPEG2) (YUV4MPEG2) is a simple container for uncompressed Y'CbCr data: a plain header followed by raw frames.
-
 ## Uncompressed Codecs
 
-FFmpeg supports a few uncompressed codecs that are useful for testing. We don't recommend any of them for day-to-day use.
+FFmpeg supports a few uncompressed codecs that are useful for testing. We don't recommend any of them for day-to-day use. For uncompressed Y'CbCr there is also [Y4M](https://wiki.multimedia.cx/index.php/YUV4MPEG2) (YUV4MPEG2), a simple container: a plain header followed by raw frames.
 
 | Codec | Description | Pix Fmt | Notes |
 |:----------|:-----------|:-----------|:-----------|
@@ -95,10 +89,7 @@ These codecs may be worth considering later.
 | hap | HAP and HAPQ codec | rgba | [HAP](https://hap.video/using-hap.html) - Fast GPU decompression, at the expense of file size |
 | LCEVC | | | [Low Complexity Enhancement Video Coding](https://docs.v-nova.com/v-nova/lcevc/reference-applications/ffmpeg) |
 
-See:
-
-* <https://blog.frame.io/2017/02/13/compare-50-intermediate-codecs/>
-
 ### See Also
 
+* <https://blog.frame.io/2017/02/13/compare-50-intermediate-codecs/>
 * Another reference for encoding options is the [FFmpeg VFX encoding wiki page](https://trac.ffmpeg.org/wiki/Encode/VFX), although it is a little out of date.
