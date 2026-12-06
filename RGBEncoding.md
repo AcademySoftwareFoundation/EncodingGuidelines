@@ -16,9 +16,7 @@ parent: Encoding Overview
 {:toc}
 </details>
 
-You do not *have* to encode into Y'CbCr: a number of codecs support RGB directly.
-
-It lowers compression efficiency a little, but removes any concern that the Y'CbCr conversion affects the imagery.
+You do not *have* to encode into Y'CbCr: a number of codecs support RGB directly. It lowers compression efficiency a little, but removes any concern that the Y'CbCr conversion affects the imagery.
 
 | Codec Family | FFmpeg encoder | Bit depth | `pix_fmt` | Web Support |
 | ------------ | ------------ | ------------ | ------------ | ------------ |
@@ -32,19 +30,15 @@ It lowers compression efficiency a little, but removes any concern that the Y'Cb
 
 ## H.264 RGB Encoding
 
-H.264 supports RGB encoding, which may be preferable in some situations.
-
-Use the encoder:
+FFmpeg offers x264's RGB encoding through the separate `libx264rgb` encoder (`bgr0`, `bgr24` or `rgb24` in, stored
+as `gbrp`):
 
 ```console
 -c:v libx264rgb
 ```
 
-It has no web browser support, but some players, such as RV, support it in a limited way.
-
-The x264 library can encode RGB, but FFmpeg only offers it through the separate `libx264rgb` encoder (`bgr0`, `bgr24`
-or `rgb24` in, stored as `gbrp`). `-c:v libx264` has no RGB pixel formats: asking it for `-pix_fmt rgb24` or `-pix_fmt gbrp`
-does not fail: it logs "Incompatible pixel format ... auto-selecting format 'yuv444p'" and writes Y'CbCr 4:4:4 instead.
+It has no web browser support, but some players, such as RV, support it in a limited way. `-c:v libx264` has no RGB
+pixel formats: asking it for `-pix_fmt rgb24` or `-pix_fmt gbrp` does not fail: it logs "Incompatible pixel format ... auto-selecting format 'yuv444p'" and writes Y'CbCr 4:4:4 instead.
 Tested on FFmpeg 6.1.6, 7.1.5, 8.1, 9.0.2 and 9.1.
 
 ## mjpeg RGB Encoding
