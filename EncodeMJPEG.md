@@ -105,9 +105,9 @@ and then stitch them together with:
 ffmpeg -f image2 -framerate 24 -i JPEGFILES.%05d.jpg -vcodec copy outputfile.mov
 ```
 
-This gives you finer-grained control over the quality setting, but less control over the JPEG compression, since the output is always YUV420, whereas FFmpeg gives you more control.
-It is hard to get an exact mapping between the `-qscale` setting and JPEG quality. The best `-qscale` setting, 2, roughly maps to a JPEG quality of 86%.
-If you need higher quality than 86%, use this approach. Settings below 95% do produce artifacts, so use this approach only if you *have* to use JPEG; a 10-bit encoder would be better.
+This gives you finer-grained control over the quality setting, but less control over the JPEG compression, since the output is always YUV420, whereas FFmpeg gives you more.
+
+An exact mapping between `-qscale` and JPEG quality is hard to get: the best `-qscale` setting, 2, roughly maps to a JPEG quality of 86%, so for higher quality use this approach. Settings below 95% do produce artifacts, so use it only if you *have* to use JPEG; a 10-bit encoder would be better.
 
 Below is a comparison of JPEG compression against file size for a 200-frame HD image sequence.
 ![](enctests/reference-results/mjpeg-compression-tests-filesize.png)
