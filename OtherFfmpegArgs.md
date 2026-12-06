@@ -103,11 +103,6 @@ FFmpeg has a very large number of filters (see [FFmpeg filters](https://ffmpeg.o
 ffmpeg -i LEFT -i RIGHT -filter_complex framepack=frameseq OUTPUT
 ```
 
-### stereo3d
-
-<https://www.ffmpeg.org/ffmpeg-filters.html#toc-stereo3d>
-Re-pack an existing stereo movie into a different format.
-
 ### SMPTE HD bars
 
 Creates a [SMPTE HD colorbars](https://en.wikipedia.org/wiki/SMPTE_color_bars) image. The `smptehdbars` source
@@ -240,12 +235,6 @@ Each number is the fraction of samples in that plane that are exactly equal in t
 
 The two images need to be the same resolution and pixel format (at least both RGB or Y'CbCr).
 
-### lut lutrgb and lutyuv
-
-[lut_002c-lutrgb_002c-lutyuv](https://www.ffmpeg.org/ffmpeg-filters.html#toc-lut_002c-lutrgb_002c-lutyuv)
-
-Applies a LUT calculated from an expression to the picture.
-
 ### PSNR
 
 Obtain the average, maximum and minimum PSNR (peak signal-to-noise ratio) between two input videos.
@@ -261,11 +250,9 @@ Will output a line like:
 PSNR y:46.121876 u:50.295497 v:48.852140 average:46.987439 min:45.790238 max:49.754820
 ```
 
-### v360
+### Other filters
 
-Convert 360-degree videos between various formats.
-[v360](https://www.ffmpeg.org/ffmpeg-filters.html#toc-v360)
-
-### vectorscope
-
-[vectorscope](https://www.ffmpeg.org/ffmpeg-filters.html#toc-vectorscope)
+* [stereo3d](https://www.ffmpeg.org/ffmpeg-filters.html#toc-stereo3d): re-pack an existing stereo movie into a different format.
+* [lut, lutrgb and lutyuv](https://www.ffmpeg.org/ffmpeg-filters.html#toc-lut_002c-lutrgb_002c-lutyuv): apply a LUT calculated from an expression to the picture.
+* [v360](https://www.ffmpeg.org/ffmpeg-filters.html#toc-v360): convert 360-degree videos between various formats.
+* [vectorscope](https://www.ffmpeg.org/ffmpeg-filters.html#toc-vectorscope)
