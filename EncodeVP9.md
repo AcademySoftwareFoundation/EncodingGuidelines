@@ -80,7 +80,9 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 -c:v li
 
 ## Recommended Flags
 
-The example above uses these flags:
+```console
+-crf 22 -quality good -b:v 0  -cpu-used 2 -row-mt 1 
+```
 
 | Flag | Description |
 | --- | --- |
