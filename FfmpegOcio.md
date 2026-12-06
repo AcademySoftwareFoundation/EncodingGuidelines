@@ -24,11 +24,11 @@ If you are encoding to Y'CbCr, you should perform the OCIO conversion in an RGB 
 ocio=...:format=rgb48,format=rgb48le,zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1
 ```
 
-* **`setparams` is essential here.** The OCIO filter changes the pixels but not the frame's color tags, and FFmpeg 9.0 tags EXR frames as linear. Without `setparams`, the file is labeled with a linear transfer function and no primaries, whatever display transform you applied. The earlier examples on this page did exactly that.
+* **`setparams` is essential here.** The OCIO filter changes the pixels but not the frame's color tags, and FFmpeg 9.0 tags EXR frames as linear. Without `setparams`, the file is labeled with a linear transfer function and no primaries, whatever display transform you applied.
 * **`zscale` rather than `scale`.** libswscale puts white about 3 code values (10-bit) too high, as on the other pages; see [Color range accuracy](EncodeSwsScale.html#color-conversion-use-zscale).
 * **`format=rgb48le` between the two filters** works around a crash in FFmpeg 8.1 and 9.0, which segfault when `zscale` follows the OCIO filter directly (tested on 8.1 and 9.0.2). It changes nothing (`rgb48` already is `rgb48le`), and FFmpeg 9.1, which has the format negotiation rework, does not need it; see [Building ffmpeg with OCIO support](#building-ffmpeg-with-ocio-support).
 
-Measured on 9.0 against the OCIO filter's own RGB output (ACES sRGB display transform, H.264 4:2:0 10-bit, `-crf 18`): the earlier `scale` version was white +3.0, mean error 1.7, tagged linear transfer with no `colr` atom; the `zscale` version is white 0.0, mean error 1.3, tagged BT.709/sRGB (`colr` `nclc 1/13/1`).
+Measured on 9.0 against the OCIO filter's own RGB output (ACES sRGB display transform, H.264 4:2:0 10-bit, `-crf 18`): this chain gives white 0.0, mean error 1.3 and BT.709/sRGB tags (`colr` `nclc 1/13/1`). With `scale` instead of `zscale` it gave white +3.0, mean error 1.7, a linear transfer tag and no `colr` atom.
 
 ## Example Usage
 
@@ -85,7 +85,7 @@ Then we can convert it back to EXRs:
 ffmpeg -y -i sparks_lossless_h265.mov -threads 0 -vf "zscale=filter=lanczos,format=gbrpf32le,ocio=input=ACEScg:display=Rec.2100-PQ - Display:view=ACES 1.1 - HDR Video (1000 nits & Rec.2020 lim):inverse=1:format=gbrpf32le"  testoutput/testoutput.%04d.exr
 ```
 
-`zscale` converts the Y'CbCr to floating point RGB before the OCIO filter, reading the matrix and range from the file's tags. The earlier version of this command left that conversion to libswscale and put `scale` after the OCIO filter, where it clamps the scene-linear values. Converting a lossless 12-bit PQ movie of an ACEScg frame back (9.0 and 9.1), the median error against the original EXR went from 1.0% to 0.12%, and the brightest value kept from 299 to 707 (the source peaks at 2100; the 1000 nit display transform cannot carry all of it).
+`zscale` converts the Y'CbCr to floating point RGB before the OCIO filter, reading the matrix and range from the file's tags. Leaving that conversion to libswscale, or putting `scale` after the OCIO filter, clamps the scene-linear values. Converting a lossless 12-bit PQ movie of an ACEScg frame back (9.0 and 9.1), the median error against the original EXR is 0.12% with this command and 1.0% with libswscale and `scale`, and the brightest value kept is 707 against 299 (the source peaks at 2100; the 1000 nit display transform cannot carry all of it).
 
 This limits maximum luminance to 1000 nits, but keeps a wide gamut and a higher dynamic range that converts back to linear, which is much better than Rec. 709 or Display P3. It is not as good as the original EXR files, but it still lets you change the exposure.
 
@@ -122,7 +122,7 @@ FFmpeg has its own EXR reader and writer rather than using the OpenEXR library, 
 
 ### What happens to out-of-range values if you do not clamp
 
-The `format` you give the OCIO filter decides whether out-of-range values reach the file. An integer format such as `rgb48` clamps to 0.0 - 1.0 inside the filter. A float format such as `gbrpf32le` (or leaving `format` unset with a float source) keeps them, and `zscale` then writes them into the Y'CbCr as luma outside the 64-940 range (at 10-bit). Clipping happens only at the ends of the code range, 0 and 1023. The encoder will not clamp them either: 0 to 1023 are all valid values in a 10-bit bitstream, and the 64-940 range is a signalling convention rather than something the codec enforces.
+The `format` you give the OCIO filter decides whether out-of-range values reach the file. An integer format such as `rgb48` clamps to 0.0 - 1.0 inside the filter. A float format such as `gbrpf32le` (or leaving `format` unset with a float source) keeps them, and `zscale` then writes them into the Y'CbCr as luma outside the 64-940 range (at 10-bit), clipping only at 0 and 1023. The encoder does not clamp them either: the 64-940 range is a signaling convention, not something the codec enforces.
 
 Gray float RGB converted to 10-bit limited range with `zscale`, then back to 16-bit RGB with `zscale` as a player would (FFmpeg 7.1 and 8.1):
 
@@ -131,7 +131,7 @@ Gray float RGB converted to 10-bit limited range with `zscale`, then back to 16-
 | 10-bit Y' | 0 | 20 | 64 | 502 | 940 | 984 | 1023 | 1023 |
 | Back to 16-bit RGB | 0 | 0 | 0 | 32767 | 65535 | 65535 | 65535 | 65535 |
 
-Values below black and above white survive into the file but the conversion back to RGB clips them, so they are not recoverable in practice. Players that convert differently, or apps that show the raw Y'CbCr, may not treat them the same way. Unless you deliberately want to keep super-whites, set an integer `format` on the OCIO filter so the clamp happens in a known place.
+Values below black and above white survive into the file, but the conversion back to RGB clips them, so they are not recoverable in practice (players that convert differently, or apps that show the raw Y'CbCr, may not treat them the same way). Unless you deliberately want to keep super-whites, set an integer `format` on the OCIO filter so the clamp happens in a known place.
 
 ## Filter order: resizing before or after the OCIO filter
 
@@ -192,16 +192,10 @@ This requires OpenColorIO to be installed and found by `pkg-config`.
 
 Otherwise, see the Docker container build files in the [docker](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/tree/main/docker) directory. In particular the [rocky-ffmpeg-8.1](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/tree/main/docker/rocky-ffmpeg-8.1) directory. There is also a Conan recipe in the [conan](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/tree/main/conan) directory that can be used to build FFmpeg with OCIO support on macOS, Linux and Windows.
 
-One patch did not make it into the FFmpeg 8.1 release: <https://code.ffmpeg.org/FFmpeg/FFmpeg/pulls/21799>. This reworks how the OCIO filter negotiates pixel formats with the filters around it. On the 8.1 release the `format` option is applied too late in negotiation, so downstream filters such as `zscale` can be handed the wrong pixel format, and chains that put a resize *before* the OCIO filter fail to resolve formats at all:
-
-```console
-The following filters could not choose their formats: Parsed_ocio_1
-```
-
-With the patch, those chains negotiate without needing an explicit `format=` to force the issue. It is in FFmpeg 9.1 (commit `26a05be656`, "avfilter/vf_opencolorio: negotiate the output format properly"), where both orderings work without the extra `format=`; 9.0.2 still fails. The build recipes above include this patch.
+**We recommend FFmpeg 9.1 or newer for the OCIO filter.** It includes a [rework of how the filter negotiates pixel formats](https://code.ffmpeg.org/FFmpeg/FFmpeg/pulls/21799) (commit `26a05be656`) that did not make it into the 8.1 release. Without it, `zscale` after `ocio` can crash and a resize before `ocio` fails (see [Filter order](#but-it-has-two-requirements)); 9.0.2 still has both problems. If you cannot move to 9.1 yet, the build recipes above include the patch.
 
 {: .note }
-> On a development build carrying this rework, the resize-before-OCIO chain works where it fails outright on the 8.1 release. The two builds differ by more than this one patch, so the fix is attributed to the development build, not to the patch alone.
+> We measured this on a development build, which differs from the 8.1 release by more than this one patch, so we credit the fix to the build rather than to the patch alone.
 
 ## Timing Tests
 
@@ -284,7 +278,7 @@ The filter graph works in 10-bit 4:4:4 Y'CbCr from the point where the slate and
 * The resize and pad happen after the OCIO filter, on display-referred RGB, so `scale` is safe there and keeps `force_original_aspect_ratio` and `pad`. Resizing first would be faster (see [Filter order](#filter-order-resizing-before-or-after-the-ocio-filter)), but needs `zscale`, which has neither.
 * A last `zscale` subsamples to 4:2:0 for the encoder, and `setparams` sets the primaries and transfer.
 
-Measured on 9.0 with lossless H.264 in place of `-crf 18`: the main video matches the OCIO filter's own RGB output exactly (0 code values, away from the burn-ins), tagged BT.709/sRGB limited range. The earlier version of this graph came out full range, with no primaries or transfer tags, and its luma was out by 3 code values on average even allowing for the range.
+Measured on 9.0 with lossless H.264 in place of `-crf 18`: the main video matches the OCIO filter's own RGB output exactly (0 code values, away from the burn-ins), tagged BT.709/sRGB limited range.
 
 The `filterfile.txt` is as follows:
 
