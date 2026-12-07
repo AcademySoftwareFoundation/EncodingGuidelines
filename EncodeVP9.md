@@ -20,13 +20,14 @@ VP9 is an open-source, royalty-free codec developed by [Google](https://chromium
 
 For general FFmpeg information on VP9, see the [FFmpeg VP9 wiki](https://trac.ffmpeg.org/wiki/Encode/VP9); for HDR encoding, see [Google's VP9 HDR encoding guide](https://developers.google.com/media/vp9/hdr-encoding).
 
-VP9 has browser support in:
+VP9 has browser support in (tested November and December 2026, see [Web Browser Codec Results](tests/codec_web_tests/codec_web_results.html)):
 
-* Chrome - works on all configurations.
-* Edge - works on all configurations.
-* Firefox - works for 8-bit and 10-bit but fails with 12-bit.
-* Opera - works on all configurations.
-* Safari - works for 8-bit and 10-bit but fails on 10-bit 444 and 12-bit RGB.
+* Chrome - works on all configurations on macOS and Windows. On one Linux machine, 8-bit 4:2:0 showed wrong colors and 10-bit 4:2:0 gave no frame.
+* Edge - works on all configurations (Windows and macOS).
+* Firefox - works on all configurations except 12-bit RGB (Windows, macOS and Linux).
+* Opera - works on all configurations (not retested).
+* Safari - on macOS, plays 4:2:0 at 8-bit and 10-bit only; 4:2:2, 4:4:4, RGB and 12-bit fail to decode.
+* iOS - Safari and Chrome on an iPad played no VP9 at all.
 
 VP9 is supported in MP4 and WebM containers, but not in MOV.
 VP9 does support an alpha channel (via the `yuva420p` pixel format).

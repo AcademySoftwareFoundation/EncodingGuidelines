@@ -18,7 +18,7 @@ parent: Codec Comparisons
 
 HEVC/H.265 (High Efficiency Video Coding) is one of the replacements for H.264. It reduces file size by 25-50% compared to H.264 and supports frame formats up to 8K (UHDTV). It also supports HDR; see [HDR Encoding](enctests/HDR_Encoding.html). For more options, see the [FFmpeg H.265 docs](https://trac.ffmpeg.org/wiki/Encode/H.265).
 
-In our tests on macOS, Safari, Chrome and Firefox all played HEVC. On Windows, HEVC decoding is not enabled by default and may need a decoding license from the Microsoft Store (about $1). Browsers generally rely on the operating system or GPU to decode it, so support varies from machine to machine; see the note under [Codecs reviewed](Encoding.html#encode).
+In our tests on macOS, Safari, Chrome and Firefox all played HEVC. On Windows, the Microsoft Store sells an HEVC decoding license (about $1), but the browsers we tested did not need it. On the Windows machine we tested (NVIDIA RTX 5070 Ti), Chrome and Edge played HEVC before we installed it, and with it installed or disabled they gave the same results: Chrome played everything, and Edge only 4:2:0 at 8 and 10-bit. They decode HEVC on the GPU: with the browser's GPU acceleration disabled, Edge played no HEVC. Firefox on Windows, on a PC with an older NVIDIA GTX 980, played only some formats (see [Codecs reviewed](Encoding.html#encode)), and Chrome on Linux played none. Browsers generally rely on the operating system or GPU to decode HEVC, so support varies from machine to machine; see the note under [Codecs reviewed](Encoding.html#encode) and the [Web Browser Codec Results](tests/codec_web_tests/codec_web_results.html).
 
 FFmpeg has four HEVC encoders:
 
