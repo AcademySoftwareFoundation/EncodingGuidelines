@@ -1,11 +1,12 @@
 ---
 layout: default
 nav_order: 6.5
-title: Codec Test Page
+title: Web Browser Codec Test Page
 parent: Test Output
 ---
 
-There is also a [full-screen version of this page](web_compatibility.html).
+There is also a [full-screen version of this page](web_compatibility.html). Results people have submitted from
+different browsers and systems are summarized on [Web Browser Codec Results](codec_web_results.html).
 
 This page shows H.264, HEVC/H.265, VP9 and AV1 at 8, 10 and 12-bit, in Y'CbCr 4:2:0, 4:2:2 and 4:4:4, and in RGB.
 It tests your browser as it loads: for each movie it records whether it plays, whether the colors match the source,
@@ -26,5 +27,6 @@ How it is made:
   encodes two images with the same settings and writes a local A/B viewer (`tests/codec-color-compare/compare.html`)
   that plays the movies in the browser next to the source, or shows FFmpeg's decode of them. It is not published
   here, since the movies come to about 23MB.
+
 
 {% include_relative web_compatibility.html %}
