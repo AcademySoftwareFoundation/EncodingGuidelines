@@ -20,13 +20,15 @@ You do not *have* to encode into Y'CbCr: a number of codecs support RGB directly
 
 | Codec Family | FFmpeg encoder | Bit depth | `pix_fmt` | Web Support |
 | ------------ | ------------ | ------------ | ------------ | ------------ |
-| [H.264](Encodeh264.html) | `libx264rgb` | 8 | rgb | Chrome (8-bit only) |
-| [HEVC/H.265](EncodeHevc.html) | `libx265` | 8 10 12 | rgb rgb-10 rgb-12 | All browsers |
-| [HEVC/H.265](EncodeHevc.html) | `hevc_videotoolbox` | 8 10 | rgb rgb-10 rgb-12 | All browsers |
-| [VP9](EncodeVP9.html) | `libvpx-vp9` | 8 10 12 | rgb rgb-10 rgb-12 | All browsers |
+| [H.264](Encodeh264.html) | `libx264rgb` | 8 | rgb | Chrome, Edge, Firefox on Linux; Safari with wrong colors; fails in Firefox on macOS and Windows |
+| [HEVC/H.265](EncodeHevc.html) | `libx265` | 8 10 12 | rgb rgb-10 rgb-12 | Right colors only in Chrome and Edge on macOS, and Firefox on Linux (not 12-bit) |
+| [HEVC/H.265](EncodeHevc.html) | `hevc_videotoolbox` | 8 10 | rgb rgb-10 rgb-12 | As `libx265` (not tested separately) |
+| [VP9](EncodeVP9.html) | `libvpx-vp9` | 8 10 12 | rgb rgb-10 rgb-12 | Chrome, Edge, Firefox (not 12-bit); not Safari |
 | [MJPEG](EncodeMJPEG.html) | `mjpeg` | 8 | yuv-4:2:2 yuv-4:4:4 (no RGB, see below) | no |
 | [DNxHD](EncodeDNXHD.html) | `dnxhd` | 8 10 | rgb | no |
 | [HTJ2K](EncodeHTJ2K.html) |  | 8 -> 16 | rgb | no |
+
+The web column comes from our [Web Browser Codec Results](tests/codec_web_tests/codec_web_results.html) (November and December 2026: Chrome 157-158, Edge 158, Firefox 140-161, Safari 26.6.2). HEVC RGB plays but with wrong colors in Firefox on macOS and in Safari, with reduced chroma in Chrome on Windows, and not at all in Edge on Windows or Chrome on Linux; Firefox on Windows played only 10-bit, with wrong colors. AV1 RGB (`libaom-av1`) played in Chrome, Edge and Firefox, with wrong colors at 12-bit in Firefox.
 
 ## H.264 RGB Encoding
 
@@ -37,7 +39,7 @@ as `gbrp`):
 -c:v libx264rgb
 ```
 
-Chrome plays it (8-bit only), and some other players, such as RV, support it in a limited way. `-c:v libx264` has no RGB
+Chrome and Edge play it, as does Firefox on Linux; Safari plays it with wrong colors and Firefox on macOS and Windows fails to decode it (see the table above). Some other players, such as RV, support it in a limited way. `-c:v libx264` has no RGB
 pixel formats: asking it for `-pix_fmt rgb24` or `-pix_fmt gbrp` does not fail: it logs "Incompatible pixel format ... auto-selecting format 'yuv444p'" and writes Y'CbCr 4:4:4 instead.
 Tested on FFmpeg 6.1.6, 7.1.5, 8.1, 9.0.2 and 9.1.
 

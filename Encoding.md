@@ -46,10 +46,10 @@ FFmpeg version, see [FFmpeg Version Changes](FFmpegChanges.html).
 
 | Codec Family | FFmpeg encoder | Bit depth | Pixel format supported | Web Support | HDR |
 | ------------ | ------------ | ------------ | ------------ | ------------ | ------------ |
-| [H.264](Encodeh264.html) | `libx264` | 8 10 | Y'CbCr 4:4:4, 4:2:2, 4:2:0 | All Browsers | HLG |
-| [VP9](EncodeVP9.html) | `libvpx-vp9` | 8 10 12 | Y'CbCr 4:2:0, 4:2:2, 4:4:4; RGB 8, 10, 12-bit | All Browsers | Yes |
-| [HEVC/H.265](EncodeHevc.html) | `libx265` | 8 10 12 | Y'CbCr 4:2:0, 4:2:2, 4:4:4; RGB 8, 10, 12-bit | All browsers* | Yes |
-| [HEVC/H.265](EncodeHevc.html) | `hevc_videotoolbox` | 8 10 | Y'CbCr 4:2:0, 4:2:2 (10-bit) | All browsers* | Yes |
+| [H.264](Encodeh264.html) | `libx264` | 8 10 | Y'CbCr 4:4:4, 4:2:2, 4:2:0 | All browsers for 8-bit 4:2:0; Firefox fails 10-bit, 4:2:2 and 4:4:4 on Windows, 4:4:4 on macOS | HLG |
+| [VP9](EncodeVP9.html) | `libvpx-vp9` | 8 10 12 | Y'CbCr 4:2:0, 4:2:2, 4:4:4; RGB 8, 10, 12-bit | Chrome, Edge, Firefox (12-bit RGB fails); Safari on macOS 4:2:0 only; not on iOS | Yes |
+| [HEVC/H.265](EncodeHevc.html) | `libx265` | 8 10 12 | Y'CbCr 4:2:0, 4:2:2, 4:4:4; RGB 8, 10, 12-bit | Depends on OS and GPU* | Yes |
+| [HEVC/H.265](EncodeHevc.html) | `hevc_videotoolbox` | 8 10 | Y'CbCr 4:2:0, 4:2:2 (10-bit) | Depends on OS and GPU* | Yes |
 | [AV1](EncodeAv1.html) | `libsvtav1` | 8 10 | Y'CbCr 4:2:0 | Chrome Firefox Edge, Safari on devices with an AV1 hardware decoder | Yes |
 | [ProRes](EncodeProres.html) | `prores_ks` | 10 | Y'CbCr 4:4:4:4, 4:4:4, 4:2:2 | Safari | ? |
 | [DNxHD/DNxHR](EncodeDNXHD.html) | `dnxhd` | 8 10 | Y'CbCr 4:2:2, 4:4:4; RGB | no | ? |
@@ -58,7 +58,7 @@ FFmpeg version, see [FFmpeg Version Changes](FFmpegChanges.html).
 | [VP8](EncodeVP8.html) | `libvpx` | 8 | Y'CbCr 4:2:0 | Chrome Firefox Edge | no |
 | [HTJ2K](EncodeHTJ2K.html) | external encoder (OpenJPH, Kakadu), wrapped with `-c:v copy` | 8 to 16 | RGB | no | ? |
 
-\* HEVC support in browsers is inconsistent. It works in Safari, Firefox and Chrome on macOS. It works in Firefox and Chrome on Linux. It works in Firefox on Windows, but not in Chrome on Windows. In many cases it also needs GPU support and correct configuration.
+\* HEVC support in browsers depends on the operating system and GPU. In our tests (November and December 2026; see [Web Browser Codec Results](tests/codec_web_tests/codec_web_results.html)), Safari, Chrome, Edge and Firefox on macOS, and Safari and Chrome on an iPad, played every HEVC movie. On Windows with an NVIDIA RTX 5070 Ti, Chrome played all of them and Edge only 4:2:0 at 8 and 10-bit, with no Microsoft HEVC license needed; both decode on the GPU, and with GPU acceleration disabled Edge played none. On Linux, Chrome played none, and Firefox played them only with FFmpeg installed. Firefox on Windows (a different PC, with an NVIDIA GTX 980) played 8-bit 4:2:0 and 10-bit 4:2:0, 4:2:2 and 4:4:4, but not 8-bit 4:2:2 or 4:4:4, or 12-bit. HEVC RGB shows the right colors in few browsers; see [RGB Encoding](RGBEncoding.html).
 
 For a high-level comparison we encoded four sets of media using our recommended settings, aiming for a VMAF score above 98 (`chimera_wind`, the hardest clip, gets 96.6 to 97.9 except with ProRes and DNxHD). `libx264`, `libsvtav1` and `libvpx-vp9` were encoded at 4:2:0, and DNxHD and ProRes at 10-bit 4:2:2. For codec flags, and how we picked the parameters, see each codec's page.
 

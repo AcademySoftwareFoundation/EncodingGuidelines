@@ -30,7 +30,7 @@ x264 is a library developed by the [VideoLAN association](https://www.videolan.o
 
 Supported pixel formats: `yuv420p`, `yuvj420p`, `yuv422p`, `yuvj422p`, `yuv444p`, `yuvj444p`, `nv12`, `nv16`, `nv21`, `yuv420p10le`, `yuv422p10le`, `yuv444p10le`, `nv20le`, `gray`, `gray10le`
 
-For web browsers, use 4:2:0. 4:2:2 is not reliably supported (Firefox did not play 4:2:2 H.264 in our tests); see [H.264 Bitdepth](#h264-bitdepth) for 8-bit against 10-bit.
+For web browsers, use 4:2:0. In our tests (November and December 2026, see [Web Browser Codec Results](tests/codec_web_tests/codec_web_results.html)) Firefox on Windows played only 8-bit 4:2:0: 10-bit, 4:2:2 and 4:4:4 failed to decode. Firefox on macOS failed 4:4:4, and Firefox on Linux played no H.264 until FFmpeg was installed. Chrome, Edge and Safari played all of them, apart from 10-bit on one Linux Chrome machine; see [H.264 Bitdepth](#h264-bitdepth) for 8-bit against 10-bit.
 
 Example encoding (for more flags, see [the FFmpeg H.264 wiki](https://trac.ffmpeg.org/wiki/Encode/H.264)):
 
@@ -111,7 +111,7 @@ You can encode with `-preset medium` or `-preset slow`; slower presets gain almo
 
 By default, H.264 is created as yuv420p (8-bit 4:2:0), which is the most widely supported format. We recommend 10-bit 4:2:0 (`-pix_fmt yuv420p10le`) where your players allow it, since it avoids most of the banding of 8-bit at a similar file size.
 
-In our tests on macOS 26, Safari, Chrome and Firefox all played 10-bit H.264, although Chrome placed its chroma half a pixel off (see [Chroma Siting Check](sourceimages/chroma_siting_check/README.html#players)). Browsers on other platforms, and hardware players, have not been retested. Where a file has to play everywhere, use `-pix_fmt yuv420p`.
+In our tests on macOS 26, Safari, Chrome and Firefox all played 10-bit H.264, although Chrome placed its chroma half a pixel off (see [Chroma Siting Check](sourceimages/chroma_siting_check/README.html#players)). In November and December 2026, 10-bit 4:2:0 also played in Chrome and Edge on Windows and in Firefox on Linux (with FFmpeg installed); on one Linux machine, Chrome gave no frame for it. On an iPad, Safari and Chrome played it too, and Edge on macOS. Firefox on Windows did not play it (decode error). Android and hardware players have not been tested. Where a file has to play everywhere, use `-pix_fmt yuv420p`.
 
 Other formats are selected with `-pix_fmt`, which usually selects the appropriate H.264 profile automatically. Set `-profile:v` explicitly for compatibility with specific hardware decoders.
 

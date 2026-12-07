@@ -29,7 +29,9 @@ AV1 has browser support in:
 * Firefox
 * Opera
 
-Safari plays AV1 only on Apple devices that have an AV1 hardware decoder; on older hardware it does not play.
+In our tests (November and December 2026, see [Web Browser Codec Results](tests/codec_web_tests/codec_web_results.html)), Chrome, Edge and Firefox played every AV1 movie (4:2:0, 4:2:2, 4:4:4 and RGB at 8, 10 and 12-bit), except that Firefox showed 12-bit RGB with wrong colors and one Linux Chrome machine failed on 4:2:0 (wrong colors at 8-bit, no frame at 10-bit). Opera was not retested.
+
+Safari plays AV1 only on Apple devices that have an AV1 hardware decoder; on older hardware it does not play. Safari 26.6.2 on the Mac we tested played none of the movies. On an iPad, Safari and Chrome played AV1 4:2:0 at 8 and 10-bit, but not 4:2:2, 4:4:4, RGB or 12-bit.
 
 Outside of the web browser, AV1 support is largely limited to Houdini, FFmpeg and VLC.
 
