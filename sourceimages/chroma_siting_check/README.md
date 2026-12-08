@@ -258,6 +258,21 @@ probably the macOS HDR video path the three share (not confirmed). Safari's ProR
 from the nearest sample, and rounding decides which, so it is close to right over an area but every odd pixel is
 wrong. The rotated files have not been tried in any player on macOS yet.
 
+Rechecked on the same Mac with [view_420_chart.html](view_420_chart.html), measuring window screenshots of Safari
+and Chrome against the chart decoded each way (December 2026):
+
+* Safari and Chrome gave the same measurements for every file, so both hand the video to the same macOS
+  conversion. A screenshot shows that conversion, not what the display hardware does after it.
+* The H.264 `topleft` files, 8-bit and 10-bit, came out centered both ways. They carry `chroma_sample_loc_type` 2,
+  exactly as the HEVC `topleft` file does (checked with `-bsf:v trace_headers`), and that one comes out right, so
+  macOS reads `topleft` from HEVC but not from H.264.
+* HDR10 untagged and `left` gave identical results, with the down bands about a quarter as blocky as with the
+  wrong siting; `topleft` came out exactly right. So macOS reads the HDR10 label, but does not place `left` chroma
+  where it should.
+* When Chrome draws the video itself, it ignores the label and centers the chroma both ways, for every file. This
+  happens with a CSS filter on the video element (the viewer's "Draw in the browser's compositor" switch), on the
+  built-in display and on an external one. Safari is unchanged with the filter.
+
 ### Windows
 
 Chrome 158 on Windows 11 with an NVIDIA RTX 5070 Ti, measured with the check files themselves, by eye, on the viewer
