@@ -525,7 +525,11 @@ def compare(source_file, movie, ffmpeg="ffmpeg", ffprobe="ffprobe", matrix="bt70
         source_sxsy = SUBSAMPLING[match.group(1)] if match else (1, 1)
         if source_sxsy != (1, 1):
             decoded = np.stack([planes[2], planes[0], planes[1]], -1) / ((1 << bits) - 1)
-            shift_h, shift_v, assumed = decode_siting(decoded, rgb, siting_offsets(source_siting), source_sxsy)
+            # The source's own matrix: with another one, unsubsampled luma detail leaks into the chroma compared
+            # (a BT.601 JPEG measured as BT.709 shows a 0.16 pixel shift that is not there).
+            source_matrix = source_info.get("color_space", "bt709")
+            shift_h, shift_v, assumed = decode_siting(decoded, rgb, siting_offsets(source_siting), source_sxsy,
+                                                      source_matrix if source_matrix in MATRICES else "bt709")
             result["source_chroma_location"] = source_info.get("chroma_location", "unknown")
             result["chroma_siting_assumed"] = assumed
             if shift_h is not None:

@@ -25,6 +25,8 @@ Writes 10-bit (8-bit for the 8-bit codecs) BT.709 limited range into chroma_siti
   chroma_siting_check_420-<codec>-<label>.<ext>   4:2:0, labelled left, topleft, center, or untagged (= left)
   chroma_siting_check_422-<codec>-<label>.<ext>   4:2:2, untagged (= co-sited), left, or center
   chroma_siting_check_420-hevc-pq-<label>.mp4     HDR10 (BT.2020, PQ), untagged, left or topleft
+  chroma_siting_check_42x-jpeg-center.jpg         JPEG still, and MJPEG in MOV (-mjpeg-center.mov): full range
+                                                  BT.601 8-bit, centred, which JPEG has no way to label
   ...-rot90.<ext>                                 stored turned 90 degrees, with a display matrix to turn it back
 
 Needs ffmpeg with libx264 and libx265 on the PATH (or FFMPEG_BIN), numpy and Pillow.
@@ -207,24 +209,38 @@ def blur(img, s=PREVIEW_SIGMA):
     return img
 
 
-def preview(planes, sub, label, rotated, hdr10, bits, right, distant=True):
+def jpeg_codes(planes):
+    """The 10-bit BT.709 limited range chart codes as 8-bit full range codes, for JPEG. The mapping is the same for
+    every pixel, so the word still holds exactly the background's pixels when the chroma is rebuilt right, whatever
+    matrix the player then uses (JPEG decoders use BT.601)."""
+    y, cb, cr = (p.astype(float) for p in planes)
+    return [np.clip(np.round(p), 0, 255).astype(np.uint8)
+            for p in ((y - 64) * 255 / 876, (cb - 512) * 255 / 896 + 128, (cr - 512) * 255 / 896 + 128)]
+
+
+def preview(planes, sub, label, rotated, hdr10, bits, right, distant=True, jpeg=False):
     """The chart as a player shows it, as 8-bit sRGB in display orientation: with the chroma rebuilt where the label
     says (right) or at the other siting on every axis (wrong), so each panel shows the word. Made from the codes
     before encoding, so compression plays no part. The HDR10 charts are converted to SDR with 100 cd/m^2 as white,
-    which is as bright as they get, so the pattern matches but the brightness is not the HDR display's.
+    which is as bright as they get, so the pattern matches but the brightness is not the HDR display's. With jpeg,
+    planes are the 8-bit full range codes of jpeg_codes(), shown as BT.601.
 
     distant: as seen from a distance, at half the width and height: the panels blurred and shrunk in linear light
     (display gamma 2.4), since shrinking the stripes without the blur breaks the mirror and shows the word even
     when right; the caption and labels only shrunk, so they stay readable. Otherwise the chart at 1:1."""
     y, cb, cr = (p.astype(float) for p in planes)
-    if bits == 8:
+    if bits == 8 and not jpeg:
         y, cb, cr = ((p + 2) // 4 * 4 for p in (y, cb, cr))
     across, down = SITING[label]
     if sub == "420":
         cb, cr = (upsample(p, 0, down if right else not down) for p in (cb, cr))
     cb, cr = (upsample(p, 1, across if right else not across) for p in (cb, cr))
-    y, cb, cr = (y - 64) / 876, (cb - 512) / 896, (cr - 512) / 896
-    kr, kb = (0.2627, 0.0593) if hdr10 else (0.2126, 0.0722)
+    if jpeg:
+        y, cb, cr = y / 255, (cb - 128) / 255, (cr - 128) / 255
+        kr, kb = 0.299, 0.114
+    else:
+        y, cb, cr = (y - 64) / 876, (cb - 512) / 896, (cr - 512) / 896
+        kr, kb = (0.2627, 0.0593) if hdr10 else (0.2126, 0.0722)
     r = y + 2 * (1 - kr) * cr
     b = y + 2 * (1 - kb) * cb
     g = (y - kr * r - kb * b) / (1 - kr - kb)
@@ -324,6 +340,7 @@ def write_link_check():
 # (subsampling, codec, label, bit depth, encode arguments, extension)
 LOOP = ["-stream_loop", "49"]     # 2 s for the codecs that compress a static frame to almost nothing
 HEVC = ["-c:v", "libx265", "-crf", "4", "-tag:v", "hvc1", "-x265-params", "log-level=error"]
+MJPEG = ["-c:v", "mjpeg", "-qscale:v", "1", "-qmin", "1"]
 JOBS = [
     ("420", "lossless", "left", 10, ["-c:v", "ffv1"], "mkv", "FFV1"),
     ("420", "lossless", "topleft", 10, ["-c:v", "ffv1"], "mkv", "FFV1"),
@@ -342,6 +359,11 @@ JOBS = [
     ("422", "hevc", "untagged", 10, LOOP + HEVC, "mp4", "HEVC 4:2:2 10-bit"),
     ("422", "dnxhr", "untagged", 10, ["-c:v", "dnxhd", "-profile:v", "dnxhr_hqx"], "mxf", "DNxHR HQX"),
     ("422", "dnxhr", "center", 10, ["-c:v", "dnxhd", "-profile:v", "dnxhr_hqx"], "mxf", "DNxHR HQX"),
+    # JPEG has no siting field: every decoder assumes centred chroma. Full range BT.601, 8-bit.
+    ("420", "jpeg", "center", 8, MJPEG + ["-frames:v", "1", "-update", "1"], "jpg", "JPEG"),
+    ("420", "mjpeg", "center", 8, MJPEG, "mov", "MJPEG"),
+    ("422", "jpeg", "center", 8, MJPEG + ["-frames:v", "1", "-update", "1"], "jpg", "JPEG"),
+    ("422", "mjpeg", "center", 8, MJPEG, "mov", "MJPEG"),
 ]
 # Stored sideways, with a display matrix that turns them upright: a player has to rebuild the chroma on the stored
 # frame's grid (which the label describes) and then rotate, or swap the siting if it rotates the planes first.
@@ -387,16 +409,22 @@ def main():
             if rotated:
                 caption += ", rotated 90"
             planes, (w, h) = chart(sub, label, caption, rotated, hdr10)
+            jpeg = codec in ("jpeg", "mjpeg")
+            if jpeg:
+                planes = jpeg_codes(planes)
             out = OUT / file_name(sub, codec, label, ext, rotated)
-            if ext in ("mp4", "mov"):           # the files on the viewer page
+            if ext in ("mp4", "mov", "jpg"):    # the files on the viewer page, and the JPEGs
                 for right in (True, False):
                     png = out.with_name(f"{out.stem}-{'right' if right else 'wrong'}.png")
-                    preview(planes, sub, label, rotated, hdr10, bits, right).save(png, optimize=True)
+                    preview(planes, sub, label, rotated, hdr10, bits, right, jpeg=jpeg).save(png, optimize=True)
                     print(png.name, png.stat().st_size)
             if args.previews:
                 continue
             raw = Path(tmp) / "chart.yuv"
-            if bits == 8:
+            if jpeg:
+                raw.write_bytes(b"".join(p.tobytes() for p in planes))
+                pix = "yuvj420p" if sub == "420" else "yuvj422p"
+            elif bits == 8:
                 # 8-bit from the 10-bit codes here, so FFmpeg does not dither and break the mirror symmetry.
                 raw.write_bytes(b"".join(((p.astype(int) + 2) // 4).clip(1, 254).astype(np.uint8).tobytes()
                                          for p in planes))
@@ -406,7 +434,10 @@ def main():
                 pix = "yuv420p10le" if sub == "420" else "yuv422p10le"
             src = ["-f", "rawvideo", "-pix_fmt", pix, "-s", f"{w}x{h}", "-r", "25", "-color_range", "tv",
                    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
-            loc = [] if label == "untagged" or ext == "mxf" else ["-chroma_sample_location", label]
+            loc = [] if label == "untagged" or ext == "mxf" or jpeg else ["-chroma_sample_location", label]
+            if jpeg:
+                src = src[:-8] + ["-color_range", "pc", "-colorspace", "bt470bg", "-color_primaries", "bt709",
+                                  "-color_trc", "bt709"]
             if hdr10:
                 # As the 4:2:0 chart's HDR10 copies: the tags and the chroma location set on the frames.
                 src = src[:-8]

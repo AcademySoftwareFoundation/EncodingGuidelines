@@ -20,8 +20,8 @@ parent: Encoding Overview
 > **In short:** convert with `zscale` and leave its chroma location at the default. That co-sites the chroma
 > horizontally (and centers it vertically for 4:2:0), which is what 4:2:2 and SDR H.264/HEVC/AV1 4:2:0 expect.
 > `scale` (libswscale) centers it, half a pixel off, on every FFmpeg version we tested. For HDR10 (BT.2020 PQ)
-> 4:2:0, use `chromal=topleft` instead, unless the delivery specification asks for `left`; see the
-> [Summary](#summary).
+> 4:2:0, use `chromal=topleft` instead, unless the delivery specification asks for `left`; for JPEG and MJPEG
+> 4:2:0 or 4:2:2, use `chromal=center`. See the [Summary](#summary).
 >
 > That so many players get this wrong unnoticed suggests the effect is subtle. It is
 > still worth getting right, and following the practices on this page removes the errors you control.
@@ -65,6 +65,7 @@ that way. For 4:2:0, H.264, HEVC and AV1 can say where the chroma is, but most p
 - **Use `zscale` and leave its chroma location at the default**, in both directions of conversion; see the [recommended commands](FFmpegChanges.html#recommended-commands). **Do not use `scale` (libswscale)**, which is also what FFmpeg inserts when there is no filter: chroma siting is one of [several problems](FFmpegChanges.html#summary) with it.
 - **4:2:2 needs no label**: every standard says co-sited, and ProRes, DNxHR and 4:2:2 H.264/HEVC have no field for it.
 - **For 4:2:0, use `left` for SDR**, the default, which needs no label. **For HDR10 (BT.2020 PQ), use `topleft`** (`zscale`'s `chromal=topleft`, which also signals it): the HDR specifications point to it, and on a Mac, Safari, Chrome and QuickTime Player show it exactly right. Use `left` for HDR only when the delivery specification asks for it, as Dolby Vision profiles 5 and 8.1 do (see [What specifications ask for](#what-specifications-ask-for)).
+- **JPEG and MJPEG are centered** in both directions, and have no field to say otherwise: every JPEG decoder assumes it. For 4:2:0 or 4:2:2 MJPEG (`yuvj420p`, `yuvj422p`), use `zscale`'s `chromal=center`; at its default, `zscale` co-sites the chroma, half a pixel off for every decoder (see [MJPEG](EncodeMJPEG.html#chroma-siting)). 4:4:4, which FFmpeg picks for MJPEG when there is no `-pix_fmt`, is not affected.
 - **Players disagree**, and most ignore the chroma location tag. See [Checking a player by eye](#checking-a-player).
 
 ## What it looks like

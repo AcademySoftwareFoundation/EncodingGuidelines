@@ -7,6 +7,8 @@
 # 4:2:2 should be co-sited horizontally (left); 4:2:0 is centred vertically.
 # Each test asserts co-sited chroma (left), BT.709 limited-range pixels and the primaries tag; the converters
 # that centre chroma are known issues, so a FAIL is a change. Measured on 6.1.6 to 9.1.dev.
+# The MJPEG tests are the exception: JPEG has no siting field and every decoder assumes centred chroma (FFmpeg's
+# mjpeg decoder labels the frames center), so they assert center, and zscale at its default is the known issue.
 test_siting_h264_420:
   app: ffmpeg
   comparisontest:
@@ -247,6 +249,93 @@ test_siting_mkv:
       -pix_fmt: yuv420p10le
       -color_range: tv
       -colorspace: bt709
+---
+# JPEG 4:2:0 and 4:2:2 chroma is centred (JPEG File Interchange Format, and MPEG-1), with nowhere to say otherwise.
+test_siting_mjpeg_420:
+  app: ffmpeg
+  comparisontest:
+  - testtype: ycbcr
+    matrix: bt470bg
+    range: pc
+  - testtype: assertresults
+    tests:
+    - assert: stringmatch
+      value: chroma_siting_measured
+      string: center
+    - assert: stringmatch
+      value: pixels_match
+      string: bt470bg pc
+    - assert: stringmatch
+      value: color_primaries
+      string: bt709
+  description: Chroma siting of RGB to 4:2:0 converters into MJPEG, which every decoder reads as centred.
+  encoding_template: ffmpeg -y {input_args} -i "{source}" {encoding_args} -y "{outfile}"
+  name: test_siting_mjpeg_420
+  sources:
+  - ../sourceimages/chroma_siting_chart.png
+  suffix: .mov
+  wedges:
+    zscale_chromal_center: &mjpeg_420
+      -vf: '"zscale=matrix=470bg:range=full:chromal=center,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
+      -c:v: mjpeg
+      -qscale:v: 1
+      -qmin: 1
+      -pix_fmt: yuvj420p
+      -colorspace: bt470bg
+    zscale:
+      << : *mjpeg_420
+      -vf: '"zscale=matrix=470bg:range=full,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
+      known_issue:
+        note: "zscale co-sites chroma by default (left); JPEG needs chromal=center"
+    scale:
+      << : *mjpeg_420
+      -vf: '"scale=out_color_matrix=bt601:out_range=pc,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
+    auto:
+      << : *mjpeg_420
+      -vf: '"setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
+---
+test_siting_mjpeg_422:
+  app: ffmpeg
+  comparisontest:
+  - testtype: ycbcr
+    matrix: bt470bg
+    range: pc
+  - testtype: assertresults
+    tests:
+    - assert: stringmatch
+      value: chroma_siting_measured
+      string: center
+    - assert: stringmatch
+      value: pixels_match
+      string: bt470bg pc
+    - assert: stringmatch
+      value: color_primaries
+      string: bt709
+  description: Chroma siting of RGB to 4:2:2 converters into MJPEG, which every decoder reads as centred.
+  encoding_template: ffmpeg -y {input_args} -i "{source}" {encoding_args} -y "{outfile}"
+  name: test_siting_mjpeg_422
+  sources:
+  - ../sourceimages/chroma_siting_chart.png
+  suffix: .mov
+  wedges:
+    zscale_chromal_center: &mjpeg_422
+      -vf: '"zscale=matrix=470bg:range=full:chromal=center,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
+      -c:v: mjpeg
+      -qscale:v: 1
+      -qmin: 1
+      -pix_fmt: yuvj422p
+      -colorspace: bt470bg
+    zscale:
+      << : *mjpeg_422
+      -vf: '"zscale=matrix=470bg:range=full,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
+      known_issue:
+        note: "zscale co-sites chroma by default (left); JPEG needs chromal=center"
+    scale:
+      << : *mjpeg_422
+      -vf: '"scale=out_color_matrix=bt601:out_range=pc,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
+    auto:
+      << : *mjpeg_422
+      -vf: '"setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
 ---
 reports:
   description: Where each converter puts 4:2:2 and 4:2:0 chroma, measured from the pixels, and what each file says.

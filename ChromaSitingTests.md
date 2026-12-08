@@ -28,7 +28,7 @@ were the same on 6.0, 7.0, 7.1, 8.0.1, 8.1, 9.0 and 9.1, except where noted.
 | Converter | 4:2:2,<br>should be co-sited ([BT.709 item 4.3](https://www.itu.int/rec/R-REC-BT.709)) | 4:2:0 (horizontal / vertical),<br>should be co-sited / centered ([H.264](https://www.itu.int/rec/T-REC-H.264)/[H.265](https://www.itu.int/rec/T-REC-H.265) Annex E default) | Correct? |
 | :--- | :--- | :--- | :--- |
 | `zscale` (default) | co-sited | co-sited / centered | Yes |
-| `zscale=...:chromal=center` | centered | centered / centered | Only for formats that want centered chroma |
+| `zscale=...:chromal=center` | centered | centered / centered | Only for formats that want centered chroma, such as JPEG and MJPEG |
 | `scale`, or no filter | centered, pair-averaged | centered / centered | **No** |
 | `scale=...:flags=unstable` (8.1+) | centered, pair-averaged | centered / centered | **No**, the same as `scale` |
 | `scale=...:out_chroma_loc=left` (7.1+) or `out_h_chr_pos=0` | -0.05, pair-averaged | -0.05 / centered | Close, not exact |

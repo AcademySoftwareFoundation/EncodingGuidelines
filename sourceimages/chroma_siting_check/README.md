@@ -85,6 +85,12 @@ for desktop players.
 | [422-prores-untagged.mov](chroma_siting_check_422-prores-untagged.mov), [422-hevc-untagged.mp4](chroma_siting_check_422-hevc-untagged.mp4), [422-dnxhr-untagged.mxf](chroma_siting_check_422-dnxhr-untagged.mxf) | None (MXF `ColorSiting` 0) | Co-sited |
 | [422-lossless-left.mkv](chroma_siting_check_422-lossless-left.mkv) | `left` | Co-sited |
 | [422-lossless-center.mkv](chroma_siting_check_422-lossless-center.mkv), [422-dnxhr-center.mxf](chroma_siting_check_422-dnxhr-center.mxf) | `center` (MXF `ColorSiting` 1) | Centered |
+| [420-jpeg-center.jpg](chroma_siting_check_420-jpeg-center.jpg), [420-mjpeg-center.mov](chroma_siting_check_420-mjpeg-center.mov) | None: JPEG has no field, and is always centered | Centered both ways |
+| [422-jpeg-center.jpg](chroma_siting_check_422-jpeg-center.jpg), [422-mjpeg-center.mov](chroma_siting_check_422-mjpeg-center.mov) | None: JPEG has no field, and is always centered | Centered |
+
+The JPEG files are full range BT.601 and 8-bit, as JPEG is. They check that a player keeps JPEG's centered chroma
+(an image viewer or browser for the `.jpg`, a video player for the MJPEG `.mov`). They are not on the viewer page
+yet; open them at 100%.
 
 Every name starts with `chroma_siting_check_`. The files are 640 pixels wide and 360 high (216 for 4:2:2), and the
 whole set is under 2 MB. They are made by [make_chroma_siting_check.py](../make_chroma_siting_check.py), and

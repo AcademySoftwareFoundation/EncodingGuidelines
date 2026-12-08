@@ -76,6 +76,46 @@ Leave `-pix_fmt` off, as above, or use a `yuvj` format such as `-pix_fmt yuvj444
 files on 6.1.6, 7.0, 7.1.5, 8.1, 9.0.2 and 9.1. On 7.0 and earlier, a plain `-pix_fmt yuv444p` does not encode, and adding `-color_range pc` to make it
 encode writes limited-range pixels into a file tagged full range. From 7.1 the conversion is correct.
 
+### Chroma siting {#chroma-siting}
+
+JPEG 4:2:0 and 4:2:2 chroma is centered between the luma samples, and JPEG has no field to say otherwise, so every
+decoder assumes it. That is the opposite of most other formats (see [Chroma Siting](ChromaSiting.html)), and of
+`zscale`'s default. For `yuvj420p` or `yuvj422p`, ask `zscale` for centered chroma with `chromal=center`:
+
+<!---
+name: test_mjpeg_422_siting
+sources:
+- sourceimages/chroma_siting_chart.png.yml
+comparisontest:
+   - testtype: ycbcr
+     matrix: bt470bg
+     range: pc
+   - testtype: assertresults
+     tests:
+     # Without chromal=center, zscale co-sites the chroma (left) and this fails; scale and no filter give center.
+     - assert: stringmatch
+       value: chroma_siting_measured
+       string: center
+     - assert: stringmatch
+       value: pixels_match
+       string: bt470bg pc
+     - assert: stringmatch
+       value: color_primaries
+       string: bt709
+     - assert: stringmatch
+       value: colr
+       string: nclc 1/13/5
+-->
+```console
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 \
+   -vf "zscale=matrix=470bg:range=full:chromal=center,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
+   -pix_fmt yuvj422p -colorspace bt470bg -c:v mjpeg -qscale:v 2 outputfile.mov
+```
+
+At its default, `zscale` co-sites the chroma, which every JPEG decoder then shows half a pixel off. `scale`, and no
+filter at all, center it, which is right for JPEG. The first example, with no `-pix_fmt`, gives 4:4:4, which has no
+siting to get wrong. Measured on FFmpeg 6.1.6 to 9.1 (`chroma_siting_tests.yml`).
+
 ## Recommended Flags
 
 | Flag | Description |
