@@ -205,10 +205,17 @@
   // Answers, kept per screen: { screens: { "<screen>": { results: {file: [answers]}, details: {file: {...}} } } }.
   const STORE = 'chroma_siting_check_v2';
   const NATIVE = 'chroma_siting_native';           // native resolution per screen, shared with view_420_chart.html
-  const PAGE_VERSION = '2026-12-08b';
+  const PAGE_VERSION = '2026-12-08c';
   const LINK = 'link.png';
   const BASE = '420-h264-untagged.mp4';
   const isStill = name => name.endsWith('.png');
+  // When the OS is rescaling the screen, that alone fails the link check: shrinking the whole screen blends the
+  // word's 1-pixel checkerboard into another colour while the coarser background survives.
+  const RESCALED_FIX = 'This screen is being rescaled by the OS (see the warning below), and that alone changes the ' +
+    'colour of the word: shrinking or stretching the screen blends its fine checkerboard. Pick the display mode at ' +
+    'the panel\'s native resolution, or exactly half of it with HiDPI (on a Mac, System Settings, Displays, ' +
+    '"Default"), reload, and answer the link check again. If it still fails, the cause is the link: ';
+  const linkFix = () => (display.rescaled ? RESCALED_FIX : '') + LINK_FIX;
   const LINK_FIX = 'The graphics card is probably sending YCbCr 4:2:2 or 4:2:0 instead of RGB. In its control panel ' +
     '(NVIDIA: Change resolution, "Use NVIDIA colour settings"; AMD: Display, Pixel format; Intel: Display, Colour), ' +
     'set the output colour format to RGB and the range to Full, or connect with DisplayPort instead of HDMI. Then ' +
@@ -369,7 +376,7 @@
       if (state === 'ok') { gate.className = 'ok'; gate.textContent = 'The display link passed on this screen.'; }
       else if (state === 'bad') gate.textContent = 'Stop: the link is changing the colour, so results on this ' +
         'screen would not be valid. (A different texture alone is normal: if the letters are the same colour and ' +
-        'brightness and only the texture differs, answer "Same colour".) ' + LINK_FIX;
+        'brightness and only the texture differs, answer "Same colour".) ' + linkFix();
       else gate.textContent = '';
     } else if (state === 'unchecked') {
       gate.innerHTML = (otherScreens().length ? 'Answers are kept separately for each screen, and this one has ' +
@@ -377,7 +384,7 @@
         'browser and the screen cuts down the colour.' + goLink;
     } else if (state === 'bad') {
       gate.textContent = 'Stop: the display link check showed a different colour on this screen, so these ' +
-        'results would not be valid. ' + LINK_FIX + ' ';
+        'results would not be valid. ' + linkFix() + ' ';
       gate.insertAdjacentHTML('beforeend', goLink);
     } else gate.textContent = '';
     // The baseline: a warning that labels the results, not a stop.
