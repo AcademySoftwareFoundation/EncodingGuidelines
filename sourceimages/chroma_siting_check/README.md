@@ -17,7 +17,8 @@ grand_parent: Test Output
 {:toc}
 </details>
 
-**[Open the viewer page](view.html)** to go through the files in a browser.
+**[Open the viewer page](view.html)** to go through the files in a browser. For a desktop player (OpenRV, xStudio,
+RV, mpv, QuickTime Player), use the [desktop copies](#desktop-players).
 
 Each file is made for its own chroma siting label. A player that follows the label shows a flat field; any other
 player shows the word **WRONG**. So the rule is the same for every file: blank is right.
@@ -152,6 +153,34 @@ instead. Each should be blank, as for the file it was made from.
 * **HDR10 needs an HDR display in its HDR mode**, with the whole window on it: on a Mac, a window on (or partly on)
   an SDR screen is tone mapped to SDR. On a TV, turn off dynamic tone mapping, sharpening and noise reduction, and
   use a mode with no picture processing (Filmmaker or Cinema mode).
+
+## Desktop players {#desktop-players}
+
+For a desktop player, use the copies in the `desktop` folder next to this page. They have the same charts, made the same way, with
+the two simulated pictures from the viewer page added below each chart: what the chart looks like from a distance
+when the player is right (blank) and when it is wrong (the word shows). The pictures are blurred, so the player's
+own chroma siting barely changes them, and you can compare the chart with them in the player itself. The set has
+every file in [the table above](#the-files) except the HDR10 and rotated ones, including the FFV1 (`.mkv`) and MXF
+files that browsers cannot play. They are made by `make_chroma_siting_check.py --desktop`, and
+`tests/chroma_siting_check.py` measures them as it does the others.
+
+[desktop/chroma_siting_check.otio](desktop/chroma_siting_check.otio) lists them in order, one frame each, so in
+OpenRV or xStudio you can open it and step through the files frame by frame. Its paths are relative to the
+`.otio`, so keep it in the folder with the files.
+
+1. **Check the display link** with [chroma_siting_check_link.png](chroma_siting_check_link.png), opened at 100% in
+   the player, as on the viewer page: from a distance the word should be the same color as the background.
+2. **View at exactly 100%** (one video pixel per screen pixel): set the player's zoom to 1:1 or actual size. A
+   player that fits the picture to the window scales it, and every chart looks right. The scale check at the top
+   right of each chart shows it.
+3. **Start with the baseline**, `420-h264-untagged`, then go through the rest. For each panel, compare the chart
+   with the two pictures below it, from across the room: blank like "Right", or a word like "Wrong".
+4. **For a file that shows WRONG**, the [4:2:2 player chart](../../ChromaSitingPlayerChart.html) shows what the
+   player does instead (which filter), and the [pixel charts](../../ChromaSitingPixelChart.html) show it pixel by
+   pixel, for a bug report.
+
+OpenRV and xStudio do not display HDR, which is why the HDR10 files are left out. Rotated video is left out
+because these players were not tested with display matrices.
 
 ## How it works
 

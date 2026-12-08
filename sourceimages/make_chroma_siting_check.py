@@ -33,6 +33,10 @@ Needs ffmpeg with libx264 and libx265 on the PATH (or FFMPEG_BIN), numpy and Pil
 
     python sourceimages/make_chroma_siting_check.py            # all of them
     python sourceimages/make_chroma_siting_check.py hevc-pq    # only the files with hevc-pq in the name
+    python sourceimages/make_chroma_siting_check.py --desktop  # the desktop copies and their OTIO playlist
+
+The desktop copies (chroma_siting_check/desktop/) have the viewer page's right and wrong pictures below each chart,
+for desktop players, and leave out the HDR10 and rotated files.
 """
 import argparse
 import os
@@ -124,10 +128,11 @@ def coded_coords(yy, xx, rotated):
     return (W - 1 - xx, yy) if rotated else (yy, xx)
 
 
-def chart(sub, label, caption, rotated=False, hdr10=False):
+def chart(sub, label, caption, rotated=False, hdr10=False, extra=None):
     """Y, Cb, Cr as 10-bit codes in the stored orientation, Cb and Cr subsampled for sub ("420" or "422"), and the
     stored frame's size (width, height). With hdr10, the 4:2:0 chart's PQ colours (BT.2020), and the text and scale
-    check kept between 1 and 100 cd/m^2 like them, so no display tone maps any of it."""
+    check kept between 1 and 100 cd/m^2 like them, so no display tone maps any of it. extra: rows (Y' 0..1, Cb and
+    Cr -0.5..0.5, full width) added below the chart, as the desktop copies' reference pictures."""
     pans = panels(sub, label, rotated)
     H = CAPTION + ROW * len(pans)
     if hdr10:
@@ -167,6 +172,8 @@ def chart(sub, label, caption, rotated=False, hdr10=False):
     yy, xx = np.mgrid[y0:y1, x0:x1]
     on = np.where(xx < xm, (yy + xx) % 2, ((yy - y0) // 8 + (xx - xm) // 8) % 2)
     y[y0:y1, x0:x1] = np.where(on == 1, check[1], check[0])
+    if extra is not None:
+        y, cb, cr = (np.vstack([a, b]) for a, b in zip((y, cb, cr), extra))
     planes = [np.round(y * 876 + 64), np.round(cb * 896 + 512), np.round(cr * 896 + 512)]
     planes = [np.clip(p, 4, 1019).astype("<u2") for p in planes]
     if rotated:
@@ -388,19 +395,70 @@ def file_name(sub, codec, label, ext, rotated=False):
     return f"{NAME}_{sub}-{codec}-{label}{'-rot90' if rotated else ''}.{ext}"
 
 
+DESKTOP = OUT / "desktop"
+STRIP = 24      # height of the label strip above the reference pictures (a multiple of 4)
+
+
+def desktop_extra(right, wrong, jpeg):
+    """The rows below a desktop copy's chart: a label strip, then the right and wrong previews (PIL images, half
+    the chart's size) side by side, as Y' 0..1 and Cb/Cr -0.5..0.5 for chart(). They are blurred, so the player's
+    own chroma siting barely changes them. Their caption is cropped off, since the chart above has it. For JPEG the
+    values are BT.601, which jpeg_codes() then keeps."""
+    w, h = right.size
+    right, wrong = (p.crop((0, CAPTION // 2, w, h)) for p in (right, wrong))
+    img = Image.new("L", (2 * w, STRIP), 0)
+    d = ImageDraw.Draw(img)
+    font = ImageFont.load_default(size=14)
+    d.text((8, 4), "Right: blank, like this", fill=255, font=font)
+    d.text((w + 8, 4), "Wrong: the word shows", fill=255, font=font)
+    strip = 0.15 + 0.7 * np.asarray(img) / 255.0
+    rgb = np.hstack([np.asarray(right), np.asarray(wrong)]).astype(float) / 255
+    kr, kb = (0.299, 0.114) if jpeg else (0.2126, 0.0722)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    y = kr * r + (1 - kr - kb) * g + kb * b
+    cb, cr = (b - y) / (2 * (1 - kb)), (r - y) / (2 * (1 - kr))
+    zeros = np.zeros_like(strip)
+    return np.vstack([strip, y]), np.vstack([zeros, cb]), np.vstack([zeros, cr])
+
+
+def write_playlist(names):
+    """desktop/chroma_siting_check.otio: one frame per desktop copy, in order, for stepping through in OpenRV or
+    xStudio. The media paths are relative to the .otio."""
+    import opentimelineio as otio
+    rate = 25
+    track = otio.schema.Track(name="chroma siting check")
+    for name in names:
+        clip = otio.schema.Clip(name=name.removeprefix(f"{NAME}_"),
+                                media_reference=otio.schema.ExternalReference(target_url=name),
+                                source_range=otio.opentime.TimeRange(otio.opentime.RationalTime(0, rate),
+                                                                     otio.opentime.RationalTime(1, rate)))
+        track.append(clip)
+    timeline = otio.schema.Timeline(name="Chroma siting check (desktop)", tracks=[track])
+    path = DESKTOP / f"{NAME}.otio"
+    otio.adapters.write_to_file(timeline, str(path))
+    print(path.name)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("only", nargs="*", help="Write only the files whose names contain one of these")
     parser.add_argument("--previews", action="store_true",
                         help="Write only the right and wrong preview PNGs for the viewer page, not the videos")
+    parser.add_argument("--desktop", action="store_true",
+                        help="Write the desktop copies instead (desktop/, with the right and wrong pictures in each "
+                             "frame, no HDR10 or rotated files) and their OTIO playlist")
     args = parser.parse_args()
     ffmpeg = os.environ.get("FFMPEG_BIN", "ffmpeg")
     OUT.mkdir(exist_ok=True)
-    if not args.only or any(o in "link" for o in args.only):
+    if args.desktop:
+        DESKTOP.mkdir(exist_ok=True)
+    elif not args.only or any(o in "link" for o in args.only):
         write_link_check()
+    jobs = [(job, False) for job in JOBS] if args.desktop else \
+        [(job, False) for job in JOBS + HDR10] + [(job, True) for job in ROTATED]
+    written = []
     with tempfile.TemporaryDirectory() as tmp:
-        for (sub, codec, label, bits, enc, ext, codec_name), rotated in \
-                [(job, False) for job in JOBS + HDR10] + [(job, True) for job in ROTATED]:
+        for (sub, codec, label, bits, enc, ext, codec_name), rotated in jobs:
             if args.only and not any(o in file_name(sub, codec, label, ext, rotated) for o in args.only):
                 continue
             hdr10 = codec.endswith("-pq")
@@ -413,7 +471,14 @@ def main():
             if jpeg:
                 planes = jpeg_codes(planes)
             out = OUT / file_name(sub, codec, label, ext, rotated)
-            if ext in ("mp4", "mov", "jpg"):    # the files on the viewer page, and the JPEGs
+            if args.desktop:
+                pictures = [preview(planes, sub, label, False, False, bits, right, jpeg=jpeg) for right in (True, False)]
+                planes, (w, h) = chart(sub, label, caption, extra=desktop_extra(*pictures, jpeg))
+                if jpeg:
+                    planes = jpeg_codes(planes)
+                out = DESKTOP / out.name
+                written.append(out.name)
+            elif ext in ("mp4", "mov", "jpg"):    # the files on the viewer page, and the JPEGs
                 for right in (True, False):
                     png = out.with_name(f"{out.stem}-{'right' if right else 'wrong'}.png")
                     preview(planes, sub, label, rotated, hdr10, bits, right, jpeg=jpeg).save(png, optimize=True)
@@ -460,6 +525,8 @@ def main():
                 # ST 377-1 value 1, horizontal mid-point; FFmpeg can only write 4:2:0 values for center.
                 out.write_bytes(set_mxf_color_siting(out.read_bytes(), 1))
             print(out.name, out.stat().st_size)
+    if args.desktop and not args.only:
+        write_playlist(written)
 
 
 if __name__ == "__main__":

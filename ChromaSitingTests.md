@@ -26,8 +26,10 @@ Players and browsers make the same choice when they display 4:2:x, and most of t
 script. There are three sets of test files for them, each with its own page:
 
 * [Chroma Siting Check](sourceimages/chroma_siting_check/README.html): small files, one per label, codec and
-  orientation, including HDR10 and rotated copies, with a [viewer page](sourceimages/chroma_siting_check/view.html).
-  A player that follows the label shows a blank field, any other shows the word **WRONG**. Start here.
+  orientation, including HDR10 and rotated copies, with a [viewer page](sourceimages/chroma_siting_check/view.html)
+  for browsers and [desktop copies](sourceimages/chroma_siting_check/README.html#desktop-players), with what right
+  and wrong look like in each frame and an OTIO playlist, for OpenRV, xStudio and other desktop players. A player
+  that follows the label shows a blank field, any other shows the word **WRONG**. Start here.
 * [4:2:2 Player Chart](ChromaSitingPlayerChart.html): full HD, for what a 4:2:2 player does instead (centered linear,
   centered bicubic, or sample repeat), and whether it reads the MKV and MXF labels.
 * [Pixel Charts](ChromaSitingPixelChart.html): 64x64 charts to zoom in on, to show single pixels.
