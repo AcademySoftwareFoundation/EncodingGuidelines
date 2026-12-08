@@ -90,6 +90,12 @@ for desktop players.
 | [420-jpeg-center.jpg](chroma_siting_check_420-jpeg-center.jpg), [420-mjpeg-center.mov](chroma_siting_check_420-mjpeg-center.mov) | None: JPEG has no field, and is always centered | Centered both ways |
 | [422-jpeg-center.jpg](chroma_siting_check_422-jpeg-center.jpg), [422-mjpeg-center.mov](chroma_siting_check_422-mjpeg-center.mov) | None: JPEG has no field, and is always centered | Centered |
 
+[422-dnxhr-center.mxf](chroma_siting_check_422-dnxhr-center.mxf) is an edge case, not something you are likely
+to meet: DNxHR is co-sited in practice, and nothing we know of writes centered 4:2:2 into MXF (FFmpeg cannot; the
+file's `ColorSiting` was patched in afterwards). It checks whether a player reads the MXF label at all. FFmpeg
+does not, so neither do players built on it, and they show **WRONG**. That says nothing about how they handle real
+DNxHR files; judge those with [422-dnxhr-untagged.mxf](chroma_siting_check_422-dnxhr-untagged.mxf).
+
 The JPEG files are full range BT.601 and 8-bit, as JPEG is. They check that a player keeps JPEG's centered chroma
 (an image viewer or browser for the `.jpg`, a video player for the MJPEG `.mov`). They are not on the viewer page
 yet; open them at 100%.
@@ -178,6 +184,9 @@ OpenRV or xStudio you can open it and step through the files frame by frame. Its
 4. **For a file that shows WRONG**, the [4:2:2 player chart](../../ChromaSitingPlayerChart.html) shows what the
    player does instead (which filter), and the [pixel charts](../../ChromaSitingPixelChart.html) show it pixel by
    pixel, for a bug report.
+
+Expect `422-dnxhr-center.mxf` to show **WRONG** in any player built on FFmpeg: it only checks whether the player
+reads the MXF label, and real DNxHR is co-sited (see [the note above](#the-files)).
 
 OpenRV and xStudio do not display HDR, which is why the HDR10 files are left out. Rotated video is left out
 because these players were not tested with display matrices.
