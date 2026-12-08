@@ -335,7 +335,9 @@ per label it has four bands, and the bands that turn into flat fields say what t
 | :--- | :--- |
 | ![The 4:2:0 chart from a distance, decoded with zscale](../../static/chroma-siting/player_chart_420_distance_zscale.png) | ![The 4:2:0 chart from a distance, decoded with libswscale](../../static/chroma-siting/player_chart_420_distance_libswscale.png) |
 
-It is useful when a result is neither one thing nor the other, as with the HDR10 files above. The files are in
+It is useful when a result is neither one thing nor the other, as with the HDR10 files above. To check it in a browser, open
+[view_420_chart.html](view_420_chart.html): it shows each file at 1:1, asks which bands are flat, and says which
+siting the browser assumed, with a simulated picture of each. The files are in
 `sourceimages/`, made by [make_chroma_siting_player_chart_420.py](../make_chroma_siting_player_chart_420.py) and
 measured by `tests/chroma_siting_player_chart.py --420`:
 

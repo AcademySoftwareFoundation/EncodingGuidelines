@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>4:2:0 chart viewer, 1:1 pixels</title>
+<style>
+  /* The video sits at the page origin with no margin so its pixels land on the device pixel grid. */
+  html, body { margin: 0; background: #262626; color: #bbb; font: 14px/1.5 system-ui, sans-serif; }
+  #video { display: block; background: #000; }
+  [hidden] { display: none !important; }
+  #bar { padding: 10px 16px; max-width: 1100px; }
+  h1 { font-size: 18px; color: #eee; margin: 0; }
+  h2 { font-size: 15px; color: #eee; margin: 14px 0 4px; }
+  a { color: #5ac8f0; }
+  button { font: inherit; padding: 4px 12px; margin: 2px 6px 2px 0; border-radius: 4px; border: 1px solid #666;
+           background: #333; color: #eee; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button.chosen { background: #555; font-weight: 600; border-color: #ddd; }
+  #nav { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  #nav button { font-size: 16px; padding: 6px 18px; }
+  #nav button.ready { background: #2d6a2d; border-color: #5c5; }
+  #where { color: #eee; font-size: 15px; }
+  #steps { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 10px; }
+  #steps a { display: block; min-width: 20px; height: 18px; padding: 0 3px; box-sizing: border-box; border: 1px solid #555;
+             background: #333; color: #ddd; font-size: 11px; line-height: 16px; text-align: center; text-decoration: none; }
+  #steps a.right { background: #2f7a2f; }
+  #steps a.wrong { background: #9a2f2f; }
+  #steps a.partial { background: #6a6a3a; }
+  #steps a.current { outline: 2px solid #fff; outline-offset: 1px; }
+  #steps .legend { color: #999; font-size: 12px; margin-left: 8px; line-height: 18px; }
+  #file { color: #999; font-size: 12px; margin-bottom: 4px; }
+  #expect { color: #ddd; }
+  #verdict { font-weight: 600; margin: 6px 0; }
+  #verdict.right { color: #6c6; }
+  #verdict.wrong { color: #e66; }
+  #warn, #error { color: #ebaf46; }
+  #gate { color: #fff; padding: 8px 12px; margin: 8px 0; border-radius: 4px; background: #6b4f12; }
+  #gate:empty { display: none; }
+  #gate a { color: #fff; font-weight: 600; }
+  /* The four reference pictures, shown 1:1 by fit(); the one the label asks for has a green frame. */
+  #refs { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0; }
+  #refs figure { margin: 0; padding: 4px; border: 3px solid transparent; }
+  #refs figure.expected { border-color: #4a4; }
+  #refs figure.answered { background: #444; }
+  #refs img { display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
+  #refs figcaption { font-size: 12px; color: #ccc; max-width: 480px; }
+  table { border-collapse: collapse; margin-top: 8px; }
+  td, th { border: 1px solid #444; padding: 2px 8px; text-align: left; }
+  tr.current { background: #3a3a3a; }
+  td.right { color: #6c6; }
+  td.wrong { color: #e66; }
+  #summary { width: 100%; height: 11em; background: #1b1b1b; color: #ccc; border: 1px solid #444;
+             font: 12px ui-monospace, monospace; }
+  .small { color: #999; font-size: 12px; }
+</style>
+</head>
+<body>
+<video id="video" muted loop autoplay playsinline></video>
+<div id="bar">
+  <div id="nav">
+    <button id="prev" title="Previous file (left arrow key)">&#9664; Previous</button>
+    <span id="where"></span>
+    <button id="next" title="Next file (right arrow key)">Next &#9654;</button>
+  </div>
+  <div id="steps"></div>
+  <h1 id="title"></h1>
+  <div id="file"></div>
+  <div id="expect"></div>
+  <div id="gate"></div>
+  <div id="error"></div>
+  <div id="answers"></div>
+  <div id="verdict"></div>
+  <p><button id="restart" title="Start the video again from its first frame (R)">Restart from the first frame</button>
+    <button id="pause" title="Pause or play (space)">Pause</button>
+    <label><input type="checkbox" id="changed"> The picture changed a moment after it started (or after a
+      restart)</label></p>
+  <h2>What each siting looks like from a distance (simulated, quarter size)</h2>
+  <div id="refs"></div>
+  <p class="small" id="refnote"></p>
+  <p class="small">
+    <b>How to read it:</b> the page shows the 1920x1080 chart at exactly one video pixel per screen pixel, so the
+    video may fill the window: scroll down for the questions. First check the patch at the top right of the video: its
+    two halves must look equally bright from a distance, or the picture is being scaled and nothing else means
+    anything. Then step back, or look from across the room. In each direction one band should turn into a flat field;
+    the bands that do say what the player assumes, which may not be what the file says. A band that stays patterned is
+    not flat, however faint. If both bands in a direction look flat, or neither does, answer "Neither or both".
+    Keys: <b>&larr;</b>/<b>&rarr;</b> previous/next file, <b>1</b>/<b>2</b>/<b>3</b> the Across answer,
+    <b>4</b>/<b>5</b>/<b>6</b> the Down answer, <b>R</b> restart, <b>space</b> pause.
+  </p>
+  <p class="small">
+    <b>If the picture changes after it starts:</b> some browsers decode or draw the first frames one way and then
+    switch (software to hardware decoding, or the page's compositor to a hardware overlay), and the two can place the
+    chroma differently. Answer for what it settles on, tick the box, and if you can, pause on the first frame
+    (Restart, then Pause straight away) and note what that showed.
+  </p>
+  <div id="status" class="small"></div>
+  <div id="warn"></div>
+  <table id="list"><thead><tr><th>Step</th><th>File</th><th>Label</th><th>Across</th><th>Down</th><th>Verdict</th></tr></thead>
+    <tbody></tbody></table>
+  <p>Results for this screen, to copy (kept in this browser):</p>
+  <textarea id="summary" readonly></textarea>
+  <p><label>Optional note about this setup (for example "Dell U2720Q at 3840x2160, 100% scaling, laptop screen also
+    connected"). Do not include personal details.<br><input id="note" type="text" maxlength="200" size="80"></label></p>
+  <p><button id="submit">Submit results for this screen</button> <button id="clear">Clear results for this screen</button>
+    <span id="sendstate"></span></p>
+  <p class="small">Submitting sends your answers on this screen, display details for each, whether the link check
+    passed, your browser's user agent and GPU name, and your note, to a Google Sheet kept by the ORI Encoding
+    Guidelines project.</p>
+  <p class="small">The simpler check, with one yes/no question per panel and many more codecs, is
+    <a href="view.html">the chroma siting check</a>. See <a href="README.html#the-full-hd-420-chart">The full HD 4:2:0
+    chart</a> for how this chart works.</p>
+</div>
+<script>
+  // name, codec, what the label says (left, topleft or center; untagged files are left)
+  const FILES = [
+    ['h264.mp4', 'H.264 8-bit, no label', 'left'],
+    ['hevc.mp4', 'HEVC 10-bit, left', 'left'],
+    ['h264-10bit.mp4', 'H.264 10-bit, no label', 'left'],
+    ['hevc-8bit.mp4', 'HEVC 8-bit, left', 'left'],
+    ['hevc-topleft.mp4', 'HEVC 10-bit, topleft', 'topleft'],
+    ['h264-topleft.mp4', 'H.264 8-bit, topleft', 'topleft'],
+    ['h264-10bit-topleft.mp4', 'H.264 10-bit, topleft', 'topleft'],
+    ['hevc-center.mp4', 'HEVC 10-bit, center', 'center'],
+    ['h264-center.mp4', 'H.264 8-bit, center', 'center'],
+    ['h264-10bit-center.mp4', 'H.264 10-bit, center', 'center'],
+    ['hevc-pq.mp4', 'HDR10 HEVC, no label; use an HDR display', 'left'],
+    ['hevc-pq-left.mp4', 'HDR10 HEVC, left; use an HDR display', 'left'],
+    ['hevc-pq-topleft.mp4', 'HDR10 HEVC, topleft; use an HDR display', 'topleft'],
+  ];
+  const PREFIX = '../chroma_siting_player_chart_420-';
+  const REF = '../../static/chroma-siting/player_chart_420_assumes_';
+  const W = 1920, H = 1080;
+  // What a siting makes flat in each direction, and back again. 'top' (across centered, down co-sited) is not
+  // something files are labelled, but a player can assume it.
+  const SITINGS = {
+    left: ['co-sited', 'centered', 'across co-sited, down centered: H.264, HEVC and AV1 by default'],
+    topleft: ['co-sited', 'co-sited', 'co-sited both ways: BT.2020, HDR10'],
+    center: ['centered', 'centered', 'centered both ways: JPEG, MPEG-1, and libswscale'],
+    top: ['centered', 'co-sited', 'across centered, down co-sited: no standard uses this'],
+  };
+  const QUESTIONS = [
+    ['Across', 'Which Across band is a flat field?', [['co-sited', 'Across: co-sited'], ['centered', 'Across: centered'],
+                                                      ['neither', 'Neither or both']]],
+    ['Down', 'Which Down band is a flat field?', [['centered', 'Down: centered ("left")'],
+                                                  ['co-sited', 'Down: co-sited ("topleft")'], ['neither', 'Neither or both']]],
+  ];
+  const STORE = 'chroma_siting_chart420_v1';
+  const CHECK_STORE = 'chroma_siting_check_v2';      // view.html's answers, for its display link check
+  const PAGE_VERSION = '2026-12-08b';
+  // The same collector as view.html and the codec test page (tests/codec_web_tests/google_sheet_collector.gs).
+  const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbx0a7Sw_PghFrpIfH_8VUYp9HKEm1SiXgMTVtIC-eY8LM-XibRefOnWWRpXXSELt2Mw/exec';
+  const video = document.getElementById('video');
+  let index = 0;
+  let display = {};
+  // localStorage can be unavailable (private windows, blocked site data): the page still works without it.
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
+  const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* not kept */ } };
+  let store = load(STORE, '{"screens":{}}');
+  if (!store.screens) store = { screens: {} };
+  function current() {
+    return store.screens[display.screen] || (store.screens[display.screen] = { results: {}, details: {} });
+  }
+  const results = () => current().results;
+  const details = () => current().details;
+
+  // The display link check is done on view.html; its answer for this screen is read from there.
+  function linkState() {
+    const s = load(CHECK_STORE, '{"screens":{}}').screens || {};
+    const r = (((s[display.screen] || {}).results || {})['link.png'] || [])[0];
+    return !r ? 'unchecked' : r === 'blank' ? 'ok' : 'bad';
+  }
+  // What the answers say the player assumed: a siting name, 'unclear', or '' if not answered yet.
+  function assumed(r) {
+    if (!r || !r[0] || !r[1]) return '';
+    if (r[0] === 'neither' || r[1] === 'neither') return 'unclear';
+    return Object.keys(SITINGS).find(s => SITINGS[s][0] === r[0] && SITINGS[s][1] === r[1]);
+  }
+  // 'right', 'wrong', 'unclear', 'partial' or ''.
+  function verdict(name, label) {
+    const r = results()[name] || [];
+    const a = assumed(r);
+    if (!a) return r[0] || r[1] ? 'partial' : '';
+    return a === 'unclear' ? 'unclear' : a === label ? 'right' : 'wrong';
+  }
+
+  // One video pixel per device pixel, whatever the display scaling or browser zoom; the references likewise.
+  function fit() {
+    const dpr = window.devicePixelRatio || 1;
+    video.style.width = (W / dpr) + 'px';
+    video.style.height = (H / dpr) + 'px';
+    for (const img of document.querySelectorAll('#refs img')) {
+      img.style.width = (W / 4 / dpr) + 'px';
+      img.style.height = (H / 4 / dpr) + 'px';
+    }
+    const fbW = Math.round(screen.width * dpr), fbH = Math.round(screen.height * dpr);
+    const vw = video.videoWidth, vh = video.videoHeight;
+    document.getElementById('status').textContent = `${W}x${H} pixels, device pixel ratio ${dpr}, shown 1:1. ` +
+      (vw ? `The browser reports the video as ${vw}x${vh}. ` : '') + `This screen is sent ${fbW}x${fbH} pixels.`;
+    const pinch = window.visualViewport ? window.visualViewport.scale : 1;
+    const PANELS = [1280, 1366, 1440, 1600, 1680, 1920, 2048, 2160, 2256, 2560, 2880, 2940, 3000, 3024, 3072,
+                    3200, 3440, 3456, 3840, 4096, 4480, 5120, 6016, 7680];
+    const warns = [];
+    if (Math.abs(pinch - 1) > 0.001) warns.push('Pinch zoom is active: zoom back out, or the video is resampled.');
+    if (!PANELS.includes(fbW))
+      warns.push(`No screen has ${fbW} pixels across, so the OS is almost certainly rescaling this screen and ` +
+                 'the results here are not valid.');
+    if (fbW < W) warns.push(`This screen is narrower than the chart (${W} pixels), so part of it is off screen.`);
+    document.getElementById('warn').textContent = warns.join(' ');
+    const where = screen.availLeft !== undefined ? ` at ${screen.availLeft},${screen.availTop}` : '';
+    const previous = display.screen;
+    display = { dpr, framebuffer: `${fbW}x${fbH}`, rescaled: !PANELS.includes(fbW), pinch: +pinch.toFixed(3),
+                screen: `${fbW}x${fbH}@${dpr}${where}` };
+    if (previous && previous !== display.screen) render();
+    matchMedia(`(resolution: ${dpr}dppx)`).addEventListener('change', fit, { once: true });
+  }
+
+  function render() {
+    const [name, desc, label] = FILES[index];
+    const r = results()[name] || [];
+    document.getElementById('where').textContent = `Step ${index + 1} of ${FILES.length}`;
+    document.getElementById('prev').disabled = index === 0;
+    document.getElementById('next').disabled = index === FILES.length - 1;
+    const v = verdict(name, label);
+    document.getElementById('next').classList.toggle('ready', v && v !== 'partial');
+    const steps = document.getElementById('steps');
+    steps.innerHTML = '';
+    FILES.forEach(([n, d, l], i) => {
+      const a = document.createElement('a');
+      a.href = '#' + n;
+      a.title = `${i + 1}: ${d}`;
+      const s = verdict(n, l);
+      a.className = (s === 'unclear' ? 'wrong' : s) + (i === index ? ' current' : '');
+      a.textContent = String(i + 1);
+      steps.append(a);
+    });
+    steps.insertAdjacentHTML('beforeend', '<span class="legend">green right, red wrong or unclear, grey not done</span>');
+    document.getElementById('title').textContent = desc;
+    document.getElementById('file').textContent = 'chroma_siting_player_chart_420-' + name;
+    const [across, down] = SITINGS[label];
+    document.getElementById('expect').textContent = `The file says ${label}` +
+      (desc.includes('no label') ? ' (the default when there is no label)' : '') +
+      `, so a player that follows it makes Across: ${across} and Down: ${down} flat.`;
+    const link = linkState(), gate = document.getElementById('gate');
+    gate.innerHTML = link === 'ok' ? ''
+      : link === 'bad' ? 'The display link check on <a href="view.html#link.png">the chroma siting check</a> showed a ' +
+        'different colour on this screen: the graphics card or cable is cutting down the colour, so these results are ' +
+        'not valid until that is fixed.'
+      : 'Do the display link check on <a href="view.html#link.png">the chroma siting check</a> first, on this screen: ' +
+        'if the graphics card sends YCbCr 4:2:2 or 4:2:0 instead of RGB (common over HDMI), every file looks wrong.';
+    // The questions.
+    const box = document.getElementById('answers');
+    box.innerHTML = '';
+    QUESTIONS.forEach(([dir, q, choices], k) => {
+      const div = document.createElement('div');
+      div.style.margin = '6px 0';
+      div.append(q + ' ');
+      choices.forEach(([value, text], j) => {
+        const b = document.createElement('button');
+        b.textContent = `${text} (${3 * k + j + 1})`;
+        if (r[k] === value) b.className = 'chosen';
+        b.onclick = () => answer(k, value);
+        div.append(b);
+      });
+      box.append(div);
+    });
+    const a = assumed(r), vbox = document.getElementById('verdict');
+    vbox.className = v === 'right' ? 'right' : v === 'wrong' || v === 'unclear' ? 'wrong' : '';
+    vbox.textContent = v === 'right' ? `Right: the player follows the label (${label}).`
+      : v === 'wrong' ? `Wrong: the player assumes ${a} (${SITINGS[a][2]}), not ${label}.`
+      : v === 'unclear' ? 'Neither one thing nor the other: the player is not using any of the four sitings cleanly ' +
+        '(a different filter, or a mix), or the picture is being scaled.'
+      : '';
+    document.getElementById('changed').checked = !!(details()[name] || {}).changed;
+    // The reference pictures.
+    for (const fig of document.querySelectorAll('#refs figure')) {
+      fig.classList.toggle('expected', fig.dataset.siting === label);
+      fig.classList.toggle('answered', fig.dataset.siting === a);
+    }
+    document.getElementById('refnote').textContent = (name.includes('-pq') ? 'Shown in SDR: compare the pattern of ' +
+      'flat bands with the HDR video, not the brightness. ' : '') + 'The green frame is what the label asks for; the ' +
+      'grey background is what your answers match.';
+    // The table and the summary.
+    const body = document.querySelector('#list tbody');
+    body.innerHTML = '';
+    const lines = [`Browser: ${navigator.userAgent}`, `Screen: ${display.screen}`, `Link check: ${link}`];
+    FILES.forEach(([n, d, l], i) => {
+      const rr = results()[n] || [], s = verdict(n, l);
+      const tr = document.createElement('tr');
+      if (i === index) tr.className = 'current';
+      const cls = s === 'unclear' ? 'wrong' : s;
+      const changed = (details()[n] || {}).changed;
+      tr.innerHTML = `<td>${i + 1}</td><td><a href="#${n}">${n}</a></td><td>${d}</td>` +
+        `<td>${rr[0] || ''}</td><td>${rr[1] || ''}</td><td class="${cls}">${s === 'partial' ? '' : s}` +
+        `${changed ? ' (changed after start)' : ''}</td>`;
+      body.append(tr);
+      if (rr[0] || rr[1] || changed)
+        lines.push(`${n} (${l}): across ${rr[0] || '?'}, down ${rr[1] || '?'}: ${s || '?'}` +
+                   (changed ? ', changed after start' : ''));
+    });
+    document.getElementById('summary').value = lines.join('\n');
+  }
+
+  function record(name) {
+    details()[name] = Object.assign({}, details()[name] || {}, { time: new Date().toISOString() }, display);
+    save(STORE, JSON.stringify(store));
+  }
+  function answer(k, value) {
+    const name = FILES[index][0], r = results();
+    r[name] = r[name] || [];
+    r[name][k] = value;
+    record(name);
+    render();
+  }
+
+  function pick() {
+    const i = FILES.findIndex(f => '#' + f[0] === decodeURIComponent(location.hash));
+    index = i >= 0 ? i : 0;
+    document.getElementById('error').textContent = '';
+    video.src = PREFIX + FILES[index][0];
+    document.getElementById('pause').textContent = 'Pause';
+    fit();
+    render();
+  }
+  function go(step) {
+    const i = index + step;
+    if (i >= 0 && i < FILES.length) location.hash = FILES[i][0];
+  }
+  function restart() { video.currentTime = 0; video.play(); document.getElementById('pause').textContent = 'Pause'; }
+  function pause() {
+    if (video.paused) video.play(); else video.pause();
+    document.getElementById('pause').textContent = video.paused ? 'Play' : 'Pause';
+  }
+
+  // The reference pictures, made by make_chroma_siting_player_chart_420.py --references.
+  const refs = document.getElementById('refs');
+  for (const [s, [, , text]] of Object.entries(SITINGS)) {
+    const fig = document.createElement('figure');
+    fig.dataset.siting = s;
+    fig.innerHTML = `<img src="${REF}${s}.png" alt="The chart from a distance, decoded as ${s}">` +
+      `<figcaption><b>${s}</b>: ${text}</figcaption>`;
+    refs.append(fig);
+  }
+
+  video.addEventListener('error', () => {
+    document.getElementById('error').textContent = 'This browser cannot play this file.';
+  });
+  video.addEventListener('loadedmetadata', fit);
+  video.addEventListener('click', pause);
+  document.getElementById('prev').onclick = () => go(-1);
+  document.getElementById('next').onclick = () => go(1);
+  document.getElementById('restart').onclick = restart;
+  document.getElementById('pause').onclick = pause;
+  document.getElementById('changed').onchange = e => {
+    const name = FILES[index][0];
+    record(name);
+    details()[name].changed = e.target.checked;
+    save(STORE, JSON.stringify(store));
+    render();
+  };
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;     // typing the note
+    if (e.key === 'ArrowRight') go(1);
+    else if (e.key === 'ArrowLeft') go(-1);
+    else if (e.key === 'r' || e.key === 'R') restart();
+    else if (e.key === ' ') { e.preventDefault(); pause(); }
+    else if ('123456'.includes(e.key) && e.key.length === 1) {
+      const n = Number(e.key) - 1;
+      answer(Math.floor(n / 3), QUESTIONS[Math.floor(n / 3)][2][n % 3][0]);
+    }
+  });
+  document.getElementById('clear').onclick = () => {
+    delete store.screens[display.screen];
+    save(STORE, JSON.stringify(store));
+    render();
+  };
+
+  function browserName(ua) {
+    let m;
+    if ((m = ua.match(/Edg\/([\d.]+)/))) return ['Edge', m[1]];
+    if ((m = ua.match(/OPR\/([\d.]+)/))) return ['Opera', m[1]];
+    if ((m = ua.match(/Firefox\/([\d.]+)/))) return ['Firefox', m[1]];
+    if ((m = ua.match(/Chrome\/([\d.]+)/))) return ['Chrome', m[1]];
+    if ((m = ua.match(/CriOS\/([\d.]+)/))) return ['Chrome', m[1]];
+    if ((m = ua.match(/Version\/([\d.]+).*Safari/))) return ['Safari', m[1]];
+    return ['Unknown', ''];
+  }
+  async function environment() {
+    const ua = navigator.userAgent;
+    const [name, version] = browserName(ua);
+    const env = { browser: name, browserVersion: version, userAgent: ua, platform: navigator.platform };
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      try {
+        const h = await navigator.userAgentData.getHighEntropyValues(['platform', 'platformVersion', 'architecture', 'fullVersionList']);
+        env.os = h.platform; env.osVersion = h.platformVersion; env.architecture = h.architecture;
+        const full = (h.fullVersionList || []).find(b => b.brand === name || (name === 'Edge' && /Edge/.test(b.brand)));
+        if (full) env.browserVersion = full.version;
+      } catch (e) { /* not available */ }
+    }
+    if (!env.os) {
+      env.os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS X/.test(ua) ? 'macOS'
+        : /Android/.test(ua) ? 'Android' : /Linux/.test(ua) ? 'Linux' : 'Unknown';
+    }
+    try {
+      const gl = document.createElement('canvas').getContext('webgl');
+      const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      env.gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (gl ? gl.getParameter(gl.RENDERER) : 'unknown');
+    } catch (e) { env.gpu = 'unknown'; }
+    env.colorGamut = ['rec2020', 'p3', 'srgb'].find(g => matchMedia('(color-gamut: ' + g + ')').matches) || 'unknown';
+    env.dynamicRange = matchMedia('(dynamic-range: high)').matches ? 'high' : 'standard';
+    return env;
+  }
+  // Sent in view.html's format, so the same collector takes it: one "panel" per direction, the answer as text
+  // ("co-sited, right"); file names start with chart420- to keep them apart from view.html's.
+  async function report() {
+    const r = results(), d = details();
+    return {
+      kind: 'chroma_siting_check', chart: '420', pageVersion: PAGE_VERSION, page: location.href.split('#')[0],
+      time: new Date().toISOString(), note: document.getElementById('note').value.trim(),
+      environment: await environment(), display, linkCheck: linkState(),
+      answers: FILES.filter(([n]) => r[n] || (d[n] || {}).changed).map(([n, desc, l]) => {
+        const v = verdict(n, l), changed = (d[n] || {}).changed ? ', changed after start' : '';
+        return { file: 'chart420-' + n, label: `${desc} (${l})`, verdict: v, assumed: assumed(r[n]),
+          panels: QUESTIONS.map(([dir], k) => ({ panel: dir,
+            answer: (r[n] || [])[k] ? `${r[n][k]}, ${v}${changed}` : (changed ? 'changed after start' : null) })),
+          viewed: d[n] || null };
+      }),
+    };
+  }
+  const submit = document.getElementById('submit'), sendstate = document.getElementById('sendstate');
+  submit.onclick = async () => {
+    const r = await report();
+    if (!r.answers.length) { sendstate.textContent = 'Answer at least one file on this screen first.'; return; }
+    submit.disabled = true; sendstate.textContent = 'Sending…';
+    try {
+      // text/plain avoids a CORS preflight; Apps Script sends no CORS headers, so the reply cannot be read.
+      await fetch(SUBMIT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(r) });
+      sendstate.textContent = `Sent ${r.answers.length} file${r.answers.length === 1 ? '' : 's'}. Thank you.`;
+    } catch (e) { sendstate.textContent = 'Could not send: ' + e.message; }
+    submit.disabled = false;
+  };
+  window.addEventListener('resize', fit);
+  window.addEventListener('hashchange', pick);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+  setInterval(fit, 1000);
+  pick();
+</script>
+</body>
+</html>
