@@ -7,6 +7,9 @@
   /* The video sits at the page origin with no margin so its pixels land on the device pixel grid. */
   html, body { margin: 0; background: #262626; color: #bbb; font: 14px/1.5 system-ui, sans-serif; }
   #video { display: block; background: #000; }
+  #video.pixelated { image-rendering: crisp-edges; image-rendering: pixelated; }
+  /* A filter the browser has to apply itself, so it cannot hand the video to the display hardware as an overlay. */
+  #video.composite { filter: brightness(0.999); }
   [hidden] { display: none !important; }
   #bar { padding: 10px 16px; max-width: 1100px; }
   h1 { font-size: 18px; color: #eee; margin: 0; }
@@ -82,7 +85,9 @@
     video may fill the window: scroll down for the questions. First check the patch at the top right of the video: its
     two halves must look equally bright from a distance, or the picture is being scaled and nothing else means
     anything. Then step back, or look from across the room. In each direction one band should turn into a flat field;
-    the bands that do say what the player assumes, which may not be what the file says. A band that stays patterned is
+    the bands that do say what the player assumes, which may not be what the file says. Close up, every band is
+    1-pixel stripes (vertical across, horizontal down), and on a screen with large pixels you can see them: that is
+    normal. What matters is whether, from a distance, a band blends into one even color or into blocks. A band that stays patterned is
     not flat, however faint. If both bands in a direction look flat, or neither does, answer "Neither or both".
     Keys: <b>&larr;</b>/<b>&rarr;</b> previous/next file, <b>1</b>/<b>2</b>/<b>3</b> the Across answer,
     <b>4</b>/<b>5</b>/<b>6</b> the Down answer, <b>R</b> restart, <b>space</b> pause.
@@ -93,6 +98,23 @@
     chroma differently. Answer for what it settles on, tick the box, and if you can, pause on the first frame
     (Restart, then Pause straight away) and note what that showed.
   </p>
+  <details>
+    <summary>Advanced: drawing-path switches</summary>
+    <p class="small">A browser can hand the video to the display hardware as an overlay, which then converts the
+      chroma itself, or draw it in its own compositor (what a screenshot shows). The two can place the chroma
+      differently, and the overlay can differ between screens. These switches push the browser towards its own
+      compositor; if one changes your answer, answer as you see it with it on: the switches are recorded with each
+      answer. On many browsers they change nothing.</p>
+    <p class="small"><label><input type="checkbox" id="composite"> Draw in the browser's compositor</label>
+      (a filter that changes the brightness by 0.1%, which the browser has to apply itself)</p>
+    <p class="small"><label><input type="checkbox" id="controls"> Show the browser's own video controls</label>
+      (drawn over the video)</p>
+    <p class="small"><label><input type="checkbox" id="pixelated"> Nearest-neighbour drawing</label>
+      (<code>image-rendering: pixelated</code>; at exactly 100% it should change nothing)</p>
+  </details>
+  <p class="small"><label>This screen's native resolution, from its specifications or the OS's display settings
+    (for example 3840x2160): <input id="native" type="text" size="12" maxlength="12"></label>
+    It is the only way to tell whether the OS is shrinking a "looks like" mode to fit the panel.</p>
   <div id="status" class="small"></div>
   <div id="warn"></div>
   <table id="list"><thead><tr><th>Step</th><th>File</th><th>Label</th><th>Across</th><th>Down</th><th>Verdict</th></tr></thead>
@@ -145,8 +167,9 @@
                                                   ['co-sited', 'Down: co-sited ("topleft")'], ['neither', 'Neither or both']]],
   ];
   const STORE = 'chroma_siting_chart420_v1';
+  const NATIVE = 'chroma_siting_native';           // native resolution per screen, shared with view.html
   const CHECK_STORE = 'chroma_siting_check_v2';      // view.html's answers, for its display link check
-  const PAGE_VERSION = '2026-12-08b';
+  const PAGE_VERSION = '2026-12-08c';
   // The same collector as view.html and the codec test page (tests/codec_web_tests/google_sheet_collector.gs).
   const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbx0a7Sw_PghFrpIfH_8VUYp9HKEm1SiXgMTVtIC-eY8LM-XibRefOnWWRpXXSELt2Mw/exec';
   const video = document.getElementById('video');
@@ -204,12 +227,32 @@
     if (!PANELS.includes(fbW))
       warns.push(`No screen has ${fbW} pixels across, so the OS is almost certainly rescaling this screen and ` +
                  'the results here are not valid.');
+    // The panel's native resolution, if given: anything else means the OS is rescaling the whole screen.
+    const where = screen.availLeft !== undefined ? ` at ${screen.availLeft},${screen.availTop}` : '';
+    const key = `${fbW}x${fbH}@${dpr}${where}`;
+    const native = (load(NATIVE, '{}')[key] || '').toLowerCase().replace(/[^0-9x]/g, '');
+    const box = document.getElementById('native');
+    if (document.activeElement !== box) box.value = native;      // not while it is being typed in
+    if (native && native !== `${fbW}x${fbH}`)
+      warns.push(`The OS sends this screen ${fbW}x${fbH} pixels but the panel has ${native}, so the OS is ` +
+                 'rescaling everything and the results here are not valid. Pick the display mode that matches the ' +
+                 'panel, or exactly half of it with HiDPI (for a 3840x2160 panel, "looks like" 1920x1080).');
+    // A window across two screens is drawn for one of them and rescaled for the other (Chromium and Firefox give
+    // the screen's position; the tolerance allows for the frame Windows puts outside a maximised window).
+    let spans = null;
+    if (screen.availLeft !== undefined) {
+      const x = window.screenX - screen.availLeft, y = window.screenY - screen.availTop, t = 16;
+      spans = x < -t || y < -t || x + window.outerWidth > screen.availWidth + t ||
+              y + window.outerHeight > screen.availHeight + t;
+      if (spans) warns.push('The window crosses the edge of this screen. The OS draws it for one screen and ' +
+                            'rescales it for the other, so it is not 1:1: move it wholly onto one screen.');
+    }
     if (fbW < W) warns.push(`This screen is narrower than the chart (${W} pixels), so part of it is off screen.`);
     document.getElementById('warn').textContent = warns.join(' ');
-    const where = screen.availLeft !== undefined ? ` at ${screen.availLeft},${screen.availTop}` : '';
     const previous = display.screen;
-    display = { dpr, framebuffer: `${fbW}x${fbH}`, rescaled: !PANELS.includes(fbW), pinch: +pinch.toFixed(3),
-                screen: `${fbW}x${fbH}@${dpr}${where}` };
+    display = { dpr, framebuffer: `${fbW}x${fbH}`, native: native || null,
+                rescaled: !PANELS.includes(fbW) || (!!native && native !== `${fbW}x${fbH}`),
+                spans, pinch: +pinch.toFixed(3), screen: key };
     if (previous && previous !== display.screen) render();
     matchMedia(`(resolution: ${dpr}dppx)`).addEventListener('change', fit, { once: true });
   }
@@ -288,21 +331,29 @@
       const tr = document.createElement('tr');
       if (i === index) tr.className = 'current';
       const cls = s === 'unclear' ? 'wrong' : s;
-      const changed = (details()[n] || {}).changed;
+      const changed = (details()[n] || {}).changed, how = (details()[n] || {}).path;
       tr.innerHTML = `<td>${i + 1}</td><td><a href="#${n}">${n}</a></td><td>${d}</td>` +
         `<td>${rr[0] || ''}</td><td>${rr[1] || ''}</td><td class="${cls}">${s === 'partial' ? '' : s}` +
         `${changed ? ' (changed after start)' : ''}</td>`;
       body.append(tr);
       if (rr[0] || rr[1] || changed)
         lines.push(`${n} (${l}): across ${rr[0] || '?'}, down ${rr[1] || '?'}: ${s || '?'}` +
-                   (changed ? ', changed after start' : ''));
+                   (changed ? ', changed after start' : '') + (how && how !== 'default' ? `, path ${how}` : ''));
     });
     document.getElementById('summary').value = lines.join('\n');
   }
 
   function record(name) {
-    details()[name] = Object.assign({}, details()[name] || {}, { time: new Date().toISOString() }, display);
+    details()[name] = Object.assign({}, details()[name] || {}, { time: new Date().toISOString(), path: path(),
+      pixelated: video.classList.contains('pixelated'), controls: video.controls,
+      composite: video.classList.contains('composite') }, display);
     save(STORE, JSON.stringify(store));
+  }
+  // The drawing-path switches that are on, for the summary and the submitted answers.
+  function path() {
+    const on = [['composite', 'compositor'], ['controls', 'controls'], ['pixelated', 'pixelated']]
+      .filter(([id]) => document.getElementById(id).checked).map(([, t]) => t);
+    return on.length ? on.join('+') : 'default';
   }
   function answer(k, value) {
     const name = FILES[index][0], r = results();
@@ -418,7 +469,9 @@
       time: new Date().toISOString(), note: document.getElementById('note').value.trim(),
       environment: await environment(), display, linkCheck: linkState(),
       answers: FILES.filter(([n]) => r[n] || (d[n] || {}).changed).map(([n, desc, l]) => {
-        const v = verdict(n, l), changed = (d[n] || {}).changed ? ', changed after start' : '';
+        const how = (d[n] || {}).path, v = verdict(n, l);
+        const changed = ((d[n] || {}).changed ? ', changed after start' : '') +
+                        (how && how !== 'default' ? `, path ${how}` : '');
         return { file: 'chart420-' + n, label: `${desc} (${l})`, verdict: v, assumed: assumed(r[n]),
           panels: QUESTIONS.map(([dir], k) => ({ panel: dir,
             answer: (r[n] || [])[k] ? `${r[n][k]}, ${v}${changed}` : (changed ? 'changed after start' : null) })),
@@ -438,6 +491,20 @@
       sendstate.textContent = `Sent ${r.answers.length} file${r.answers.length === 1 ? '' : 's'}. Thank you.`;
     } catch (e) { sendstate.textContent = 'Could not send: ' + e.message; }
     submit.disabled = false;
+  };
+  for (const [id, apply] of [['pixelated', on => video.classList.toggle('pixelated', on)],
+                             ['controls', on => { video.controls = on; }],
+                             ['composite', on => video.classList.toggle('composite', on)]]) {
+    const box = document.getElementById(id);
+    box.checked = load(STORE + '_' + id, '0') === 1;
+    apply(box.checked);
+    box.onchange = () => { save(STORE + '_' + id, box.checked ? '1' : '0'); apply(box.checked); render(); };
+  }
+  document.getElementById('native').onchange = e => {
+    const all = load(NATIVE, '{}');
+    all[display.screen] = e.target.value.trim();
+    save(NATIVE, JSON.stringify(all));
+    fit();
   };
   window.addEventListener('resize', fit);
   window.addEventListener('hashchange', pick);

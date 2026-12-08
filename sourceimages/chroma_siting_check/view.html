@@ -8,6 +8,8 @@
   html, body { margin: 0; background: #262626; color: #bbb; font: 14px/1.5 system-ui, sans-serif; }
   #video { display: block; background: #000; }
   #video.pixelated { image-rendering: crisp-edges; image-rendering: pixelated; }
+  /* A filter the browser has to apply itself, so it cannot hand the video to the display hardware as an overlay. */
+  #video.composite { filter: brightness(0.999); }
   #still { display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
   [hidden] { display: none !important; }
   /* The video at the top left, the table of simulated results beside it (below it on a narrow window). The
@@ -125,11 +127,17 @@
       can push some browsers from one way to the other. If ticking one changes your answer for a file, that is a
       real difference between the browser's drawing paths: answer as you see it (the switches are recorded with each
       answer). On many browsers they change nothing.</p>
+    <p class="small"><label><input type="checkbox" id="composite"> Draw in the browser's compositor</label>
+      (a filter that changes the brightness by 0.1%, which the browser has to apply itself, so it cannot hand the
+      video to the display hardware as an overlay)</p>
     <p class="small"><label><input type="checkbox" id="controls"> Show the browser's own video controls</label>
       (its play/pause bar, drawn over the video)</p>
     <p class="small"><label><input type="checkbox" id="pixelated"> Nearest-neighbour drawing</label>
       (<code>image-rendering: pixelated</code>; at exactly 100% it should change nothing)</p>
   </details>
+  <p class="small"><label>This screen's native resolution, from its specifications or the OS's display settings
+    (for example 3840x2160): <input id="native" type="text" size="12" maxlength="12"></label>
+    It is the only way to tell whether the OS is shrinking a "looks like" mode to fit the panel.</p>
   <div id="status" class="small"></div>
   <div id="mode" class="small"></div>
   <div id="warn"></div>
@@ -196,7 +204,8 @@
   const KEY = 'chroma_siting_check_results';
   // Answers, kept per screen: { screens: { "<screen>": { results: {file: [answers]}, details: {file: {...}} } } }.
   const STORE = 'chroma_siting_check_v2';
-  const PAGE_VERSION = '2026-12-08a';
+  const NATIVE = 'chroma_siting_native';           // native resolution per screen, shared with view_420_chart.html
+  const PAGE_VERSION = '2026-12-08b';
   const LINK = 'link.png';
   const BASE = '420-h264-untagged.mp4';
   const isStill = name => name.endsWith('.png');
@@ -282,13 +291,33 @@
       warns.push(`No screen has ${fbW} pixels across, so the OS is almost certainly rescaling this screen and ` +
                  'the results here are not valid. Pick a display mode at the native resolution or exactly half ' +
                  'of it (for a 3840x2160 panel, "looks like" 1920x1080 or 3840x2160).');
-    document.getElementById('warn').textContent = warns.join(' ');
     // Which screen the window is on: its size and scale, and where it sits on the desktop where the browser says
     // (Chromium's availLeft and availTop). Answers are kept per screen, and the link check is per screen.
     const where = screen.availLeft !== undefined ? ` at ${screen.availLeft},${screen.availTop}` : '';
+    const key = `${fbW}x${fbH}@${dpr}${where}`;
+    // The panel's native resolution, if given: anything else means the OS is rescaling the whole screen.
+    const native = (load(NATIVE, '{}')[key] || '').toLowerCase().replace(/[^0-9x]/g, '');
+    const box = document.getElementById('native');
+    if (document.activeElement !== box) box.value = native;      // not while it is being typed in
+    if (native && native !== `${fbW}x${fbH}`)
+      warns.push(`The OS sends this screen ${fbW}x${fbH} pixels but the panel has ${native}, so the OS is ` +
+                 'rescaling everything and the results here are not valid. Pick the display mode that matches the ' +
+                 'panel, or exactly half of it with HiDPI (for a 3840x2160 panel, "looks like" 1920x1080).');
+    // A window across two screens is drawn for one of them and rescaled for the other (Chromium and Firefox give
+    // the screen's position; the tolerance allows for the frame Windows puts outside a maximised window).
+    let spans = null;
+    if (screen.availLeft !== undefined) {
+      const x = window.screenX - screen.availLeft, y = window.screenY - screen.availTop, t = 16;
+      spans = x < -t || y < -t || x + window.outerWidth > screen.availWidth + t ||
+              y + window.outerHeight > screen.availHeight + t;
+      if (spans) warns.push('The window crosses the edge of this screen. The OS draws it for one screen and ' +
+                            'rescales it for the other, so it is not 1:1: move it wholly onto one screen.');
+    }
+    document.getElementById('warn').textContent = warns.join(' ');
     const previous = display.screen;
-    display = { dpr, framebuffer: `${fbW}x${fbH}`, rescaled: !PANELS.includes(fbW), pinch: +pinch.toFixed(3),
-                screen: `${fbW}x${fbH}@${dpr}${where}`, extended: extended === undefined ? null : extended };
+    display = { dpr, framebuffer: `${fbW}x${fbH}`, native: native || null,
+                rescaled: !PANELS.includes(fbW) || (!!native && native !== `${fbW}x${fbH}`), spans,
+                pinch: +pinch.toFixed(3), screen: key, extended: extended === undefined ? null : extended };
     if (previous && previous !== display.screen) render();
     matchMedia(`(resolution: ${dpr}dppx)`).addEventListener('change', fit, { once: true });
   }
@@ -415,6 +444,7 @@
     r[name] = r[name] || [];
     r[name][k] = kind;
     details()[name] = Object.assign({ pixelated: video.classList.contains('pixelated'), controls: video.controls,
+                                      composite: video.classList.contains('composite'),
                                       previews: !document.body.classList.contains('nopreviews'),
                                       time: new Date().toISOString() }, display);
     save(STORE, JSON.stringify(store));
@@ -541,12 +571,19 @@
   };
   for (const [id, apply] of [['pixelated', on => video.classList.toggle('pixelated', on)],
                              ['controls', on => { video.controls = on; }],
+                             ['composite', on => video.classList.toggle('composite', on)],
                              ['previews', on => document.body.classList.toggle('nopreviews', !on)]]) {
     const box = document.getElementById(id);
     box.checked = load(KEY + '_' + id, id === 'previews' ? '1' : '0') === 1;
     apply(box.checked);
     box.onchange = () => { save(KEY + '_' + id, box.checked ? '1' : '0'); apply(box.checked); };
   }
+  document.getElementById('native').onchange = e => {
+    const all = load(NATIVE, '{}');
+    all[display.screen] = e.target.value.trim();
+    save(NATIVE, JSON.stringify(all));
+    fit();
+  };
   // Clicking the video plays or pauses it; the result should not change between the two.
   video.addEventListener('click', () => { if (video.paused) video.play(); else video.pause(); });
   window.addEventListener('resize', fit);
