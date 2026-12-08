@@ -84,11 +84,23 @@ for desktop players.
 | [420-hevc-left.mp4](chroma_siting_check_420-hevc-left.mp4), [420-lossless-left.mkv](chroma_siting_check_420-lossless-left.mkv) | `left` | Across co-sited, Down centered |
 | [420-hevc-topleft.mp4](chroma_siting_check_420-hevc-topleft.mp4), [420-h264-topleft.mp4](chroma_siting_check_420-h264-topleft.mp4), [420-lossless-topleft.mkv](chroma_siting_check_420-lossless-topleft.mkv) | `topleft` | Co-sited both ways |
 | [420-hevc-center.mp4](chroma_siting_check_420-hevc-center.mp4), [420-h264-center.mp4](chroma_siting_check_420-h264-center.mp4), [420-lossless-center.mkv](chroma_siting_check_420-lossless-center.mkv) | `center` | Centered both ways |
+| [420-av1-untagged.mp4](chroma_siting_check_420-av1-untagged.mp4), [420-vp9-untagged.webm](chroma_siting_check_420-vp9-untagged.webm) | None (AV1 `chroma_sample_position` 0, unknown) | Across co-sited, Down centered |
+| [420-av1-left.mp4](chroma_siting_check_420-av1-left.mp4), [420-vp9-left.webm](chroma_siting_check_420-vp9-left.webm), [420-vp9-mp4-left.mp4](chroma_siting_check_420-vp9-mp4-left.mp4) | `left` (AV1 1, MP4 `vpcC` 0) | Across co-sited, Down centered |
+| [420-av1-topleft.mp4](chroma_siting_check_420-av1-topleft.mp4), [420-vp9-topleft.webm](chroma_siting_check_420-vp9-topleft.webm), [420-vp9-mp4-topleft.mp4](chroma_siting_check_420-vp9-mp4-topleft.mp4) | `topleft` (AV1 2, MP4 `vpcC` 1) | Co-sited both ways |
+| [420-vp9-mp4-untagged.mp4](chroma_siting_check_420-vp9-mp4-untagged.mp4) | Not set, so FFmpeg writes `vpcC` 1 (`topleft`) | Across co-sited, Down centered: the label is wrong |
 | [422-prores-untagged.mov](chroma_siting_check_422-prores-untagged.mov), [422-hevc-untagged.mp4](chroma_siting_check_422-hevc-untagged.mp4), [422-dnxhr-untagged.mxf](chroma_siting_check_422-dnxhr-untagged.mxf) | None (MXF `ColorSiting` 0) | Co-sited |
 | [422-lossless-left.mkv](chroma_siting_check_422-lossless-left.mkv) | `left` | Co-sited |
 | [422-lossless-center.mkv](chroma_siting_check_422-lossless-center.mkv), [422-dnxhr-center.mxf](chroma_siting_check_422-dnxhr-center.mxf) | `center` (MXF `ColorSiting` 1) | Centered |
 | [420-jpeg-center.jpg](chroma_siting_check_420-jpeg-center.jpg), [420-mjpeg-center.mov](chroma_siting_check_420-mjpeg-center.mov) | None: JPEG has no field, and is always centered | Centered both ways |
 | [422-jpeg-center.jpg](chroma_siting_check_422-jpeg-center.jpg), [422-mjpeg-center.mov](chroma_siting_check_422-mjpeg-center.mov) | None: JPEG has no field, and is always centered | Centered |
+
+The AV1 (`libsvtav1`) files are 10-bit and the VP9 (`libvpx-vp9`, lossless) files 8-bit. AV1 can say `left` or
+`topleft` in the bitstream but has no value for centered, so there is no AV1 `center` file. VP9 has no siting field in
+the bitstream: WebM carries it in the `Colour` element, MP4 in the `vpcC` box, which has only two values, vertical
+(`left`) and co-located (`topleft`). FFmpeg writes anything but `left` as co-located, so a VP9 MP4 made without a
+chroma location, as most are, says `topleft` while its chroma is `left`: `420-vp9-mp4-untagged.mp4` shows **WRONG**
+down in a player that reads the box, and that is the file's fault, not the player's. FFmpeg reads neither the
+`vpcC` box nor MXF's `ColorSiting`, so it decodes `420-vp9-mp4-topleft.mp4` as `left`.
 
 [422-dnxhr-center.mxf](chroma_siting_check_422-dnxhr-center.mxf) is an edge case, not something you are likely
 to meet: DNxHR is co-sited in practice, and nothing we know of writes centered 4:2:2 into MXF (FFmpeg cannot; the
@@ -290,10 +302,15 @@ the browser and display details to the project's results sheet. Or copy the summ
 Measured with `python tests/chroma_siting_check.py` on 9.1. 9.0.2 is the same, except that planar RGB treats every
 file as centered both ways.
 
+Untagged H.264 and HEVC come out right with no filter because their decoders report `left` when the stream says
+nothing, but the AV1 and VP9 decoders report no location, and libswscale then assumes centered. So
+`ffmpeg -i file.webm frame.png` puts untagged AV1 or VP9 4:2:0 chroma half a pixel to the right; use `zscale`
+(measured on 9.1 with the AV1 and VP9 files).
+
 | Conversion | Files not rotated | Rotated files |
 | :--- | :--- | :--- |
-| `zscale` | Blank, except **WRONG** for the MXF with `ColorSiting` 1 (FFmpeg does not read it) | **WRONG** |
-| No filter, to planar RGB | Blank, except **WRONG** for the untagged 4:2:2 files (no label FFmpeg reads, so it assumes centered) | **WRONG** |
+| `zscale` | Blank, except **WRONG** for the MXF with `ColorSiting` 1 and, down, the VP9 MP4 labelled `topleft` (FFmpeg reads neither label) | **WRONG** |
+| No filter, to planar RGB | Blank, except **WRONG** across where FFmpeg reads no label and so assumes centered: the untagged 4:2:2 files, untagged AV1 and VP9, and every VP9 MP4 | **WRONG** |
 | No filter, to packed RGB | **WRONG** across for everything but `center`, and down too for 8-bit `topleft` | **WRONG** |
 
 FFmpeg gets every rotated file wrong. Its autorotate inserts `transpose` on the Y'CbCr planes, and `transpose` does

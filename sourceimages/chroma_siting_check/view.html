@@ -166,6 +166,15 @@
     ['420-hevc-center.mp4', 'HEVC 10-bit 4:2:0, center', 360, ['Across', 'Down']],
     ['420-h264-topleft.mp4', 'H.264 8-bit 4:2:0, topleft', 360, ['Across', 'Down']],
     ['420-h264-center.mp4', 'H.264 8-bit 4:2:0, center', 360, ['Across', 'Down']],
+    ['420-av1-untagged.mp4', 'AV1 10-bit 4:2:0, no label (= left)', 360, ['Across', 'Down']],
+    ['420-av1-left.mp4', 'AV1 10-bit 4:2:0, left', 360, ['Across', 'Down']],
+    ['420-av1-topleft.mp4', 'AV1 10-bit 4:2:0, topleft', 360, ['Across', 'Down']],
+    ['420-vp9-untagged.webm', 'VP9 8-bit 4:2:0 in WebM, no label (= left)', 360, ['Across', 'Down']],
+    ['420-vp9-left.webm', 'VP9 8-bit 4:2:0 in WebM, left', 360, ['Across', 'Down']],
+    ['420-vp9-topleft.webm', 'VP9 8-bit 4:2:0 in WebM, topleft', 360, ['Across', 'Down']],
+    ['420-vp9-mp4-untagged.mp4', 'VP9 8-bit 4:2:0 in MP4, not set, which FFmpeg writes as topleft (chroma is left)', 360, ['Across', 'Down']],
+    ['420-vp9-mp4-left.mp4', 'VP9 8-bit 4:2:0 in MP4, left', 360, ['Across', 'Down']],
+    ['420-vp9-mp4-topleft.mp4', 'VP9 8-bit 4:2:0 in MP4, topleft', 360, ['Across', 'Down']],
     ['422-hevc-untagged.mp4', 'HEVC 10-bit 4:2:2, no label (= co-sited)', 216, ['Across']],
     ['422-prores-untagged.mov', 'ProRes 422 HQ, no label (= co-sited); Safari only', 216, ['Across']],
     ['420-hevc-left-rot90.mp4', 'HEVC 10-bit 4:2:0, left, stored sideways, rotated 90', 360, ['Across', 'Down']],
@@ -185,7 +194,7 @@
   const KEY = 'chroma_siting_check_results';
   // Answers, kept per screen: { screens: { "<screen>": { results: {file: [answers]}, details: {file: {...}} } } }.
   const STORE = 'chroma_siting_check_v2';
-  const PAGE_VERSION = '2026-12-04a';
+  const PAGE_VERSION = '2026-12-08a';
   const LINK = 'link.png';
   const BASE = '420-h264-untagged.mp4';
   const isStill = name => name.endsWith('.png');
@@ -474,6 +483,7 @@
     if ((m = ua.match(/OPR\/([\d.]+)/))) return ['Opera', m[1]];
     if ((m = ua.match(/Firefox\/([\d.]+)/))) return ['Firefox', m[1]];
     if ((m = ua.match(/Chrome\/([\d.]+)/))) return ['Chrome', m[1]];
+    if ((m = ua.match(/CriOS\/([\d.]+)/))) return ['Chrome', m[1]];   // Chrome on iOS (WebKit)
     if ((m = ua.match(/Version\/([\d.]+).*Safari/))) return ['Safari', m[1]];
     return ['Unknown', ''];
   }

@@ -348,6 +348,8 @@ def write_link_check():
 LOOP = ["-stream_loop", "49"]     # 2 s for the codecs that compress a static frame to almost nothing
 HEVC = ["-c:v", "libx265", "-crf", "4", "-tag:v", "hvc1", "-x265-params", "log-level=error"]
 MJPEG = ["-c:v", "mjpeg", "-qscale:v", "1", "-qmin", "1"]
+AV1 = ["-c:v", "libsvtav1", "-crf", "2", "-preset", "6", "-svtav1-params", "enable-overlays=0"]
+VP9 = ["-c:v", "libvpx-vp9", "-lossless", "1", "-row-mt", "1"]
 JOBS = [
     ("420", "lossless", "left", 10, ["-c:v", "ffv1"], "mkv", "FFV1"),
     ("420", "lossless", "topleft", 10, ["-c:v", "ffv1"], "mkv", "FFV1"),
@@ -366,6 +368,18 @@ JOBS = [
     ("422", "hevc", "untagged", 10, LOOP + HEVC, "mp4", "HEVC 4:2:2 10-bit"),
     ("422", "dnxhr", "untagged", 10, ["-c:v", "dnxhd", "-profile:v", "dnxhr_hqx"], "mxf", "DNxHR HQX"),
     ("422", "dnxhr", "center", 10, ["-c:v", "dnxhd", "-profile:v", "dnxhr_hqx"], "mxf", "DNxHR HQX"),
+    # AV1 has chroma_sample_position (unknown, left or topleft; no centred). VP9 has no field in the bitstream: WebM
+    # carries it in the Colour element, MP4 in the vpcC box, where FFmpeg writes anything but left as co-located
+    # (topleft), so the untagged MP4 is labelled topleft although its chroma is left.
+    ("420", "av1", "untagged", 10, LOOP + AV1, "mp4", "AV1 10-bit"),
+    ("420", "av1", "left", 10, LOOP + AV1, "mp4", "AV1 10-bit"),
+    ("420", "av1", "topleft", 10, LOOP + AV1, "mp4", "AV1 10-bit"),
+    ("420", "vp9", "untagged", 8, LOOP + VP9, "webm", "VP9 8-bit WebM"),
+    ("420", "vp9", "left", 8, LOOP + VP9, "webm", "VP9 8-bit WebM"),
+    ("420", "vp9", "topleft", 8, LOOP + VP9, "webm", "VP9 8-bit WebM"),
+    ("420", "vp9-mp4", "untagged", 8, LOOP + VP9, "mp4", "VP9 8-bit MP4"),
+    ("420", "vp9-mp4", "left", 8, LOOP + VP9, "mp4", "VP9 8-bit MP4"),
+    ("420", "vp9-mp4", "topleft", 8, LOOP + VP9, "mp4", "VP9 8-bit MP4"),
     # JPEG has no siting field: every decoder assumes centred chroma. Full range BT.601, 8-bit.
     ("420", "jpeg", "center", 8, MJPEG + ["-frames:v", "1", "-update", "1"], "jpg", "JPEG"),
     ("420", "mjpeg", "center", 8, MJPEG, "mov", "MJPEG"),
@@ -464,6 +478,8 @@ def main():
             hdr10 = codec.endswith("-pq")
             sub_name = "4:2:0" if sub == "420" else "4:2:2"
             caption = f"{sub_name}  {codec_name}  " + ("no label" if label == "untagged" else f"labelled {label}")
+            if codec == "vp9-mp4" and label == "untagged":
+                caption = f"{sub_name}  {codec_name}  not set, vpcC says topleft"   # what FFmpeg writes
             if rotated:
                 caption += ", rotated 90"
             planes, (w, h) = chart(sub, label, caption, rotated, hdr10)
@@ -478,7 +494,7 @@ def main():
                     planes = jpeg_codes(planes)
                 out = DESKTOP / out.name
                 written.append(out.name)
-            elif ext in ("mp4", "mov", "jpg"):    # the files on the viewer page, and the JPEGs
+            elif ext in ("mp4", "mov", "webm", "jpg"):    # the files on the viewer page, and the JPEGs
                 for right in (True, False):
                     png = out.with_name(f"{out.stem}-{'right' if right else 'wrong'}.png")
                     preview(planes, sub, label, rotated, hdr10, bits, right, jpeg=jpeg).save(png, optimize=True)

@@ -235,7 +235,10 @@ still assumes centered if there is not ([measurements](ChromaSitingTests.html#re
 So a co-sited file (every ProRes, DNxHR and 4:2:2 H.264/HEVC file, and most 4:2:0 H.264/HEVC), converted
 to RGB without a filter comes out half a pixel off on every version. From 9.1 that is fixed only
 for files that carry a chroma location, which in MOV and MP4 is only 4:2:0 H.264/HEVC with a non-default
-location (see [Where chroma siting is recorded](#where-chroma-siting-is-recorded)). Use `zscale`:
+location (see [Where chroma siting is recorded](#where-chroma-siting-is-recorded)). The same goes for 4:2:0 AV1
+and VP9 with no chroma location, whose decoders, unlike H.264's and HEVC's, report none, and for every VP9 MP4,
+since FFmpeg does not read the `vpcC` box ([measured on 9.1](sourceimages/chroma_siting_check/README.html#ffmpeg)).
+Use `zscale`:
 
 ```console
 ffmpeg -i input.mov -frames:v 1 -vf "zscale,format=gbrp16le" -pix_fmt rgb48be frame.png
