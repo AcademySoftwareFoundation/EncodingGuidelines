@@ -3,6 +3,7 @@ layout: default
 title: Chroma Siting Tests
 nav_order: 6.95
 parent: Test Output
+has_children: true
 ---
 
 # Chroma Siting Tests
@@ -16,9 +17,20 @@ parent: Test Output
 {:toc}
 </details>
 
-The detail behind [Chroma Siting](ChromaSiting.html): where each converter puts the chroma, what each format
-records, and how it was measured. To check a player, use the [Chroma Siting Check](sourceimages/chroma_siting_check/README.html)
-files ([more test files](#players)).
+The detail behind [Chroma Siting](ChromaSiting.html): how to check a player, where each converter puts the chroma,
+what each format records, and how it was measured.
+
+## Checking players {#players}
+
+Players and browsers make the same choice when they display 4:2:x, and most of them cannot be measured from a
+script. There are three sets of test files for them, each with its own page:
+
+* [Chroma Siting Check](sourceimages/chroma_siting_check/README.html): small files, one per label, codec and
+  orientation, including HDR10 and rotated copies, with a [viewer page](sourceimages/chroma_siting_check/view.html).
+  A player that follows the label shows a blank field, any other shows the word **WRONG**. Start here.
+* [4:2:2 Player Chart](ChromaSitingPlayerChart.html): full HD, for what a 4:2:2 player does instead (centered linear,
+  centered bicubic, or sample repeat), and whether it reads the MKV and MXF labels.
+* [Pixel Charts](ChromaSitingPixelChart.html): 64x64 charts to zoom in on, to show single pixels.
 
 ## Results by converter
 
@@ -101,18 +113,6 @@ the only one that differs, and only for coarse detail when converting to packed 
 chroma detail still comes out as if centered (see the [4:2:2 player chart](ChromaSitingPlayerChart.html#how-it-works)). `-sws_flags +full_chroma_int` (or `scale=flags=...+full_chroma_int`) makes libswscale
 interpolate the chroma instead of repeating each sample across two pixels, which it otherwise does when converting
 4:2:x to RGB, but it does not change the position it assumes.
-
-## Checking players {#players}
-
-Players and browsers make the same choice when they display 4:2:x, and most of them cannot be measured from a
-script. There are three sets of test files for them, each with its own page:
-
-* [Chroma Siting Check](sourceimages/chroma_siting_check/README.html): small files, one per label, codec and
-  orientation, including HDR10 and rotated copies, with a [viewer page](sourceimages/chroma_siting_check/view.html).
-  A player that follows the label shows a blank field, any other shows the word **WRONG**. Start here.
-* [4:2:2 Player Chart](ChromaSitingPlayerChart.html): full HD, for what a 4:2:2 player does instead (centered linear,
-  centered bicubic, or sample repeat), and whether it reads the MKV and MXF labels.
-* [Pixel Charts](ChromaSitingPixelChart.html): 64x64 charts to zoom in on, to show single pixels.
 
 ## How this was tested
 

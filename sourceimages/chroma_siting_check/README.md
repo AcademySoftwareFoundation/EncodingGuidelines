@@ -1,8 +1,9 @@
 ---
 layout: default
-nav_order: 6.94
+nav_order: 1
 title: Chroma Siting Check
-parent: Test Output
+parent: Chroma Siting Tests
+grand_parent: Test Output
 ---
 
 # Chroma Siting Check: Does the Player Follow the Label?

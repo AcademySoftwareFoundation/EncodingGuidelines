@@ -1,8 +1,9 @@
 ---
 layout: default
 title: Chroma Siting 4:2:2 Player Chart
-nav_order: 6.96
-parent: Test Output
+nav_order: 2
+parent: Chroma Siting Tests
+grand_parent: Test Output
 ---
 
 # Chroma Siting 4:2:2 Player Chart: How Is the Player Wrong?

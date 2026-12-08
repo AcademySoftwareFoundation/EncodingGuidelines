@@ -1,8 +1,9 @@
 ---
 layout: default
 title: Chroma Siting Pixel Charts
-nav_order: 6.97
-parent: Test Output
+nav_order: 3
+parent: Chroma Siting Tests
+grand_parent: Test Output
 ---
 
 # Chroma Siting Pixel Charts: Showing It Pixel by Pixel
