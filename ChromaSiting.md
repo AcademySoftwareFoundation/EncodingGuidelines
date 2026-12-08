@@ -19,8 +19,9 @@ parent: Encoding Overview
 {: .highlight }
 > **In short:** convert with `zscale` and leave its chroma location at the default. That co-sites the chroma
 > horizontally (and centers it vertically for 4:2:0), which is what 4:2:2 and SDR H.264/HEVC/AV1 4:2:0 expect.
-> `scale` (libswscale) centers it, half a pixel off, on every FFmpeg version we tested. For BT.2020/HDR 4:2:0 the
-> choice is less clear; see the [Summary](#summary).
+> `scale` (libswscale) centers it, half a pixel off, on every FFmpeg version we tested. For HDR10 (BT.2020 PQ)
+> 4:2:0, use `chromal=topleft` instead, unless the delivery specification asks for `left`; see the
+> [Summary](#summary).
 >
 > That so many players get this wrong unnoticed suggests the effect is subtle. It is
 > still worth getting right, and following the practices on this page removes the errors you control.
@@ -63,7 +64,7 @@ that way. For 4:2:0, H.264, HEVC and AV1 can say where the chroma is, but most p
 
 - **Use `zscale` and leave its chroma location at the default**, in both directions of conversion; see the [recommended commands](FFmpegChanges.html#recommended-commands). **Do not use `scale` (libswscale)**, which is also what FFmpeg inserts when there is no filter: chroma siting is one of [several problems](FFmpegChanges.html#summary) with it.
 - **4:2:2 needs no label**: every standard says co-sited, and ProRes, DNxHR and 4:2:2 H.264/HEVC have no field for it.
-- **For 4:2:0, use `left` for SDR**, the default, which needs no label. For BT.2020/HDR the specifications mostly point to `topleft`, which must then be signaled (see [What specifications ask for](#what-specifications-ask-for)).
+- **For 4:2:0, use `left` for SDR**, the default, which needs no label. **For HDR10 (BT.2020 PQ), use `topleft`** (`zscale`'s `chromal=topleft`, which also signals it): the HDR specifications point to it, and on a Mac, Safari, Chrome and QuickTime Player show it exactly right. Use `left` for HDR only when the delivery specification asks for it, as Dolby Vision profiles 5 and 8.1 do (see [What specifications ask for](#what-specifications-ask-for)).
 - **Players disagree**, and most ignore the chroma location tag. See [Checking a player by eye](#checking-a-player).
 
 ## What it looks like
@@ -152,21 +153,29 @@ Where they disagree:
   is. A player that ignores the VUI treats `topleft` material as `left`, and puts the chroma half a line too
   low, as Firefox does. The reverse also happens: on a Mac, Safari 26.6, Chrome 157 and QuickTime Player showed
   HDR10 HEVC tagged `topleft` exactly right, but untagged or `left` HDR10 neither centered nor co-sited down, though
-  the same SDR files were right ([measured](sourceimages/chroma_siting_check/README.html#players)). So on a Mac no choice is
-  right in every player. To check a player or TV, there are HDR10 copies of the
-  4:2:0 chart with and without the `topleft` tag.
+  the same SDR files were right ([measured](sourceimages/chroma_siting_check/README.html#players)). Firefox on
+  the same Mac showed `left` HDR10 right and `topleft` half a line too low, and Chrome on Windows got HDR10 wrong
+  whatever the tag. To check a player or TV, there are HDR10 copies of the 4:2:0 chart with and without the
+  `topleft` tag.
 
-So for anything not going to a broadcaster or onto a disc with its own specification (review files, web
+So for SDR that is not going to a broadcaster or onto a disc with its own specification (review files, web
 and streaming, files played on desktops and phones), use `left`, the `zscale` default. Use `topleft` when the
 delivery specification asks for it: ATSC 3.0, Ultra HD Blu-ray, and BT.2020 HEVC for DVB.
+
+For HDR10 (BT.2020 PQ) 4:2:0, use `topleft`, review files included. H.265, DVB, ATSC 3.0 and Ultra HD Blu-ray
+point to it, and the Mac players most used to review HDR (Safari, Chrome and QuickTime Player) show it exactly
+right, where they blur `left`. Use `left` only when the delivery specification asks for it, as most streaming HDR
+does (Dolby Vision profile 5 and the HDR10 base layer of profile 8.1). For HLG we have no player measurements and
+the specifications disagree, so follow the delivery specification.
 
 ### Should the siting always be signaled? {#signalling}
 
 Signaling it is safe, but it is not enough on its own:
 
 - **Most players ignore the tag** (see [Checking a player by eye](#checking-a-player)): of those we tried, only
-  FFmpeg followed it reliably. So the pixels have to be where players assume, `left`, unless a specification says
-  otherwise. A `topleft` file is shown correctly only by a player that reads the tag.
+  FFmpeg followed it reliably for SDR. So for SDR the pixels have to be where players assume, `left`, unless a
+  specification says otherwise. A `topleft` file is shown correctly only by a player that reads the tag; for
+  HDR10 on a Mac, Safari, Chrome and QuickTime Player do.
 - **Signaling `left` costs nothing**, and DVB requires it for HEVC. It is not needed
   elsewhere, since `left` is what H.264/HEVC readers assume when nothing is written.
 - **Signaling `topleft` is essential**: without it every reader assumes `left`.
