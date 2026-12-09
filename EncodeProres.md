@@ -16,22 +16,22 @@ parent: Codec Comparisons
 {:toc}
 </details>
 
-There are four ProRes encoders, `prores`, `prores_ks`, `prores_aw` and `prores_videotoolbox`, which is a hardware based MacOS M1 encoder/decoder (FFmpeg version 5 or higher).
+There are four ProRes encoders, `prores`, `prores_ks`, `prores_aw` and `prores_videotoolbox`, which is a hardware-based macOS M1 encoder/decoder (FFmpeg 5 or higher).
 
-If you are doing lighting or compositing reviews the recommendation is to use Prores_ks with -profile:v 3. If you are able we would recommend using [OpenAPV](EncodeOpenAPV.html) or prores_videotoolbox over prores_ks, and look at a 444 10-bit or 12-bit encode, since they both give a superior result.
+If you are doing lighting or compositing reviews the recommendation is to use `prores_ks` with `-profile:v 3`. If you are able we would recommend using [OpenAPV](EncodeOpenAPV.html) or `prores_videotoolbox` over `prores_ks`, and look at a 4:4:4 10-bit or 12-bit encode, since they both give a superior result.
 
 The two encoders we are reviewing are:
 
-* [Prores_ks](#prores_ks)
-* [prores_videotoolbox](#prores_videotoolbox) - only available on MacOS.
+* [`prores_ks`](#prores_ks)
+* [`prores_videotoolbox`](#prores_videotoolbox) - only available on macOS.
 
 ## Prores_ks
 
-While ProRes does support up to 12 bits of resolution, prores_ks can only encode to 10-bits. It is able to decode to > 10 bits (see [https://github.com/ColorlabMD/Prores-BitDepth](https://github.com/ColorlabMD/Prores-BitDepth) )
+While ProRes supports up to 12 bits, `prores_ks` can only encode 10-bit. It can decode to more than 10 bits (see [https://github.com/ColorlabMD/Prores-BitDepth](https://github.com/ColorlabMD/Prores-BitDepth) )
 
-Supported pixel formats: yuv422p10le yuv444p10le yuva444p10le
+Supported pixel formats: `yuv422p10le`, `yuv444p10le`, `yuva444p10le`
 
-Example encode would look like:
+Example encode:
 
 <!---
 name: test_proresks
@@ -72,44 +72,15 @@ ffmpeg -framerate 24 -start_number 100 -i inputfile.%04d.png \
 {: .note }
 > These examples convert with `zscale`, which needs FFmpeg built with zimg; see [FFmpeg zscale Filter](EncodeZscale.html). The `scale` filter (libswscale) puts white at 943 instead of 940 when converting a 10-bit or higher source to limited range. ProRes takes its color tags from the frames, so `setparams` sets the primaries and transfer function; the `-color_*` flags are harmless but not needed. The automated comparison results further down this page were made with `scale`.
 
-Options that can be used include:
+Useful options:
 
 | --- | --- |
-| -profile:v 4444xq | Which ProRes encoding profile to use, see below |
-| -qscale:v 3 | A fixed quantizer for the whole frame, 1 (highest quality) to 64; above 64 the encoder stops with `too large quantiser, maximum is 64`. 0, or leaving it out, uses the profile's rate control instead (see below). |
-| -vendor apl0 | tricks the codec into believing its from an Apple codec. |
-| -alpha_bits 16 | Allows you to specify how many bits to use for the alpha channel (default 16) |
+| `-profile:v 4444xq` | Which ProRes encoding profile to use, see below |
+| `-qscale:v 3` | A fixed quantizer for the whole frame, 1 (highest quality) to 64; above 64 the encoder stops with `too large quantiser, maximum is 64`. 0, or leaving it out, uses the profile's rate control instead (see below). |
+| `-vendor apl0` | Tricks the codec into believing it's from an Apple codec. |
+| `-alpha_bits 16` | Number of bits for the alpha channel (default 16) |
 
-To extract a still from a ProRes file, convert it with `zscale`:
-
-```console
-ffmpeg -i INPUTFILE.mov -frames:v 1 -vf "zscale,format=gbrp16le" -pix_fmt rgb48be OUTPUTFILE.png
-```
-
-Decoding ProRes to 16-bit PNG and comparing with the RGB it was made from (errors in 10-bit code values, away from
-edges; `prores_ks` at `-qscale:v 1`, tagged BT.709):
-
-| Conversion | 422 HQ | 4444 |
-| :--- | :--- | :--- |
-| No filter | 12.3 max, 1.26 mean | 7.8 max, 1.27 mean |
-| `scale=in_color_matrix=bt709:out_color_matrix=bt709`, with `-sws_flags spline+accurate_rnd+full_chroma_int` | 19.6 max, 1.27 mean | 7.8 max, 1.27 mean |
-| `zscale,format=gbrp16le` | 5.5 max, 0.35 mean | 4.1 max, 0.35 mean |
-
-The results were identical on 6.1.6, 7.0, 7.1.5, 8.1, 9.0.2 and 9.1. Telling `scale` the matrix gains nothing for a tagged file, and libswscale also
-puts the chroma of 4:2:2 ProRes in the wrong place ([Chroma Siting](ChromaSiting.html#reading-back-to-rgb)).
-
-`zscale` needs the file to say what its matrix is, and gives no output for a file with no tags. You can add them to
-an existing ProRes file without re-encoding:
-
-```console
-ffmpeg -i INPUTFILE.mov -c copy \
-   -bsf:v prores_metadata=color_primaries=bt709:color_trc=bt709:colorspace=bt709 \
-   OUTPUTFILE.mov
-```
-
-`zscale` then accepts the file (tested on 6.1.6, 7.1.5 and 9.0.2; of those, only 9.0.2's `ffprobe` shows the new
-tags). This only changes the label, so use it only if the pixels really are BT.709: an encode with no color settings
-and no conversion filter is converted as BT.601.
+To extract a still from a ProRes file, or to add color tags to one, see [Reading ProRes back to RGB](#reading-prores-back-to-rgb).
 
 ### Prores_ks profile
 
@@ -122,14 +93,14 @@ Profile values can be one of:
 | standard | 2 | 4:2:2 | 147Mbps | Standard |
 | hq | 3 | 4:2:2 | 220Mbps | High Quality 10-bit |
 | 4444 | 4 | 4:4:4:4 | 330Mbps | High quality mastering format, can support both RGB and Y'CbCr. Also supports a 16-bit mathematically lossless alpha. |
-| 4444xq | 5 | 4:4:4:4 | 500Mbps | High quality mastering format, supports up to 12 bit, and 16-bit alpha. FFmpeg will only generate up to 10-bit. |
+| 4444xq | 5 | 4:4:4:4 | 500Mbps | High quality mastering format, supports up to 12-bit, and 16-bit alpha. FFmpeg will only generate up to 10-bit. |
 
 See [https://support.apple.com/en-us/HT202410](https://support.apple.com/en-us/HT202410)
 
 To compare them:
 
-| ![](enctests/reference-results/prores-test-encode_time.png)  This is showing profile values against encoding time. | ![](enctests/reference-results/prores-test-filesize.png) This is showing profile values against file size. |
-| ![](enctests/reference-results/prores-test-vmaf_harmonic_mean.png) This is showing profile values against VMAF harmonic mean (quality)|
+| ![](enctests/reference-results/prores-test-encode_time.png)  Profile values against encoding time. | ![](enctests/reference-results/prores-test-filesize.png) Profile values against file size. |
+| ![](enctests/reference-results/prores-test-vmaf_harmonic_mean.png) Profile values against VMAF harmonic mean (quality). |
 
 ### Prores_ks -qscale:v comparison
 
@@ -153,15 +124,15 @@ Y' (FFmpeg 9.0.2; 6.1.6 gave the same):
 So for 422 HQ, leaving `-qscale:v` out is roughly equivalent to `-qscale:v 4`, but with a steady data rate.
 `-qscale:v 9` is well below the HQ data rate, closer to ProRes 422 LT.
 
-To help pick appropriate values with the -qscale:v , we have run the [Test Framework](enctests/README.html) through some of the [reference media](enctests/sources/enc_sources/README.html).
+To help pick `-qscale:v` values, we ran the [Test Framework](enctests/README.html) through some of the [reference media](enctests/sources/enc_sources/README.html).
 
-| ![](enctests/reference-results/prores-qscale-tests-encode_time.png)  This is showing qscale values against encoding time. |
-| ![](enctests/reference-results/prores-qscale-tests-filesize.png) This is showing qscale values against file size. |
-| ![](enctests/reference-results/prores-qscale-tests-vmaf_harmonic_mean.png) This is showing qscale values against VMAF harmonic mean (quality)|
+| ![](enctests/reference-results/prores-qscale-tests-encode_time.png)  `-qscale:v` values against encoding time. |
+| ![](enctests/reference-results/prores-qscale-tests-filesize.png) `-qscale:v` values against file size. |
+| ![](enctests/reference-results/prores-qscale-tests-vmaf_harmonic_mean.png) `-qscale:v` values against VMAF harmonic mean (quality). |
 
 ## prores_videotoolbox {#prores_videotoolbox}
 
-If you are on a MacOS M1 machine and are using FFmpeg 5.0 or higher, you can use the built in libraries to encode to ProRes using:
+On a macOS M1 machine with FFmpeg 5.0 or higher, you can use the built-in libraries to encode ProRes:
 
 <!---
 name: test_prores_videotoolbox
@@ -200,7 +171,7 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png  \
 
 ```
 
-NOTE, it does not appear to allow `-color_trc iec61966-2-1` (sRGB) -- so this needs more testing.
+Note: `prores_videotoolbox` does not appear to accept `-color_trc iec61966-2-1` (sRGB); this needs more testing.
 
 The `format=yuv422p10le` after `zscale` matters: `prores_videotoolbox` takes a semi-planar format (`p210le`) that
 `zscale` cannot output, so without it FFmpeg leaves `zscale`'s output as RGB and converts with libswscale instead
@@ -208,13 +179,37 @@ The `format=yuv422p10le` after `zscale` matters: `prores_videotoolbox` takes a s
 
 ### Prores_videotoolbox profile
 
-Similar to prores_ks, except that the XQ profile is called `xq` rather than `4444xq`. Profile values can be one of:
+The profiles and data rates are the same as for [`prores_ks`](#prores_ks-profile), except that the XQ profile is called `xq` rather than `4444xq`.
 
-| Profile | Number | Chroma | Data Rate HD @ 29.97 | Description |
-| :---------- | :----------- | :----------- | :----------- | :----------- |
-| proxy | 0 | 4:2:2 | 45Mbps | Proxy |
-| lt | 1 | 4:2:2 | 102Mbps | Light |
-| standard | 2 | 4:2:2 | 147Mbps | Standard |
-| hq | 3 | 4:2:2 | 220Mbps | High Quality 10-bit |
-| 4444 | 4 | 4:4:4:4 | 330Mbps | High quality mastering format, can support both RGB and Y'CbCr. Also supports a 16-bit mathematically lossless alpha. |
-| xq | 5 | 4:4:4:4 | 500Mbps | High quality mastering format, supports up to 12 bit, and 16-bit alpha. |
+## Reading ProRes back to RGB {#reading-prores-back-to-rgb}
+
+To extract a still from a ProRes file, convert it with `zscale`:
+
+```console
+ffmpeg -i INPUTFILE.mov -frames:v 1 -vf "zscale,format=gbrp16le" -pix_fmt rgb48be OUTPUTFILE.png
+```
+
+Decoding ProRes to 16-bit PNG and comparing with the RGB it was made from (errors in 10-bit code values, away from
+edges; `prores_ks` at `-qscale:v 1`, tagged BT.709):
+
+| Conversion | 422 HQ | 4444 |
+| :--- | :--- | :--- |
+| No filter | 12.3 max, 1.26 mean | 7.8 max, 1.27 mean |
+| `scale=in_color_matrix=bt709:out_color_matrix=bt709`, with `-sws_flags spline+accurate_rnd+full_chroma_int` | 19.6 max, 1.27 mean | 7.8 max, 1.27 mean |
+| `zscale,format=gbrp16le` | 5.5 max, 0.35 mean | 4.1 max, 0.35 mean |
+
+The results were identical on 6.1.6, 7.0, 7.1.5, 8.1, 9.0.2 and 9.1. Telling `scale` the matrix gains nothing for a tagged file, and libswscale also
+puts the chroma of 4:2:2 ProRes in the wrong place ([Chroma Siting](ChromaSiting.html#reading-back-to-rgb)).
+
+`zscale` needs the file to say what its matrix is, and gives no output for a file with no tags. You can add them to
+an existing ProRes file without re-encoding:
+
+```console
+ffmpeg -i INPUTFILE.mov -c copy \
+   -bsf:v prores_metadata=color_primaries=bt709:color_trc=bt709:colorspace=bt709 \
+   OUTPUTFILE.mov
+```
+
+`zscale` then accepts the file (tested on 6.1.6, 7.1.5 and 9.0.2; of those, only 9.0.2's `ffprobe` shows the new
+tags). This only changes the label, so use it only if the pixels really are BT.709: an encode with no color settings
+and no conversion filter is converted as BT.601.

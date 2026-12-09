@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+{#- Report for hdr_metadata_tests.yml: the HDR static metadata each encode carries, in the container and in the
+    bitstream (stream_metadata.py), with a link to each movie for checking by eye. -#}
+{%- from "_macros.html.jinja" import status, doc_link -%}
+{#- "P3 · 1000 cd/m²" from x265's master-display string; the full string on hover. -#}
+{%- macro mastering(s) -%}
+  {%- if not s -%}<span class="muted">&ndash;</span>
+  {%- elif s in ("none", "not written") -%}<span class="muted">{{ s }}</span>
+  {%- else -%}
+    {%- set prims = "P3" if s.startswith("G(13250,34500)B(7500,3000)R(34000,16000)") else
+                    ("BT.2020" if s.startswith("G(8500,39850)B(6550,2300)R(35400,14600)") else
+                    ("BT.709" if s.startswith("G(15000,30000)B(7500,3000)R(32000,16500)") else "other")) -%}
+    {%- set peak = (s.split("L(")[1].split(",")[0] | int / 10000) if "L(" in s else none -%}
+    <span title="{{ s | e }}">{{ prims }}{% if peak is not none %} &middot; {{ "%g" | format(peak) }} cd/m&sup2;{% endif %}</span>
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro cll(s) -%}
+  {%- if not s -%}<span class="muted">&ndash;</span>
+  {%- elif s in ("none", "not written") -%}<span class="muted">{{ s }}</span>
+  {%- else -%}<span title="MaxCLL, MaxFALL in cd/m&sup2;">{{ s | e }}</span>
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro differs(a, b) -%}
+  {%- if a and b and a not in ("none", "not written") and b not in ("none", "not written") and a != b %} bad{% endif -%}
+{%- endmacro -%}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ config.title }}</title>
+  <style>
+{% include "_style.css.jinja" %}
+    td.bad { color: var(--bad, #e5534b); font-weight: 600; }
+    td.group { border-top: 2px solid var(--line); }
+  </style>
+</head>
+<body>
+  {%- set index_url = "../../../index.html" %}
+  {% include "_nav.html.jinja" %}
+  <h1>{{ config.title }}</h1>
+  <p>{{ config.description }}</p>
+  <p class="muted">FFmpeg {{ testinfo.ffmpeg_version }}
+    {%- if testinfo.host_config %} on {{ testinfo.host_config.os }} {{ testinfo.host_config.os_version }} {{ testinfo.host_config.processor }}{% endif %}.</p>
+  <details open>
+    <summary>How to read this report</summary>
+    <dl class="key">
+      <dt>Container</dt><dd>The mastering display and content light level (MaxCLL, MaxFALL) the container stores: the
+        <code>mdcv</code>/<code>clli</code> boxes in MOV/MP4, <code>MasteringMetadata</code> in Matroska and WebM, the MXF
+        descriptor. This is what most players read.</dd>
+      <dt>Bitstream</dt><dd>The same in the coded video: an SEI message (H.264, HEVC), metadata OBUs (AV1), APV metadata.
+        It survives a remux. &ndash; means not checked: <code>trace_headers</code> cannot read the codec (ProRes, DNxHR, FFV1).</dd>
+      <dt>Highlighted</dt><dd>The container and the bitstream disagree, as in the precedence test on purpose.</dd>
+      <dt>Result</dt><dd>pass or fail against the config's asserts. <b>known</b>: a failure listed as a known issue.
+        <b>unexpected</b>: a known issue that passed, so it may have been fixed.</dd>
+      <dt>Checking by eye</dt><dd>Every file is the same chart of grey steps from 203 to 5000 cd/m&sup2;. The md1000 and
+        md4000 files of a pair have identical pixels and differ only in the mastering peak. Open both in a player (or
+        Resolve): an application that reads the metadata clips the md1000 file at 1000 and compresses the md4000 one, so
+        the clip point moves. If they look the same, it ignores that file's metadata. A precedence file that looks like
+        md1000 means the application read the container; like md4000, the bitstream.</dd>
+    </dl>
+  </details>
+
+  {% for media_name, test in tests.items() %}
+  <h2>{{ media_name }}</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      <th class="left">Test</th><th>Result</th>
+      <th title="Container: mastering display">Container mastering</th><th title="Container: MaxCLL, MaxFALL">Container CLL</th>
+      <th title="Bitstream: mastering display">Bitstream mastering</th><th title="Bitstream: MaxCLL, MaxFALL">Bitstream CLL</th>
+      <th>pix_fmt</th><th class="left">Movie</th><th class="left">Arguments</th>
+    </tr></thead>
+    <tbody>
+    {%- set ns = namespace(last="") %}
+    {% for r in test.results %}
+    {%- set group = r.name.rsplit("-", 1)[0] if "-" in r.name else r.name %}
+    {%- set cls = " group" if group != ns.last and not loop.first else "" %}{% set ns.last = group %}
+    <tr>
+      <td class="left{{ cls }}">{{ r.name | e }}</td>
+      <td class="{{ cls }}"><span class="badge {{ status(r) }}" title="{{ r.testresult | e }}">{{ status(r) }}</span></td>
+      <td class="{{ cls }}{{ differs(r.mastering_display, r.bitstream_mastering_display) }}">{{ mastering(r.mastering_display) }}</td>
+      <td class="{{ cls }}{{ differs(r.content_light, r.bitstream_content_light) }}">{{ cll(r.content_light) }}</td>
+      <td class="{{ cls }}{{ differs(r.mastering_display, r.bitstream_mastering_display) }}">{{ mastering(r.bitstream_mastering_display) }}</td>
+      <td class="{{ cls }}{{ differs(r.content_light, r.bitstream_content_light) }}">{{ cll(r.bitstream_content_light) }}</td>
+      <td class="{{ cls }}">{{ r.pix_fmt | default("–") }}</td>
+      <td class="left{{ cls }}"><a href="{{ r.output_media | e }}">{{ r.output_media | e }}</a>
+        &middot; <a target="_blank" href="{{ r.testbasename | e }}.log">log</a></td>
+      <td class="left{{ cls }}"><code>{{ r.encode_arguments | e }}</code></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endfor %}
+</body>
+</html>

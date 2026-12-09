@@ -17,13 +17,13 @@ has_children: true
 {:toc}
 </details>
 
-FFmpeg supports over 100 video codecs, but only a fraction of those are really worth a deeper dive.
+FFmpeg supports over 100 video codecs, but only a fraction are worth a deeper look.
 
-We are going to focus on codecs that match one of the following conditions:
+We focus on codecs that meet at least one of these conditions:
 
 * Supported by common web browsers.
 * Have good compression ratios with good color fidelity.
-* Supported by common apps, e.g. Resolve, RV, AVID.
+* Supported by common apps, e.g. Resolve, RV, Avid.
 * Commonly requested as a delivery format by studios or clients.
 
 ## Which codec for which job
@@ -46,10 +46,10 @@ FFmpeg version, see [FFmpeg Version Changes](FFmpegChanges.html).
 
 | Codec Family | FFmpeg encoder | Bit depth | Pixel format supported | Web Support | HDR |
 | ------------ | ------------ | ------------ | ------------ | ------------ | ------------ |
-| [H.264](Encodeh264.html) | `libx264` | 8 10 | Y'CbCr 4:4:4, 4:2:2, 4:2:0 | All Browsers | HLG |
-| [VP9](EncodeVP9.html) | `libvpx-vp9` | 8 10 12 | Y'CbCr 4:2:0, 4:2:2, 4:4:4; RGB 8, 10, 12-bit | All Browsers | Yes |
-| [HEVC/H.265](EncodeHevc.html) | `libx265` | 8 10 12 | Y'CbCr 4:2:0, 4:2:2, 4:4:4; RGB 8, 10, 12-bit | All browsers* | Yes |
-| [HEVC/H.265](EncodeHevc.html) | `hevc_videotoolbox` | 8 10 | Y'CbCr 4:2:0, 4:2:2 (10-bit) | All browsers* | Yes |
+| [H.264](Encodeh264.html) | `libx264` | 8 10 | Y'CbCr 4:4:4, 4:2:2, 4:2:0 | All browsers for 8-bit 4:2:0; Firefox fails 10-bit, 4:2:2 and 4:4:4 on Windows, 4:4:4 on macOS | HLG |
+| [VP9](EncodeVP9.html) | `libvpx-vp9` | 8 10 12 | Y'CbCr 4:2:0, 4:2:2, 4:4:4; RGB 8, 10, 12-bit | Chrome, Edge, Firefox (12-bit RGB fails); Safari on macOS 4:2:0 only; not on iOS | Yes |
+| [HEVC/H.265](EncodeHevc.html) | `libx265` | 8 10 12 | Y'CbCr 4:2:0, 4:2:2, 4:4:4; RGB 8, 10, 12-bit | Depends on OS and GPU* | Yes |
+| [HEVC/H.265](EncodeHevc.html) | `hevc_videotoolbox` | 8 10 | Y'CbCr 4:2:0, 4:2:2 (10-bit) | Depends on OS and GPU* | Yes |
 | [AV1](EncodeAv1.html) | `libsvtav1` | 8 10 | Y'CbCr 4:2:0 | Chrome Firefox Edge, Safari on devices with an AV1 hardware decoder | Yes |
 | [ProRes](EncodeProres.html) | `prores_ks` | 10 | Y'CbCr 4:4:4:4, 4:4:4, 4:2:2 | Safari | ? |
 | [DNxHD/DNxHR](EncodeDNXHD.html) | `dnxhd` | 8 10 | Y'CbCr 4:2:2, 4:4:4; RGB | no | ? |
@@ -58,47 +58,38 @@ FFmpeg version, see [FFmpeg Version Changes](FFmpegChanges.html).
 | [VP8](EncodeVP8.html) | `libvpx` | 8 | Y'CbCr 4:2:0 | Chrome Firefox Edge | no |
 | [HTJ2K](EncodeHTJ2K.html) | external encoder (OpenJPH, Kakadu), wrapped with `-c:v copy` | 8 to 16 | RGB | no | ? |
 
-\* HEVC support in browsers is a bit of a mess. It works in Safari, Firefox and Chrome on MacOS. It works in Firefox and Chrome on Linux. It works in Firefox on Windows, but not in Chrome on Windows. In many cases it needs to be supported by the GPU though and configured correctly.
+\* HEVC support in browsers depends on the operating system and GPU. In our tests (November and December 2026; see [Web Browser Codec Results](tests/codec_web_tests/codec_web_results.html)), Safari, Chrome, Edge and Firefox on macOS, and Safari and Chrome on an iPad, played every HEVC movie. On Windows with an NVIDIA RTX 5070 Ti, Chrome played all of them and Edge only 4:2:0 at 8 and 10-bit, with no Microsoft HEVC license needed; both decode on the GPU, and with GPU acceleration disabled Edge played none. On Linux, Chrome played none, and Firefox played them only with FFmpeg installed. Firefox on Windows (a different PC, with an NVIDIA GTX 980) played 8-bit 4:2:0 and 10-bit 4:2:0, 4:2:2 and 4:4:4, but not 8-bit 4:2:2 or 4:4:4, or 12-bit. HEVC RGB shows the right colors in few browsers; see [RGB Encoding](RGBEncoding.html).
 
-For a high level comparison we have encoded 4 sets of media using our recommended settings, all with the aim of getting the VMAF score > 98 (chimera_wind, the hardest clip, gets 96.6 to 97.9 except with ProRes and DNxHD). `libx264`, `libsvtav1` and `libvpx-vp9` were all encoded 4:2:0, and DNxHD and ProRes at 10-bit 4:2:2.
-
-For details on codec flags, and how we picked the parameters, see the page for each codec.
+For a high-level comparison we encoded four sets of media using our recommended settings, aiming for a VMAF score above 98 (`chimera_wind`, the hardest clip, gets 96.6 to 97.9 except with ProRes and DNxHD). `libx264`, `libsvtav1` and `libvpx-vp9` were encoded at 4:2:0, and DNxHD and ProRes at 10-bit 4:2:2. For codec flags, and how we picked the parameters, see each codec's page.
 
 | ![](enctests/reference-results/codec-test-encode_time.png)  Comparing encoding time for codecs applied to different media. |
-| ![](enctests/reference-results/codec-test-filesize.png) Comparing filesize for codecs applied to different media. |
+| ![](enctests/reference-results/codec-test-filesize.png) Comparing file size for codecs applied to different media. |
 | ![](enctests/reference-results/codec-test-vmaf_harmonic_mean.png) Comparing VMAF score for codecs applied to different media. |
 | ![](enctests/reference-results/codec-test-psnr_y_harmonic_mean.png) Comparing PSNR-Y harmonic mean for codecs applied to different media.|
 
-## Uncompressed containers
-
-[Y4m](https://wiki.multimedia.cx/index.php/YUV4MPEG2) is a terrific container for uncompressed media. It allows uncompressed raw Y'CbCr data to be stored with a simple header.
-
 ## Uncompressed Codecs
 
-FFmpeg has support for a small number of uncompressed codecs that are worth using for testing. We don't recommend any of them for day-to-day use.
+FFmpeg supports a few uncompressed codecs that are useful for testing. We don't recommend any of them for day-to-day use. For uncompressed Y'CbCr there is also [Y4M](https://wiki.multimedia.cx/index.php/YUV4MPEG2) (YUV4MPEG2), a simple container: a plain header followed by raw frames.
 
 | Codec | Description | Pix Fmt | Notes |
 |:----------|:-----------|:-----------|:-----------|
 | v410 | 444 10-bit | yuv444p10le | |
-| v408 | 4444 8-bit with alpha | yuva444p | Quicktime compatible |
+| v408 | 4444 8-bit with alpha | yuva444p | QuickTime compatible |
 | v308 | 444 8-bit packed | yuv444p | |
 | v210 | 422 10-bit | yuv422p10le | |
 | r210 | RGB 10-bit | | |
-| png | PNG inside a Quicktime, either 8 or 16-bit with or without alpha | rgb24 rgba rgb48be rgba64be pal8 gray ya8 gray16be ya16be monob | |
+| png | PNG inside QuickTime (MOV), 8 or 16-bit, with or without alpha | rgb24 rgba rgb48be rgba64be pal8 gray ya8 gray16be ya16be monob | |
 
 ## Other codecs worth considering
 
-Below are other codecs that may be worth considering at some point.
+These codecs may be worth considering later.
 
 | Codec | Profile description | Pix Fmt | Notes |
 |:----------|:-----------|:-----------|:-----------|
-| hap | HAP and HAPQ codec | rgba |  [HAP](https://hap.video/using-hap.html) - Fast GPU decompression, at the expense of file-size |
+| hap | HAP and HAPQ codec | rgba | [HAP](https://hap.video/using-hap.html) - Fast GPU decompression, at the expense of file size |
 | LCEVC | | | [Low Complexity Enhancement Video Coding](https://docs.v-nova.com/v-nova/lcevc/reference-applications/ffmpeg) |
-
-See:
-
-* <https://blog.frame.io/2017/02/13/compare-50-intermediate-codecs/>
 
 ### See Also
 
-* Another good reference for encoding options is here: [https://trac.ffmpeg.org/wiki/Encode/VFX](https://trac.ffmpeg.org/wiki/Encode/VFX) although the page is a little out of date.
+* <https://blog.frame.io/2017/02/13/compare-50-intermediate-codecs/>
+* Another reference for encoding options is the [FFmpeg VFX encoding wiki page](https://trac.ffmpeg.org/wiki/Encode/VFX), although it is a little out of date.

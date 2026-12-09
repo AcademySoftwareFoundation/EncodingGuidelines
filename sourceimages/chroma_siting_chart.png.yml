@@ -1,0 +1,8 @@
+images: false
+path: chroma_siting_chart.png
+# The chroma siting chart (make_chroma_siting_chart.py), for documentation tests that measure chroma siting
+width: 1920
+height: 1080
+in: 0
+duration: 1
+rate: 25.0

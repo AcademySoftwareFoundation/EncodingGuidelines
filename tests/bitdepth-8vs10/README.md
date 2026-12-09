@@ -13,6 +13,12 @@ Unlike traditional smooth gradient ramps—which require squinting for faint Mac
 
 ---
 
+## Viewer
+
+[Open the viewer page](view.html) to play the videos and look at the pictures in your browser at exactly 1:1
+pixels, with the simulated 10-bit and 8-bit results alongside for comparison. This tests the browser's own
+decoding and display path, which is often not the same as a desktop player's.
+
 ## Downloads
 
 | File | What it is |
@@ -78,6 +84,29 @@ What you see:
 | **6. Full Midtone** | `pc` | `[10280, 10344, 10410, 10473, 10537]` | `[160, 161, 162, 163, 164]` | `[40, 40, 41, 41, 41]` | `[40, 40, 40, 40, 41]` |
 
 ---
+
+## Reading the Results
+
+This is a comparison, not a pass/fail test. A real display is never a perfect 10-bit path, so expect a **faint**
+residue even on a true 10-bit one. Judge it by how much stronger the effect gets when the path is 8-bit.
+
+- **The Band S strobe is the most sensitive indicator.** The eye is far more sensitive to flicker than to a
+  static 1-LSB edge. A path that rounds to 8 bits often shows the strobe clearly while the `8-BIT` watermark stays
+  hard to see, because the watermark differs from its dither background by only half an 8-bit step.
+- **A faint strobe on a 10-bit display is normal.** The chart assumes every 1/1023 step is an equal step in light.
+  Small errors in the panel's calibration, the display's color management, or a browser converting the video's
+  color to the display profile can make the four quarter-steps differ slightly.
+- **A pass does not prove the panel is 10-bit.** The chart tests the whole path, including dithering. Macs, GPUs
+  and monitors (8-bit plus FRC) can dither an 8-bit output so that it averages to the 10-bit level, which hides
+  the watermark. Dither shows up as shimmer or grain when you look very close.
+- **Browsers are a weaker test than a player.** A browser may dither or convert the video before it reaches the
+  screen. If you can, check in a player that has an explicit 8-bit or 10-bit output setting (for example OpenRV)
+  and compare the two settings on the same display.
+
+Observed on an 8-bit TN monitor (Dell S2716DG) from an Apple Silicon Mac, where macOS reports display dithering
+enabled (`enableDither = Yes` in `ioreg`): in Chrome the strobe was visible with the 8-bit HEVC file and fainter
+with the 10-bit one, but less faint than on a 10-bit display. In OpenRV the `8-BIT` watermark was visible with both
+its 8-bit and 10-bit output settings. This fits dithering that recovers some, but not all, of the 10-bit precision.
 
 ## Usage
 

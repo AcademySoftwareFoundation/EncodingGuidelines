@@ -16,6 +16,13 @@ and no chroma location.
   chroma_siting_chart-yuv422p10-center.mkv    4:2:2, centred
   chroma_siting_chart-yuv422p10-untagged.mkv  4:2:2, co-sited, with no chroma location
 
+JPEG has no siting field: every decoder assumes centred chroma (FFmpeg's mjpeg decoder labels the frames
+center). So the JPEG sources are full range BT.601, 8-bit, with centred chroma, encoded with FFmpeg's mjpeg
+encoder at its best quality and with flat quantization matrices (still baseline JPEG, but nearly lossless):
+
+  chroma_siting_chart-yuvj420p-center.jpg / .mov   4:2:0, centred, as a JPEG still and as MJPEG in MOV
+  chroma_siting_chart-yuvj422p-center.jpg / .mov   4:2:2, centred
+
 Each gets a .yml for the test framework naming chroma_siting_chart.png as its reference and the siting the
 chroma really has. Needs ffmpeg on the PATH (any version from 6.0).
 
@@ -43,10 +50,19 @@ FILES = [
     ("yuv422p10-center", (2, 1), "center", "center"),
     ("yuv422p10-untagged", (2, 1), "left", None),
 ]
+# Flat quantization matrices (8 is the encoder's minimum), so the JPEG is still baseline but nearly lossless: with
+# the standard chroma matrix, even at -qscale:v 1, the fine chroma detail moves the measured siting by 0.15 pixels.
+FLAT = ",".join(["8"] * 64)
+# (name, subsampling, suffix) of the JPEG sources, all centred.
+JPEG_FILES = [
+    ("yuvj420p-center", (2, 2), ".jpg"),
+    ("yuvj420p-center", (2, 2), ".mov"),
+    ("yuvj422p-center", (2, 1), ".jpg"),
+    ("yuvj422p-center", (2, 1), ".mov"),
+]
 YML = """images: false
 path: {path}
-# Lossless FFV1, BT.709 limited range {fmt} 10-bit, subsampled in numpy with {siting} chroma
-# ({tag}); made by make_chroma_siting_sources.py
+# {description}; made by make_chroma_siting_sources.py
 reference: chroma_siting_chart.png
 chroma_siting: {siting}
 width: {w}
@@ -77,16 +93,20 @@ def sample(plane, positions, axis):
     return np.take(plane, i0, axis) * (1 - w) + np.take(plane, i0 + 1, axis) * w
 
 
-def planes(rgb, sxsy, offsets):
+def planes(rgb, sxsy, offsets, jpeg=False):
+    """Y'CbCr planes: BT.709 limited range 10-bit, or (jpeg) BT.601 full range 8-bit."""
+    kr, kb = (0.299, 0.114) if jpeg else (KR, KB)
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    y = KR * r + (1 - KR - KB) * g + KB * b
-    out = [np.round(y * 876 + 64)]
-    for c in ((b - y) / (2 * (1 - KB)), (r - y) / (2 * (1 - KR))):
-        c = c * 896 + 512
+    y = kr * r + (1 - kr - kb) * g + kb * b
+    out = [np.round(y * 255) if jpeg else np.round(y * 876 + 64)]
+    for c in ((b - y) / (2 * (1 - kb)), (r - y) / (2 * (1 - kr))):
+        c = c * 255 + 128 if jpeg else c * 896 + 512
         for axis, step, offset in ((1, sxsy[0], offsets[0]), (0, sxsy[1], offsets[1])):
             if step > 1:
                 c = sample(blur(c, 0.8, axis), step * np.arange(c.shape[axis] // step) + offset, axis)
         out.append(np.round(c))
+    if jpeg:
+        return [np.clip(p, 0, 255).astype("u1") for p in out]
     return [np.clip(p, 0, 1023).astype("<u2") for p in out]
 
 
@@ -103,9 +123,28 @@ def main():
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", pix_fmt, "-s", f"{W}x{H}",
                             *tags, *loc, "-i", str(raw), "-c:v", "ffv1", "-level", "3", *tags, *loc, str(out)],
                            check=True)
-            out.with_suffix(".mkv.yml").write_text(YML.format(
-                path=out.name, fmt="4:2:0" if sxsy[1] > 1 else "4:2:2", siting=siting,
-                tag=f"tagged {tag}" if tag else "no chroma location tag", w=W, h=H))
+            fmt = "4:2:0" if sxsy[1] > 1 else "4:2:2"
+            tagged = f"tagged {tag}" if tag else "no chroma location tag"
+            description = (f"Lossless FFV1, BT.709 limited range {fmt} 10-bit, subsampled in numpy with {siting} "
+                           f"chroma\n# ({tagged})")
+            out.with_suffix(".mkv.yml").write_text(YML.format(path=out.name, description=description,
+                                                               siting=siting, w=W, h=H))
+            print(out.name)
+        jpeg_tags = "-color_range pc -colorspace bt470bg -color_primaries bt709 -color_trc iec61966-2-1".split()
+        for name, sxsy, suffix in JPEG_FILES:
+            raw = Path(tmp, name + ".yuv")
+            raw.write_bytes(b"".join(p.tobytes() for p in planes(rgb, sxsy, OFFSETS["center"], jpeg=True)))
+            out = HERE / f"chroma_siting_chart-{name}{suffix}"
+            single = ["-frames:v", "1", "-update", "1"] if suffix == ".jpg" else []
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", name.split("-")[0],
+                            "-s", f"{W}x{H}", *jpeg_tags, "-i", str(raw), "-c:v", "mjpeg", "-qscale:v", "1",
+                            "-qmin", "1", "-intra_matrix", FLAT, "-chroma_intra_matrix", FLAT, *jpeg_tags, *single,
+                            str(out)], check=True)
+            fmt = "4:2:0" if sxsy[1] > 1 else "4:2:2"
+            description = (f"MJPEG (best quality), full range BT.601 {fmt} 8-bit, subsampled in numpy with centred "
+                           "chroma\n# (JPEG has no siting field)")
+            Path(f"{out}.yml").write_text(YML.format(path=out.name, description=description, siting="center",
+                                                     w=W, h=H))
             print(out.name)
 
 

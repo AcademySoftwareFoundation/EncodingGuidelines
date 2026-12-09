@@ -16,46 +16,42 @@ parent: Encoding Overview
 {:toc}
 </details>
 
-You do not *have* to encode into Y'CbCr, there are a number of codecs that support RGB directly.
+You do not *have* to encode into Y'CbCr: a number of codecs support RGB directly. It lowers compression efficiency a little, but removes any concern that the Y'CbCr conversion affects the imagery.
 
-It does lower the compression efficiency a little, but eliminates any concern that the Y'CbCr conversion is affecting the imagery.
-
-| Codec Family | ffmpeg codec | Bit depth |  pix_fmt | Web Support |
+| Codec Family | FFmpeg encoder | Bit depth | `pix_fmt` | Web Support |
 | ------------ | ------------ | ------------ | ------------ | ------------ |
-| [H.264](Encodeh264.html) | libx264rgb | 8 | rgb | no |
-| [HEVC/H265](EncodeHevc.html) | libx265 | 8 10 12 | rgb rgb-10 rgb-12 | All browsers |
-| [HEVC/H265](EncodeHevc.html) | hevc_videotoolbox | 8 10 | rgb rgb-10 rgb-12 | All browsers |
-| [VP9](EncodeVP9.html) | libvpx-vp9 | 8 10 12 | rgb rgb-10 rgb-12 | All Browsers |
-| [Mjpeg](EncodeMJPEG.html) | mjpeg | 8 | yuv-4:2:2 yuv-4:4:4 (no RGB, see below) | no |
-| [DNxHD](EncodeDNXHD.html) | dnxhd | 8 10 | rgb | no |
+| [H.264](Encodeh264.html) | `libx264rgb` | 8 | rgb | Chrome, Edge, Firefox on Linux; Safari with wrong colors; fails in Firefox on macOS and Windows |
+| [HEVC/H.265](EncodeHevc.html) | `libx265` | 8 10 12 | rgb rgb-10 rgb-12 | Right colors only in Chrome and Edge on macOS, and Firefox on Linux (not 12-bit) |
+| [HEVC/H.265](EncodeHevc.html) | `hevc_videotoolbox` | 8 10 | rgb rgb-10 rgb-12 | As `libx265` (not tested separately) |
+| [VP9](EncodeVP9.html) | `libvpx-vp9` | 8 10 12 | rgb rgb-10 rgb-12 | Chrome, Edge, Firefox (not 12-bit); not Safari |
+| [MJPEG](EncodeMJPEG.html) | `mjpeg` | 8 | yuv-4:2:2 yuv-4:4:4 (no RGB, see below) | no |
+| [DNxHD](EncodeDNXHD.html) | `dnxhd` | 8 10 | rgb | no |
 | [HTJ2K](EncodeHTJ2K.html) |  | 8 -> 16 | rgb | no |
+
+The web column comes from our [Web Browser Codec Results](tests/codec_web_tests/codec_web_results.html) (November and December 2026: Chrome 157-158, Edge 158, Firefox 140-161, Safari 26.6.2). HEVC RGB plays but with wrong colors in Firefox on macOS and in Safari, with reduced chroma in Chrome on Windows, and not at all in Edge on Windows or Chrome on Linux; Firefox on Windows played only 10-bit, with wrong colors. AV1 RGB (`libaom-av1`) played in Chrome, Edge and Firefox, with wrong colors at 12-bit in Firefox.
 
 ## H.264 RGB Encoding
 
-H.264 does support RGB encoding, which may be preferable in some situations.
-
-Using the encoder:
+FFmpeg offers x264's RGB encoding through the separate `libx264rgb` encoder (`bgr0`, `bgr24` or `rgb24` in, stored
+as `gbrp`):
 
 ```console
 -c:v libx264rgb
 ```
 
-Has no support in web browsers, but there is limited support in players such as RV.
-
-The x264 library can encode RGB, but FFmpeg only offers it through the separate `libx264rgb` encoder (`bgr0`, `bgr24`
-or `rgb24` in, stored as `gbrp`). `-c:v libx264` has no RGB pixel formats: asking it for `-pix_fmt rgb24` or `gbrp`
-does not fail, it logs "Incompatible pixel format ... auto-selecting format 'yuv444p'" and writes Y'CbCr 4:4:4 instead.
+Chrome and Edge play it, as does Firefox on Linux; Safari plays it with wrong colors and Firefox on macOS and Windows fails to decode it (see the table above). Some other players, such as RV, support it in a limited way. `-c:v libx264` has no RGB
+pixel formats: asking it for `-pix_fmt rgb24` or `-pix_fmt gbrp` does not fail: it logs "Incompatible pixel format ... auto-selecting format 'yuv444p'" and writes Y'CbCr 4:4:4 instead.
 Tested on FFmpeg 6.1.6, 7.1.5, 8.1, 9.0.2 and 9.1.
 
 ## mjpeg RGB Encoding
 
-FFmpeg's `mjpeg` encoder cannot store RGB. Asking for `-pix_fmt rgb24` gives a file in full range BT.601
+FFmpeg's `mjpeg` encoder cannot store RGB. Asking for `-pix_fmt rgb24` gives a file in full-range BT.601
 Y'CbCr 4:4:4 (`yuvj444p`), tagged as such, whatever `-colorspace` says (FFmpeg 6.1.6 and 9.0.2). It decodes back
-to RGB correctly, but it is not an RGB encode, and it is 8-bit only. For details see: [Mjpeg](EncodeMJPEG.html).
+to RGB correctly, but it is not an RGB encode, and it is 8-bit only. For details see [MJPEG](EncodeMJPEG.html).
 
 ## VP9 RGB Encoding
 
-VP9 has some excellent 10 and 12 bit RGB encodes.
+VP9 has some excellent 10-bit and 12-bit RGB encodes.
 
 Example encoding:
 
@@ -91,7 +87,7 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 -c:v li
 
 ## RGB Comparisons
 
-These are the settings behind the graphs below, kept as a record of that comparison. Do not copy them: from
+These are the settings behind the graphs below, kept as a record. Do not copy them: from
 FFmpeg 7.1 `-color_primaries` and `-color_trc` are ignored, so the files have no primaries or transfer (measured with
 the same flags and filter on `libx265` `gbrp10le`: tagged on 6.1.6 and 7.0, untagged on 7.1.5, 8.1, 9.0.2 and 9.1).
 Set them with `setparams`, as in the [VP9 example](#vp9-rgb-encoding).
@@ -105,13 +101,13 @@ Set them with `setparams`, as in the [VP9 example](#vp9-rgb-encoding).
 | vp9_8bit_rgb | -c:v libvpx-vp9 -color_primaries bt709 -color_range pc -color_trc bt709 -colorspace rgb -crf 22 -pix_fmt gbrp -quality good -vf "scale=in_range=full:out_range=full" |
 
 | ![](enctests/reference-results/rgb-tests-filesize.png) |
-| This is showing different rgb encoding against file size. |
+| File size for the different RGB encodes. |
 | ![](enctests/reference-results/rgb-tests-encode_time.png) |
-| This is showing different rgb encoding against encoding time |
+| Encoding time for the different RGB encodes. |
 | ![](enctests/reference-results/rgb-tests-vmaf_harmonic_mean.png) |
-| This is showing different rgb encoding against mean VMAF |
+| Mean VMAF for the different RGB encodes. |
 
 For more details see:
 
-* [Comparing full range vs. limited (TV) range vs. dithering](tests/greyramp-fulltv/compare.html)
+* [Comparing full-range vs. limited (TV) range vs. dithering](tests/greyramp-fulltv/compare.html)
 * [TV vs. full range](ColorPreservation.html#tvfull)

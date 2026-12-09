@@ -1,5 +1,8 @@
 remote_theme: just-the-docs/just-the-docs
 color_scheme: dark
+# Overrides exclude ("sourceimages/*.mxf" also matches subfolders). Jekyll matches include
+# against file names only, not paths.
+include: ["chroma_siting_check_422-dnxhr-*.mxf"]
 exclude: ["ICC", "*.yml", "enctests/*/*.mov", 
           "enctests/sources/encsources/*/*.png", "enctests/sources/encsources/*/*.exr", 
           "enctests/sources/encsources/*/*.tif", "enctests/sources/hdr_sources/*/*.png", 
@@ -30,7 +33,7 @@ gh_edit_repository: "https://github.com/AcademySoftwareFoundation/EncodingGuidel
 #gh_edit_source: docs # the source that your files originate from
 #gh_edit_view_mode: "tree" # "tree" or "edit" if you want the user to jump into the editor immediately
 ga_tracking: G-4ZZYZDFLDD
-footer_content: "Copyright &copy; 2022 ORI Contributors. Distributed under a <a href=\"https://github.com/just-the-docs/just-the-docs/tree/main/DOCLICENSE\">CC BY 4.0</a> license."
+footer_content: "Copyright &copy; 2022 ORI Contributors. Distributed under a <a href=\"https://github.com/AcademySoftwareFoundation/EncodingGuidelines/blob/main/DOCLICENSE\">CC BY 4.0</a> license."
 
 callouts_level: quiet # or loud
 callouts:

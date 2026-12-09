@@ -41,6 +41,10 @@ FIELDS = {
     "bitstream_chroma_loc": (None, None),
     "prores_header": (None, None),
     "container_chroma_siting": (None, None),
+    "mastering_display": (None, None),
+    "content_light": (None, None),
+    "bitstream_mastering_display": (None, None),
+    "bitstream_content_light": (None, None),
     "auto_conversions": (None, None),
     # ycbcr_compare.py: what the pixels are, whatever the tags say.
     "pixels_match": (None, None),

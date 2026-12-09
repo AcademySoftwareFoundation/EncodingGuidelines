@@ -61,6 +61,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 from chroma_siting_420_colours import PQ, PQ_MAX_NITS, PQ_MIN_NITS, pq_eotf, pq_oetf
 from make_chroma_siting_player_chart import BLOCK, H, LABEL, TOP, W, annotate
@@ -158,11 +159,54 @@ def hdr10_jobs(tmp):
     ], (max_cll, max_fall)
 
 
+# What the chart looks like from a distance for each siting a player can assume (zscale's names): the pictures on
+# the 4:2:0 chart's viewer page (chroma_siting_check/view_420_chart.html), in static/chroma-siting/.
+ASSUMED = {"left": "across co-sited, down centered", "topleft": "co-sited both ways",
+           "center": "centered both ways", "top": "across centered, down co-sited"}
+
+
+def write_references(ffmpeg, sigma=4.0):
+    """player_chart_420_assumes_<siting>.png: the lossless chart decoded by zscale as if its chroma were at each
+    siting, then seen from a distance at a quarter size (480x270): each band blurred in linear light (display gamma
+    2.4) and shrunk, so the band that is right for that siting is a flat field; the text only shrunk."""
+    out_dir = HERE.parent / "static" / "chroma-siting"
+    src = HERE / f"{NAME}-lossless.mkv"
+    k = np.exp(-0.5 * (np.arange(-int(4 * sigma), int(4 * sigma) + 1) / sigma) ** 2)
+    k /= k.sum()
+
+    def blur(a):
+        for axis in (0, 1):
+            pad = [(0, 0)] * a.ndim
+            pad[axis] = (len(k) // 2, len(k) // 2)
+            a = np.apply_along_axis(lambda v: np.convolve(v, k, "valid"), axis, np.pad(a, pad, mode="wrap"))
+        return a
+
+    for siting, what in ASSUMED.items():
+        raw = subprocess.run([ffmpeg, "-v", "error", "-i", str(src), "-frames:v", "1", "-vf",
+                              f"zscale=chromalin={siting},format=gbrp16le", "-f", "rawvideo", "-"],
+                             capture_output=True, check=True).stdout
+        g, b, r = (np.frombuffer(raw, "<u2").astype(float) / 65535).reshape(3, H, W)
+        lin = np.stack([r, g, b], -1) ** 2.4
+        for band in range(4):
+            r0, r1 = TOP + band * 2 * BLOCK, TOP + (band + 1) * 2 * BLOCK
+            lin[r0:r1, LABEL:] = blur(lin[r0:r1, LABEL:])
+        small = lin.reshape(H // 4, 4, W // 4, 4, 3).mean((1, 3)) ** (1 / 2.4)
+        out = out_dir / f"player_chart_420_assumes_{siting}.png"
+        Image.fromarray((np.clip(small, 0, 1) * 255).round().astype(np.uint8)).save(out, optimize=True)
+        print(out.name, what)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--hdr10-only", action="store_true", help="Write only the HDR10 files")
+    parser.add_argument("--references", action="store_true",
+                        help="Write only the pictures of the chart from a distance for each assumed siting "
+                             "(static/chroma-siting/player_chart_420_assumes_*.png), from the lossless file")
     args = parser.parse_args()
     ffmpeg = os.environ.get("FFMPEG_BIN", "ffmpeg")
+    if args.references:
+        write_references(ffmpeg)
+        return
     with tempfile.TemporaryDirectory() as tmp:
         planes = chart()
         raw, raw8 = Path(tmp) / "chart.yuv", Path(tmp) / "chart8.yuv"

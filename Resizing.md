@@ -31,7 +31,7 @@ plates, ACEScct for CG), which gives up a little brightness to avoid halos aroun
 ## Why shrinking dims fine detail
 
 Shrinking averages neighboring pixels. SDR code values are gamma-encoded, not proportional to light, so averaging
-them gives the wrong brightness: a fine black-and-white pattern gives off half the light of white, which is code 188 in
+them gives the wrong brightness: a fine black-and-white pattern gives off half the light of white; that is code 188 in
 sRGB, but averaging the codes gives 128. Every resize filter in FFmpeg and in `oiiotool` works on the values it is
 given, so unless the image is converted to linear light first, fine detail comes out too dark.
 
@@ -56,7 +56,7 @@ were the same on FFmpeg 6.1.6, 8.1 and 9.0.2, with `oiiotool` 3.1.
 
 </details>
 
-Part of the zone plate (enlarged 2×). The coarse rings on the left come out the same in all three; to the right they
+Below is part of the zone plate (enlarged 2×). The coarse rings on the left come out the same in all three; to the right they
 get finer until they average to gray, which is much darker after FFmpeg's default resize (the faint rings at the right
 of the reference are aliasing from its simple 4×4 average). Click an image to compare it with the reference in the
 [resize comparison](https://encode.taurich.org/tests/resize-compare/compare.html#src=zoneplate&a=source&b=scale_bicubic&mode=toggle&zoom=4&at=0.671,0.500) (click the image there, or press Space, to switch between them):
@@ -108,7 +108,7 @@ average to nearly white. Click an image to compare it with the reference in the
 | | Sparks | BrightRings |
 | :--- | :---: | :---: |
 | Reference | [![Sparks averaged in scene-linear light](static/resizing/sparks-reference.png)](https://encode.taurich.org/tests/resize-hdr-compare/compare.html#src=sparks&a=source&b=hdr_oiio_scene_lanczos&mode=toggle&zoom=4&at=0.742,0.870) | [![The disc averaged in scene-linear light: nearly white](static/resizing/brightrings-reference.png)](https://encode.taurich.org/tests/resize-hdr-compare/compare.html#src=brightrings&a=source&b=hdr_oiio_scene_lanczos&mode=toggle&zoom=4&at=0.670,0.240) |
-| Lanczos, scene-linear | [![Lanczos in scene-linear: dark rings around each spark](static/resizing/sparks-hdr_oiio_scene_lanczos.png)](https://encode.taurich.org/tests/resize-hdr-compare/compare.html#src=sparks&a=source&b=hdr_oiio_scene_lanczos&mode=toggle&zoom=4&at=0.742,0.870) | [![Lanczos in scene-linear: coloured fringes around the disc and ring](static/resizing/brightrings-hdr_oiio_scene_lanczos.png)](https://encode.taurich.org/tests/resize-hdr-compare/compare.html#src=brightrings&a=source&b=hdr_oiio_scene_lanczos&mode=toggle&zoom=4&at=0.670,0.240) |
+| Lanczos, scene-linear | [![Lanczos in scene-linear: dark rings around each spark](static/resizing/sparks-hdr_oiio_scene_lanczos.png)](https://encode.taurich.org/tests/resize-hdr-compare/compare.html#src=sparks&a=source&b=hdr_oiio_scene_lanczos&mode=toggle&zoom=4&at=0.742,0.870) | [![Lanczos in scene-linear: colored fringes around the disc and ring](static/resizing/brightrings-hdr_oiio_scene_lanczos.png)](https://encode.taurich.org/tests/resize-hdr-compare/compare.html#src=brightrings&a=source&b=hdr_oiio_scene_lanczos&mode=toggle&zoom=4&at=0.670,0.240) |
 | Lanczos, ACEScct | [![Lanczos in ACEScct: no rings, slightly dimmer](static/resizing/sparks-hdr_oiio_acescct_lanczos.png)](https://encode.taurich.org/tests/resize-hdr-compare/compare.html#src=sparks&a=source&b=hdr_oiio_acescct_lanczos&mode=toggle&zoom=4&at=0.742,0.870) | [![Lanczos in ACEScct: the disc shows green, with white pixels where values overflowed](static/resizing/brightrings-hdr_oiio_acescct_lanczos.png)](https://encode.taurich.org/tests/resize-hdr-compare/compare.html#src=brightrings&a=source&b=hdr_oiio_acescct_lanczos&mode=toggle&zoom=4&at=0.670,0.240) |
 | Lanczos, `highlightcomp` | [![Lanczos with highlight compensation: no rings, slightly dimmer](static/resizing/sparks-hdr_oiio_scene_lanczos_hc.png)](https://encode.taurich.org/tests/resize-hdr-compare/compare.html#src=sparks&a=source&b=hdr_oiio_scene_lanczos_hc&mode=toggle&zoom=4&at=0.742,0.870) | [![Lanczos with highlight compensation: the disc shows green](static/resizing/brightrings-hdr_oiio_scene_lanczos_hc.png)](https://encode.taurich.org/tests/resize-hdr-compare/compare.html#src=brightrings&a=source&b=hdr_oiio_scene_lanczos_hc&mode=toggle&zoom=4&at=0.670,0.240) |
 
@@ -187,8 +187,9 @@ OpenImageIO 3.1.12 Python bindings and OCIO 2.5 (mean difference from the refere
     cases; for extreme colors, a log with a very wide gamut, such as Log3G10/REDWideGamutRGB or LogC4/ARRI Wide
     Gamut 4.
   - Keep the log values in 32-bit float, with values above and below the curve's usual range intact.
-  - For VFX plates, Nuke's Lanczos4 (`zscale`'s `filter=lanczos:param_a=2`; `oiiotool` has no equivalent), which rings
-    a little less. Lanczos6 (`oiiotool`'s `lanczos3`, `zscale`'s default) is sharper, which some shots call for.
+  - Filter: for VFX plates, a 2-lobe lanczos (`zscale`'s `filter=lanczos:param_a=2`, close to Nuke's Lanczos4),
+    which rings a little less. A 3-lobe lanczos (`oiiotool`'s `lanczos3`, `zscale`'s `filter=lanczos`; Nuke's Lanczos6) is
+    sharper, which some shots call for.
 - **A cubic with no negative lobes, in scene-linear**, measures closest to the reference and has no halos, but it is
   softer and spreads a little of each very bright highlight into its neighbors (a slight bloom). We have not seen it
   recommended for this.
@@ -196,12 +197,12 @@ OpenImageIO 3.1.12 Python bindings and OCIO 2.5 (mean difference from the refere
   fine for material without them.
 
 <details markdown="block" id="which-log-space-and-which-lanczos">
-  <summary>Details: log spaces, gamut, and Nuke's lanczos</summary>
+  <summary>Details: log spaces, gamut, and lanczos lobes</summary>
 
-**Nuke's names.** Nuke names lanczos by its full width, `oiiotool` and `zscale` by the number of lobes on each side.
-Nuke's Lanczos6 is the usual 3-lobe lanczos, `oiiotool`'s `lanczos3` (which also accepts the name `nuke-lanczos6`) and
-`zscale`'s default; Nuke's Lanczos4 has 2 lobes, `zscale`'s `filter=lanczos:param_a=2`. `oiiotool` only has the 3-lobe
-version: changing its filter width stretches the same kernel. Against Nuke 17.1's Reformat on Sparks (in
+**Lobes and Nuke's names.** `oiiotool` and `zscale` name lanczos by the number of lobes on each side, Nuke by its
+full width. The usual 3-lobe lanczos is `oiiotool`'s `lanczos3` (which also accepts the name `nuke-lanczos6`) and
+`zscale`'s `filter=lanczos`, and is what Nuke calls Lanczos6; a 2-lobe lanczos, `zscale`'s `filter=lanczos:param_a=2`, is
+close to Nuke's Lanczos4. `oiiotool` only has the 3-lobe version: changing its filter width stretches the same kernel. Against Nuke 17.1's Reformat on Sparks (in
 scene-linear, then the view), 99.9% of pixels are within 1.2 code values for Lanczos4 and `param_a=2`, and within 0.5
 for Lanczos6 and `lanczos3` (0.7 for `zscale`). A few pixels next to the brightest highlights differ by more, so the
 match is close but not exact, as it is for the cubic.
@@ -222,7 +223,7 @@ BrightRings is the extreme case, rings of a single channel at up to 1025, outsid
 
 How the overflowed pixels look depends on the software: white when OCIO applies the view directly from the log space,
 black when they are converted back to linear first. So BrightRings has no meaningful result in any log space. Desk, a
-photograph with a backlit stained-glass window (treated as ACES2065-1), has five times fewer negative pixels in the
+photograph with a backlit stained-glass window (treated as ACES2065-1), has three to five times fewer negative pixels in the
 wide camera gamuts than in ACEScct, and nothing overflows.
 
 **Results.** Lanczos with 3 and 2 lobes, in scene-linear and in log, shrinking Sparks, Desk and the scene-linear
@@ -254,8 +255,8 @@ camera log spaces, by
 
 </details>
 
-There are ways to keep lanczos's sharpness without its halos, such as anti-ringing, but none is a single option in
-FFmpeg or `oiiotool` yet; see
+There are ways to keep lanczos's sharpness without its halos, such as anti-ringing. None of the filters we tested
+has an option for it (`libplacebo` does, see [Background](#background), but we have not tested it on HDR); see
 [sharp filters without halos](tests/resize-hdr-compare/resize-hdr.html#sharp-filters-without-halos) on the EXR test
 page.
 
@@ -273,8 +274,8 @@ oiiotool --frames 1-200 input.%04d.exr --resize:filter=lanczos3:highlightcomp=1 
 
 With FFmpeg 8.1 or later built with the `ocio` filter (see [FFmpeg OCIO Filter](FfmpegOcio.html)), the conversion
 to ACEScct, the resize, the view transform and the conversion to Y'CbCr go in one command; it gives the same pixels as
-the `oiiotool` command above (FFmpeg 9.0.2). `OCIO=ocio://default` selects OCIO's built-in config, so use your own
-config as usual:
+the `oiiotool` command above (FFmpeg 9.0.2). `OCIO=ocio://default` selects OCIO's built-in config; normally set your own
+config:
 
 ```console
 OCIO=ocio://default ffmpeg -framerate 24 -i input.%04d.exr -c:v libx264 -pix_fmt yuv420p \
@@ -282,16 +283,11 @@ OCIO=ocio://default ffmpeg -framerate 24 -i input.%04d.exr -c:v libx264 -pix_fmt
     -color_range tv -colorspace bt709 output.mp4
 ```
 
-For Nuke's Lanczos4, add `:param_a=2` to the resize; `oiiotool` has no 2-lobe lanczos. To resize in a camera log, put
-its name in place of ACEScct in both `ocio` filters, with a config that has it: OCIO's `ocio://default` (its CG
-config) has ACEScct but no camera logs, while `ocio://studio-config-latest` has them. For
-example, Log3G10/REDWideGamutRGB with Lanczos4 (FFmpeg 9.0.2; the same pixels as `tests/resize-logspaces.py` measures):
-
-```console
-OCIO=ocio://studio-config-latest ffmpeg -framerate 24 -i input.%04d.exr -c:v libx264 -pix_fmt yuv420p \
-    -vf "ocio=input=ACES2065-1:output=Log3G10 REDWideGamutRGB:format=gbrpf32le,format=gbrpf32le,zscale=w=1920:h=1080:filter=lanczos:param_a=2,format=gbrpf32le,ocio=input=Log3G10 REDWideGamutRGB:display=sRGB - Display:view=ACES 2.0 - SDR 100 nits (Rec.709):format=rgb48,format=rgb48le,zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
-    -color_range tv -colorspace bt709 output.mp4
-```
+For a 2-lobe lanczos, which rings less and closely approximates Nuke's Lanczos4, add `:param_a=2` to the resize. To resize in a camera log, put its name in place of ACEScct in
+both `ocio` filters, with a config that has it: OCIO's `ocio://default` (its CG config) has ACEScct but no camera
+logs, while `ocio://studio-config-latest` has them (for example `Log3G10 REDWideGamutRGB`; FFmpeg 9.0.2 gives the
+same pixels as
+[`tests/resize-logspaces.py`](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/blob/main/tests/resize-logspaces.py)).
 
 For highlight compensation, use OIIO's curve as a CLF file
 ([`tests/rangecompress.clf`](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/blob/main/tests/rangecompress.clf)):
@@ -314,18 +310,9 @@ Ringing around HDR highlights is an old problem, and the usual remedies all trad
   (Jeremy Selan, SIGGRAPH 2012 course notes), page 37, gives three remedies: roll off the highlights, filter and
   unroll (which does not preserve highlight energy); a simple camera flare model; and filtering in log, which grossly
   distorts energy and suits only operations close to 1:1, such as lens distortion.
-- Practitioners recommend resizing in log to stop lanczos ringing, for example in this
-  [Logik forum thread](https://forum.logik.tv/t/anamorphic/5089) for Autodesk Flame users.
 - OpenImageIO's [`oiiotool --resize:highlightcomp=1`](https://openimageio.readthedocs.io/en/latest/oiiotool.html) and
   [`maketx --hicomp`](https://openimageio.readthedocs.io/en/latest/maketx.html) are the roll-off approach; the
   `maketx` documentation notes that it can lose some energy, which is often preferable to ringing.
-- Real-time rendering uses the same trick before averaging bright samples: Brian Karis's
-  [tone mapping before averaging](https://graphicrants.blogspot.com/2013/12/tone-mapping.html) and Timothy Lottes's
-  [reversible tonemapper for MSAA resolve](https://gpuopen.com/learn/optimized-reversible-tonemapper-for-resolve/).
-- ImageMagick's examples compare
-  [resizing in different color spaces](https://usage.imagemagick.org/resize/#resize_colorspace): linear light
-  exaggerates dark halos, perceptual spaces exaggerate light ones, and a
-  [sigmoidal color space](https://usage.imagemagick.org/resize/#resize_sigmoidal) reduces both.
 - FFmpeg's [`libplacebo` filter](https://ffmpeg.org/ffmpeg-filters.html#libplacebo) has an `antiringing` strength. It
   runs on the GPU through Vulkan; we have not tested it on HDR sources.
 
@@ -335,7 +322,7 @@ The filter controls sharpness and artifacts, whichever space you resize in. For 
 typically lanczos. Sharp filters can ring, leaving light and dark halos along hard edges, which is often given as a
 reason to use a softer filter for animation and motion graphics. When shrinking SDR material the ringing is subtle: on
 our animation frame, 99% of pixels are within 5 code values of the area filter, which cannot ring (see them in the
-[resize comparison](https://encode.taurich.org/tests/resize-compare/compare.html#src=animation&a=scale_area&b=scale_lanczos&mode=toggle&zoom=4&at=0.279,0.196)). It
+[resize comparison](https://encode.taurich.org/tests/resize-compare/compare.html#src=animation&a=scale_area&b=scale_lanczos&mode=toggle&zoom=4&at=0.279,0.196)). Ringing
 matters far more for scene-linear highlights, above. Compare the results on your own material.
 
 | Filter | `scale` | `zscale` | `oiiotool` | Character |
@@ -351,4 +338,11 @@ matters far more for scene-linear highlights, above. Compare the results on your
 
 - [Comparison gallery of image scaling algorithms - Wikipedia](https://en.wikipedia.org/wiki/Comparison_gallery_of_image_scaling_algorithms)
 - [Cambridge in Color - resizing for web and email](https://www.cambridgeincolour.com/tutorials/image-resize-for-web.htm)
-- [ImageMagick Examples -- Resampling Filters](https://www.imagemagick.org/Usage/filter)
+- [ImageMagick Examples -- Resampling Filters](https://usage.imagemagick.org/filter/)
+- [ImageMagick: resizing in different color spaces](https://usage.imagemagick.org/resize/#resize_colorspace): linear
+  light exaggerates dark halos, perceptual spaces exaggerate light ones, and a
+  [sigmoidal color space](https://usage.imagemagick.org/resize/#resize_sigmoidal) reduces both
+- Resizing in log to stop lanczos ringing: [Logik forum thread](https://forum.logik.tv/t/anamorphic/5089) (Autodesk Flame)
+- Real-time rendering tone maps before averaging bright samples: Brian Karis's
+  [tone mapping before averaging](https://graphicrants.blogspot.com/2013/12/tone-mapping.html) and Timothy Lottes's
+  [reversible tonemapper for MSAA resolve](https://gpuopen.com/learn/optimized-reversible-tonemapper-for-resolve/)
