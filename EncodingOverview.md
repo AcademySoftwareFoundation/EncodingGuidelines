@@ -34,12 +34,12 @@ do it inside FFmpeg 8.1 or later with the [OCIO filter](FfmpegOcio.html). For HD
 ### 2. Resize
 
 Resizing shrinks fine detail, and the result depends on the filter and on the color space you resize in. Where in
-the chain to resize, and in which space, is covered on the [Downscaling](Resizing.html) page, which is still being
-updated.
+the chain to resize, and in which space, is covered on the [Downscaling](Resizing.html) page.
 
 ### 3. Read the frames into FFmpeg
 
-Image sequences have no frame rate or start frame of their own, so you have to give both. See
+Image sequences have no frame rate or start frame of their own, so you should give both: otherwise FFmpeg assumes
+25 fps and looks for a first frame from 0 to 4. See
 [FFmpeg Frame Sequences Specification](FfmpegInputs.html).
 
 ### 4. Convert RGB to Y'CbCr

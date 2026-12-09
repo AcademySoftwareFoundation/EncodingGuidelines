@@ -130,7 +130,7 @@ def main():
         return
     if args.images:
         args.images.mkdir(parents=True, exist_ok=True)
-    for path in args.files or sorted(p for p in OUT.glob("chroma_siting_check_*") if p.suffix != ".md"):
+    for path in args.files or sorted(p for p in OUT.glob("chroma_siting_check_*") if p.suffix not in (".md", ".png")):
         print(path.name)
         pans, rotated, pq = info(path.name)
         decodes = dict(DECODES, **({"reference (rotate in RGB)": "reference"} if rotated else {}))

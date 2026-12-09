@@ -31,7 +31,7 @@ commands that give the right result on all of them.
 | [ProRes writes its color tags from the frame, not the flags](#prores-color-tags-come-from-the-frame) | All | With flags only, the MOV `colr` atom and the ProRes frame header can disagree (7.0 and earlier) or both be missing (7.1 and later). |
 | [`-x265-params` color settings only tag the HEVC stream](#hdr-and--x265-params) | All | They do not change the conversion. Without `-colorspace` or a conversion filter, the pixels are BT.601 in a file tagged BT.2020. |
 | [Some encoders only accept limited range](#limited-range-encoders-71) | 7.1 and later | FFV1, ProRes, DNxHR, HuffYUV and others: full-range frames are converted back to limited range unless you add `-color_range pc`. |
-| [libswscale puts limited-range white too high for high-bit-depth input](#libswscale-white-level-for-high-bit-depth-input) | All, including 9.0 | 10-bit RGB to 10-bit Y'CbCr puts 100% white at 943 instead of 940. Use `zscale`. `scale=...:flags=unstable` (8.1 and later) fixes 4:4:4 only. |
+| [libswscale puts limited-range white too high for high-bit-depth input](#libswscale-white-level-for-high-bit-depth-input) | All, including 9.1 | 10-bit RGB to 10-bit Y'CbCr puts 100% white at 943 instead of 940. Use `zscale`. `scale=...:flags=unstable` (8.1 and later) fixes 4:4:4 only. |
 | [libswscale RGB to full-range Y'CbCr is too bright](#libswscale-full-range-80) | 8.0 and later | 10-bit and 12-bit output: luma gain too high, white about 3 code values (10-bit) high. Exact up to 7.1. Use `zscale`. |
 | [libswscale Y'CbCr range conversion was 3 code values out](#libswscale-full-range-80) | 7.1 and earlier | Limited to full and full to limited at 10/12-bit. Fixed in 8.0 by the same change. |
 | [Half-float EXRs decode as half-float, and converting them clamps](#exr-half-float-80) | 8.0 and later | Asking for 32-bit float through libswscale limits the image to 0.0 - 1.0. Use `zscale`. |
@@ -46,7 +46,7 @@ commands that give the right result on all of them.
 ### Every version
 
 This gives correct pixels and correct color tags, in every place they are stored, on every version we tested
-(FFmpeg 6.0 to 9.0), for both ProRes and H.264, and for any source bit depth:
+(FFmpeg 6.0 to 9.1), for both ProRes and H.264, and for any source bit depth:
 
 ```console
 ffmpeg -i input.%06d.dpx \
@@ -75,7 +75,7 @@ build does not have it, use:
 -vf "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=iec61966-2-1:colorspace=bt709:range=tv"
 ```
 
-This gives the same tags on every version (6.0 to 9.0.2), for ProRes and H.264, with or without the four
+This gives the same tags on every version (6.0 to 9.1), for ProRes and H.264, with or without the four
 `-color_*` flags, but with the libswscale white level error for 10-bit and higher sources and centered chroma. The
 `colorspace=bt709:range=tv` in `setparams` matters: before 7.0, `scale` does not label its output frames, and
 without it ProRes writes an unspecified matrix in its frame header on 6.0 and 6.1.6, even with `-colorspace bt709`.
@@ -83,7 +83,7 @@ without it ProRes writes an unspecified matrix in its frame header on 6.0 and 6.
 ### Shorter form
 
 Since the flags are redundant, this is all that is needed. It gave the same results as the command above on every
-version we tested (6.0 to 9.0), for ProRes and H.264:
+version we tested (6.0 to 9.1), for ProRes and H.264:
 
 ```console
 ffmpeg -i input.%06d.dpx \
@@ -102,8 +102,7 @@ unspecified.
 
 ## How these were tested
 
-* **FFmpeg versions:** 6.0, 7.0, 7.1, 8.0.1, 8.1 (a git build from the 8.1 branch, `N-124257-g73262c9136`; the
-  7.1 changes were also confirmed on the 8.1 release) and 9.0.1.
+* **FFmpeg versions:** 6.0, 7.0, 7.1.5, 8.0.1, 8.1, 9.0.2 and 9.1 (the test framework uses 6.1.6 in place of 6.0).
 * **Color tags:** read with `ffprobe`, plus the MOV/MP4 `colr` atom and the ProRes frame header read directly
   from the file.
 * **Pixels:** the encoded planes are read without any FFmpeg color conversion and compared, in code values,
@@ -140,7 +139,7 @@ Encoding an untagged RGB PNG to ProRes 4444 with no conversion filter:
 | Command line | 7.0 and earlier | 7.1 and later |
 | :--- | :--- | :--- |
 | No color flags | BT.601, untagged | BT.601, untagged |
-| `-colorspace bt709 -color_range tv` | **BT.601 pixels, tagged BT.709** | BT.709 pixels, tagged BT.709 |
+| `-colorspace bt709 -color_range tv` | **BT.601 pixels, tagged BT.709** | BT.709 pixels; only the matrix is tagged (no primaries, transfer or `colr`) |
 | Explicit `scale` or `zscale` to BT.709 | BT.709 | BT.709 |
 
 Two consequences:
@@ -226,8 +225,8 @@ either. With the flags alone:
 | 7.1 and later | none written | matrix only |
 
 With `setparams` (or `zscale`, which sets matrix and range on its output frames), both are correct on every
-version. On 6.0, `scale` does not set the matrix on its output frames, so with `scale` the `setparams` filter
-also needs `colorspace=bt709:range=tv`.
+version. Before 7.0 (6.0 and 6.1.6), `scale` does not set the matrix on its output frames, so with `scale` the
+`setparams` filter also needs `colorspace=bt709:range=tv`.
 
 ProRes has no range field. `ffprobe` reports a ProRes stream's range as unknown before 8.1 and as limited (`tv`)
 from 8.1; that is a change in what the decoder reports, not in the file.
@@ -255,15 +254,16 @@ Errors against the ideal BT.709 conversion of the SMPTE bars, in 10-bit code val
 | Conversion | `scale`, 7.1 and earlier | `scale`, 8.0 to 9.0 | `scale=...:flags=unstable` (8.1+) | `zscale` |
 | :--- | :--- | :--- | :--- | :--- |
 | 10-bit RGB to 10-bit full-range Y'CbCr | 0 / 0 | **+2.8 / 3** | 0 / 1 | 0 / 0 |
-| 10-bit RGB to 12-bit full-range Y'CbCr | -0.75 / 0.75 | **+2.9 / 3** | -0.25 / 0.25 | 0 / 0 |
+| 10-bit RGB to 12-bit full-range Y'CbCr | -0.75 / 0.75 | **+2.9 / 3** | -0.25 / 0.25 (9.1: **+2.9 / 3**, falls back to the old code) | 0 / 0 |
 | 10-bit limited to full-range Y'CbCr | **-3.0 / 3** | 0 / 2 | -0.2 / 2 | 0 / 1 |
 | 12-bit limited to full-range Y'CbCr | **-4.0 / 4.25** | -0.25 / 0.75 | -0.25 / 0.75 | -0.25 / 0.75 |
 | 10-bit full to limited-range Y'CbCr | **+3.0 / 3** | 0 / 1 | 0.1 / 1 | 0 / 1 |
 | 12-bit full to limited-range Y'CbCr | **+2.5 / 2.75** | -0.75 / 0.75 | -0.25 / 0.5 | 0 / 0.5 |
 
 * **RGB to full range, 8.0 and later:** the luma gain is too high. A 10-bit gray of 1019 comes out as 1022 instead
-  of 1019, 851 as 854, and the brightest values clip at 1023. The 8.1 fix for the same commit's green tint on greys
-  ([ticket 11646](https://trac.ffmpeg.org/ticket/11646)) did not change our results.
+  of 1019, 851 as 854, and the brightest values clip at 1023. The fix for the same commit's green tint on greys
+  ([ticket 11646](https://trac.ffmpeg.org/ticket/11646); in 8.0.1 and 8.1) is in all the 8.x builds we tested, and
+  these errors remain.
   8-bit output is affected less: the largest error went from 1 to 2 code values.
 * **Y'CbCr range conversion, 7.1 and earlier:** white was 3 to 4 code values out in both directions. From 8.0 it
   is close to `zscale`, though limited to full at 10-bit still has a mean error about twice `zscale`'s.
@@ -275,7 +275,7 @@ Errors against the ideal BT.709 conversion of the SMPTE bars, in 10-bit code val
 
 `zscale` gave the same results on every version, so it remains the recommendation for any range conversion.
 
-Tested on 6.1.6, 7.1.5, 8.0.1, 8.1 (git build), 9.0.2 and 9.1. The tests that
+Tested on 6.1.6, 7.1.5, 8.0.1, 8.1, 9.0.2 and 9.1. The tests that
 measure this are `color_tests.yml` and `ycbcr_range_tests.yml` in `enctests/test_configs`; they mark the
 libswscale results as known issues, so a run on a new version reports whether they have been fixed.
 
@@ -288,7 +288,8 @@ decode as `gbrpf16le`. 32-bit float EXRs are still `gbrpf32le`. Measured with an
 * **From 8.0, asking for 32-bit float clamps.** `-pix_fmt gbrpf32le` now needs a conversion, libswscale does it, and
   the values are limited to 0.0 - 1.0 (-2.0 becomes 0, 300.0 becomes 1). The same command on 7.1.5 and earlier keeps them.
   `format=gbrpf32le` in a filter graph does the same.
-* **`scale` clamps floating point on every version**, for both half-float and 32-bit float EXRs.
+* **`scale` clamps floating point on every version** whenever it converts or resizes, for both half-float and
+  32-bit float EXRs. A `scale` that changes nothing passes the values through.
 * **`zscale` keeps the full range on every version.** `zscale,format=gbrpf32le` is the safe way to get 32-bit float.
   To read the true values from 8.0 on, use `-pix_fmt gbrpf16le`.
 * **The `ocio` filter** keeps the full range with a float `format` (8.1, 9.0.2 and 9.1, the builds
@@ -423,7 +424,7 @@ the matrix and range (commits `02abeae2c7`, "fftools/ffmpeg: add chroma location
 * **Decoding to RGB:** libswscale now follows a file's chroma location instead of assuming centered (to packed RGB
   such as PNG, only for coarse detail; see [ChromaSitingTests.md](ChromaSitingTests.html#reading-back-results)). A file with
   no chroma location is still taken as centered, so co-sited material that does not say so, which includes all
-  ProRes and DNxHR, is still converted half a pixel off.
+  ProRes and DNxHR in MOV and MXF (FFmpeg does not read MXF's `ColorSiting`), is still converted half a pixel off.
 
 `zscale` is unaffected.
 
@@ -495,27 +496,28 @@ BT.601 pixels in them. From 7.1 they convert, even when the source is already Y'
 | Command line | 6.1.6, 7.0 | 7.1.5, 9.0.2, 9.1 |
 | :--- | :--- | :--- |
 | `-colorspace bt2020nc` | Tagged BT.2020, pixels unchanged | **Re-matrixed to BT.2020** (up to 44 codes different) |
-| `-color_range pc` | Tagged full range, pixels unchanged | **Expanded to full range** (Y' 103–877 became 45–947) |
+| `-color_range pc` | Tagged full range, pixels unchanged | **Expanded to full range** (Y' 64–940 became 0–1023; 0–1020 on 7.1.5) |
 | `-vf setparams=colorspace=bt2020nc` | Tagged BT.2020, pixels unchanged | Tagged BT.2020, pixels unchanged |
 
-The 7.1+ conversions are done by an inserted libswscale `scale`, so on 7.1.5 they differ from 9.0.2 by a code or
-two (see [libswscale full-range conversions](#libswscale-full-range-80)). A converted file still decodes to the same
+The 7.1+ conversions are done by an inserted libswscale `scale`, so on 7.1.5 they differ from 9.0.2 by up to 3
+code values (see [libswscale full-range conversions](#libswscale-full-range-80)). A converted file still decodes to the same
 picture, so the mistake is easy to miss; what changes is the data, and a later relabel of it is then wrong.
 
 Do not relabel H.264 in MP4 with the `h264_metadata` bitstream filter alone (for example
 `-c copy -bsf:v h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1`). It
 rewrites the stream's VUI but not the container's `colr` atom:
 
-* **The source has a `colr` atom:** it is copied with the old values, so the stream and the container disagree.
-  The decoded frames (`-show_frames`) have the new values on every version, but what `ffprobe` reports for the
-  stream depends on the version:
+* **The source has a fully specified `colr` atom:** it is copied with the old values, so the stream and the
+  container disagree. (A `colr` holding unspecified values is dropped, unless the remux adds `-movflags +write_colr`,
+  which writes it again with the old, unspecified values.) The decoded frames (`-show_frames`) have the new values
+  on every version, but what `ffprobe` reports for the stream depends on the version:
 
   | Version | `ffprobe` stream shows |
   | :--- | :--- |
   | 6.1.6 to 8.0.1 | New VUI values |
   | 8.1 and later | Old `colr` values, so a transfer-only change to sRGB is reported as unchanged |
-  | 8.1, 9.0.2, where `colr` is unspecified (2) | Unspecified |
-  | 9.1, where `colr` is unspecified (2) | New VUI values |
+  | 8.1, 9.0.2, `colr` unspecified (2), remuxed with `+write_colr` | Unspecified |
+  | 9.1, `colr` unspecified (2), remuxed with `+write_colr` | New VUI values |
 
 * **The source has no `colr` atom** (it is only written when primaries, transfer and matrix are all set): the
   output has none either, and `ffprobe` shows the new values. With `-movflags +write_colr` the muxer writes one

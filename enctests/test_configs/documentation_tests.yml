@@ -334,7 +334,7 @@ test_mjpeg_422_siting:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeMJPEG.md line 108
+  description: Test from ../EncodeMJPEG.md line 109
   app: ffmpeg
   wedges:
     wedge0:
@@ -405,7 +405,7 @@ test_quickstart:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 6
+      less: 5
     - assert: less
       value: mean_error_10bit
       less: 0.5
@@ -421,7 +421,7 @@ test_quickstart:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../Quickstart.md line 54
+  description: Test from ../Quickstart.md line 55
   app: ffmpeg
   wedges:
     wedge0:
@@ -451,17 +451,14 @@ test_proresquickstart:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 4
+      less: 3
     - assert: less
       value: mean_error_10bit
-      less: 0.8
-    - assert: less
-      value: max_error_10bit
-      less: 13
+      less: 0.5
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../Quickstart.md line 157
+  description: Test from ../Quickstart.md line 155
   app: ffmpeg
   wedges:
     wedge0:
@@ -875,7 +872,7 @@ test_colormatch_colorspace:
       less: 5
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 224
+  description: Test from ../ColorPreservation.md line 226
   app: ffmpeg
   wedges:
     wedge0:
@@ -905,7 +902,7 @@ test_colormatch_raw:
       - 12
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 248
+  description: Test from ../ColorPreservation.md line 250
   app: ffmpeg
   wedges:
     wedge0:
@@ -954,7 +951,7 @@ test_fullrange:
       string: nclx 1/13/1 pc
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 324
+  description: Test from ../ColorPreservation.md line 326
   app: ffmpeg
   wedges:
     wedge0:

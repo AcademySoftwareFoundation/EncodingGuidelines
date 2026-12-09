@@ -175,8 +175,10 @@ libswscale is being rewritten. From FFmpeg 8.1 the new conversion code can be tu
 For 4:4:4 output it puts white where it should be (940 at 10-bit, 3760 at 12-bit), within one code value of
 `zscale` (FFmpeg 8.1, 9.0.2 and 9.1). For 4:2:2 and 4:2:0, which most delivery formats use, it makes no difference
 yet: the output is identical to plain `scale`, white level and centered chroma included. The global
-`-sws_flags unstable` has no effect on this, and on 9.1 some format pairs (for example 10-bit RGB to 12-bit Y'CbCr)
-log "No backend found for operations" and silently fall back to the old code.
+`-sws_flags unstable`, placed after `-i`, also works for `-vf` and for the conversion `ffmpeg` inserts, but it is
+ignored before `-i`, with `-filter_complex`, and when the filter sets its own `flags=`; setting it on the filter is
+safer. On 9.1 some format pairs (for example 10-bit RGB to 12-bit Y'CbCr) log "No backend found for operations"
+and silently fall back to the old code.
 
 It is not ready to replace `zscale`, but it is where libswscale is heading; once the new code is the default, and
 covers subsampled formats, we expect to revisit this recommendation. The test configs for it are in
