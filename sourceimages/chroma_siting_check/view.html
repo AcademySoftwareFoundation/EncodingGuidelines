@@ -12,6 +12,9 @@
   #video.composite { filter: brightness(0.999); }
   #still { display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
   [hidden] { display: none !important; }
+  /* The canvas copy of the video (Draw through a canvas), laid exactly over it. */
+  #stage { position: relative; flex: none; }
+  #canvas { position: absolute; left: 0; top: 0; image-rendering: crisp-edges; image-rendering: pixelated; }
   /* The video at the top left, the table of simulated results beside it (below it on a narrow window). The
      pictures are sized in device pixels by fit(), so the browser does not rescale them. */
   #row { display: flex; flex-wrap: wrap; align-items: flex-start; }
@@ -71,8 +74,10 @@
 </head>
 <body>
 <div id="row">
-  <img id="still" hidden alt="The display link check">
-  <video id="video" muted loop autoplay playsinline></video>
+  <div id="stage">
+    <img id="still" hidden alt="The display link check">
+    <video id="video" muted loop autoplay playsinline></video><canvas id="canvas" hidden></canvas>
+  </div>
   <table id="sim">
     <tr><th colspan="2">What it should look like from a distance (simulated)</th></tr>
     <tr><th class="right">Right: flat fields</th><th class="wrong">Wrong: WRONG shows</th></tr>
@@ -134,7 +139,18 @@
       (its play/pause bar, drawn over the video)</p>
     <p class="small"><label><input type="checkbox" id="pixelated"> Nearest-neighbour drawing</label>
       (<code>image-rendering: pixelated</code>; at exactly 100% it should change nothing)</p>
+    <p class="small"><label><input type="checkbox" id="canvason"> Draw through a canvas</label>
+      (copies each frame into a canvas at the video's own size, which is then enlarged without smoothing; the
+      browser converts the colors for the copy, which need not be the way it draws the video itself)</p>
   </details>
+  <p class="small"><label>Magnify <select id="zoom"><option value="1">1x (normal)</option>
+    <option value="2">2x</option><option value="3">3x</option><option value="4">4x</option>
+    <option value="8">8x</option></select></label>
+    Each video pixel becomes a square block of screen pixels, copied, not blended, so the test still works from a
+    distance (or with the screen out of focus). This takes the screen's own handling of single-pixel detail out of the
+    test. Check first: at 2x and above, the left half of the patch at the top right of the video must be a sharp
+    checkerboard of squares, and the two halves must still look equally bright from a distance. If the squares are
+    soft, the browser is smoothing the enlarged video: tick "Draw through a canvas" under Advanced. The simulated pictures are enlarged the same way.</p>
   <p class="small"><label>This screen's native resolution, from its specifications or the OS's display settings
     (for example 3840x2160): <input id="native" type="text" size="12" maxlength="12"></label>
     It is the only way to tell whether the OS is shrinking a "looks like" mode to fit the panel.</p>
@@ -205,7 +221,7 @@
   // Answers, kept per screen: { screens: { "<screen>": { results: {file: [answers]}, details: {file: {...}} } } }.
   const STORE = 'chroma_siting_check_v2';
   const NATIVE = 'chroma_siting_native';           // native resolution per screen, shared with view_420_chart.html
-  const PAGE_VERSION = '2026-12-08c';
+  const PAGE_VERSION = '2026-12-09a';
   const LINK = 'link.png';
   const BASE = '420-h264-untagged.mp4';
   const isStill = name => name.endsWith('.png');
@@ -226,6 +242,23 @@
   const video = document.getElementById('video');
   let index = 0;
   let display = {};
+  // Magnify: a whole number of device pixels per video pixel, never blended (forced nearest-neighbour).
+  const zoom = () => +document.getElementById('zoom').value || 1;
+  // Draw through a canvas: each frame copied at the video's own size, enlarged by CSS without smoothing (for a
+  // browser that ignores image-rendering on a video).
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  function drawFrame() {
+    if (canvas.hidden) return;
+    canvas.style.visibility = video.hidden ? 'hidden' : '';     // not over the link check's still
+    if (!video.hidden && video.readyState >= 2) {
+      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      }
+      ctx.drawImage(video, 0, 0);
+    }
+    requestAnimationFrame(drawFrame);
+  }
   // localStorage can be unavailable (private windows, blocked site data): the page still works without it.
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
   const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* not kept */ } };
@@ -265,18 +298,21 @@
   function fit() {
     const [, , h] = FILES[index];
     const dpr = window.devicePixelRatio || 1;
-    for (const el of [video, document.getElementById('still')]) {
-      el.style.width = (640 / dpr) + 'px';
-      el.style.height = (h / dpr) + 'px';
+    const z = zoom();
+    for (const el of [video, canvas, document.getElementById('still')]) {
+      el.style.width = (640 * z / dpr) + 'px';
+      el.style.height = (h * z / dpr) + 'px';
     }
-    for (const id of ['right', 'wrong']) {       // the previews are half size, also shown 1:1
+    video.classList.toggle('pixelated', z > 1 || document.getElementById('pixelated').checked);
+    for (const id of ['right', 'wrong']) {       // the previews are half size, also shown 1:1 (or magnified)
       const img = document.getElementById(id);
-      img.style.width = (320 / dpr) + 'px';
-      img.style.height = (h / 2 / dpr) + 'px';
+      img.style.width = (320 * z / dpr) + 'px';
+      img.style.height = (h / 2 * z / dpr) + 'px';
     }
     const vw = video.videoWidth, vh = video.videoHeight;
     document.getElementById('status').textContent =
-      `640x${h} pixels, device pixel ratio ${dpr}, shown 1:1.` +
+      `640x${h} pixels, device pixel ratio ${dpr}, ` +
+      (z === 1 ? 'shown 1:1.' : `magnified ${z}x (each video pixel a ${z}x${z} block of screen pixels).`) +
       (vw && !isStill(FILES[index][0]) ? ` The browser reports the video as ${vw}x${vh}.` : '');
     // What the OS sends to this screen. If the panel's native resolution is lower, the OS shrinks it (a macOS
     // "looks like" mode, Windows scaling on some setups) and the picture is no longer 1:1.
@@ -452,6 +488,7 @@
     r[name][k] = kind;
     details()[name] = Object.assign({ pixelated: video.classList.contains('pixelated'), controls: video.controls,
                                       composite: video.classList.contains('composite'),
+                                      zoom: zoom(), canvas: !canvas.hidden,
                                       previews: !document.body.classList.contains('nopreviews'),
                                       time: new Date().toISOString() }, display);
     save(STORE, JSON.stringify(store));
@@ -576,15 +613,20 @@
     } catch (e) { sendstate.textContent = 'Could not send: ' + e.message; }
     submit.disabled = false;
   };
-  for (const [id, apply] of [['pixelated', on => video.classList.toggle('pixelated', on)],
+  for (const [id, apply] of [['pixelated', on => video.classList.toggle('pixelated', on || zoom() > 1)],
                              ['controls', on => { video.controls = on; }],
                              ['composite', on => video.classList.toggle('composite', on)],
+                             ['canvason', on => { canvas.hidden = !on; if (on) drawFrame(); }],
                              ['previews', on => document.body.classList.toggle('nopreviews', !on)]]) {
     const box = document.getElementById(id);
     box.checked = load(KEY + '_' + id, id === 'previews' ? '1' : '0') === 1;
     apply(box.checked);
     box.onchange = () => { save(KEY + '_' + id, box.checked ? '1' : '0'); apply(box.checked); };
   }
+  const zoomBox = document.getElementById('zoom');
+  zoomBox.value = String(load(KEY + '_zoom', '1'));
+  if (!zoomBox.value) zoomBox.value = '1';
+  zoomBox.onchange = () => { save(KEY + '_zoom', zoomBox.value); fit(); render(); };
   document.getElementById('native').onchange = e => {
     const all = load(NATIVE, '{}');
     all[display.screen] = e.target.value.trim();

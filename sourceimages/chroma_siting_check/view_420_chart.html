@@ -11,6 +11,9 @@
   /* A filter the browser has to apply itself, so it cannot hand the video to the display hardware as an overlay. */
   #video.composite { filter: brightness(0.999); }
   [hidden] { display: none !important; }
+  /* The canvas copy of the video (Draw through a canvas), laid exactly over it. */
+  #stage { position: relative; flex: none; }
+  #canvas { position: absolute; left: 0; top: 0; image-rendering: crisp-edges; image-rendering: pixelated; }
   #bar { padding: 10px 16px; max-width: 1100px; }
   h1 { font-size: 18px; color: #eee; margin: 0; }
   h2 { font-size: 15px; color: #eee; margin: 14px 0 4px; }
@@ -58,7 +61,7 @@
 </style>
 </head>
 <body>
-<video id="video" muted loop autoplay playsinline></video>
+<div id="stage"><video id="video" muted loop autoplay playsinline></video><canvas id="canvas" hidden></canvas></div>
 <div id="bar">
   <div id="nav">
     <button id="prev" title="Previous file (left arrow key)">&#9664; Previous</button>
@@ -81,7 +84,7 @@
   <div id="refs"></div>
   <p class="small" id="refnote"></p>
   <p class="small">
-    <b>How to read it:</b> the page shows the 1920x1080 chart at exactly one video pixel per screen pixel, so the
+    <b>How to read it</b> (more on <a href="../../ChromaSitingPlayerChart420.html">the chart's page</a>)<b>:</b> the page shows the 1920x1080 chart at exactly one video pixel per screen pixel, so the
     video may fill the window: scroll down for the questions. First check the patch at the top right of the video: its
     two halves must look equally bright from a distance, or the picture is being scaled and nothing else means
     anything. Then step back, or look from across the room. In each direction one band should turn into a flat field;
@@ -114,7 +117,18 @@
       (drawn over the video)</p>
     <p class="small"><label><input type="checkbox" id="pixelated"> Nearest-neighbour drawing</label>
       (<code>image-rendering: pixelated</code>; at exactly 100% it should change nothing)</p>
+    <p class="small"><label><input type="checkbox" id="canvason"> Draw through a canvas</label>
+      (copies each frame into a canvas at the video's own size, which is then enlarged without smoothing; the
+      browser converts the colors for the copy, which need not be the way it draws the video itself)</p>
   </details>
+  <p class="small"><label>Magnify <select id="zoom"><option value="1">1x (normal)</option>
+    <option value="2">2x</option><option value="3">3x</option><option value="4">4x</option>
+    <option value="8">8x</option></select></label>
+    Each video pixel becomes a square block of screen pixels, copied, not blended, so the test still works from a
+    distance (or with the screen out of focus). This takes the screen's own handling of single-pixel detail out of the
+    test. Check first: at 2x and above, the left half of the patch at the top right of the video must be a sharp
+    checkerboard of squares, and the two halves must still look equally bright from a distance. If the squares are
+    soft, the browser is smoothing the enlarged video: tick "Draw through a canvas" under Advanced. The chart is then larger than the window: scroll to the bands.</p>
   <p class="small"><label>This screen's native resolution, from its specifications or the OS's display settings
     (for example 3840x2160): <input id="native" type="text" size="12" maxlength="12"></label>
     It is the only way to tell whether the OS is shrinking a "looks like" mode to fit the panel.</p>
@@ -172,12 +186,29 @@
   const STORE = 'chroma_siting_chart420_v1';
   const NATIVE = 'chroma_siting_native';           // native resolution per screen, shared with view.html
   const CHECK_STORE = 'chroma_siting_check_v2';      // view.html's answers, for its display link check
-  const PAGE_VERSION = '2026-12-08c';
+  const PAGE_VERSION = '2026-12-09a';
   // The same collector as view.html and the codec test page (tests/codec_web_tests/google_sheet_collector.gs).
   const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbx0a7Sw_PghFrpIfH_8VUYp9HKEm1SiXgMTVtIC-eY8LM-XibRefOnWWRpXXSELt2Mw/exec';
   const video = document.getElementById('video');
   let index = 0;
   let display = {};
+  // Magnify: a whole number of device pixels per video pixel, never blended (forced nearest-neighbour).
+  const zoom = () => +document.getElementById('zoom').value || 1;
+  // Draw through a canvas: each frame copied at the video's own size, enlarged by CSS without smoothing (for a
+  // browser that ignores image-rendering on a video).
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  function drawFrame() {
+    if (canvas.hidden) return;
+    canvas.style.visibility = video.hidden ? 'hidden' : '';     // not over the link check's still
+    if (!video.hidden && video.readyState >= 2) {
+      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      }
+      ctx.drawImage(video, 0, 0);
+    }
+    requestAnimationFrame(drawFrame);
+  }
   // localStorage can be unavailable (private windows, blocked site data): the page still works without it.
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
   const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* not kept */ } };
@@ -212,15 +243,20 @@
   // One video pixel per device pixel, whatever the display scaling or browser zoom; the references likewise.
   function fit() {
     const dpr = window.devicePixelRatio || 1;
-    video.style.width = (W / dpr) + 'px';
-    video.style.height = (H / dpr) + 'px';
+    const z = zoom();
+    for (const el of [video, canvas]) {
+      el.style.width = (W * z / dpr) + 'px';
+      el.style.height = (H * z / dpr) + 'px';
+    }
+    video.classList.toggle('pixelated', z > 1 || document.getElementById('pixelated').checked);
     for (const img of document.querySelectorAll('#refs img')) {
       img.style.width = (W / 4 / dpr) + 'px';
       img.style.height = (H / 4 / dpr) + 'px';
     }
     const fbW = Math.round(screen.width * dpr), fbH = Math.round(screen.height * dpr);
     const vw = video.videoWidth, vh = video.videoHeight;
-    document.getElementById('status').textContent = `${W}x${H} pixels, device pixel ratio ${dpr}, shown 1:1. ` +
+    document.getElementById('status').textContent = `${W}x${H} pixels, device pixel ratio ${dpr}, ` +
+      (z === 1 ? 'shown 1:1. ' : `magnified ${z}x (each video pixel a ${z}x${z} block of screen pixels). `) +
       (vw ? `The browser reports the video as ${vw}x${vh}. ` : '') + `This screen is sent ${fbW}x${fbH} pixels.`;
     const pinch = window.visualViewport ? window.visualViewport.scale : 1;
     const PANELS = [1280, 1366, 1440, 1600, 1680, 1920, 2048, 2160, 2256, 2560, 2880, 2940, 3000, 3024, 3072,
@@ -250,7 +286,7 @@
       if (spans) warns.push('The window crosses the edge of this screen. The OS draws it for one screen and ' +
                             'rescales it for the other, so it is not 1:1: move it wholly onto one screen.');
     }
-    if (fbW < W) warns.push(`This screen is narrower than the chart (${W} pixels), so part of it is off screen.`);
+    if (fbW < W && z === 1) warns.push(`This screen is narrower than the chart (${W} pixels), so part of it is off screen.`);
     document.getElementById('warn').textContent = warns.join(' ');
     const previous = display.screen;
     display = { dpr, framebuffer: `${fbW}x${fbH}`, native: native || null,
@@ -349,13 +385,15 @@
   function record(name) {
     details()[name] = Object.assign({}, details()[name] || {}, { time: new Date().toISOString(), path: path(),
       pixelated: video.classList.contains('pixelated'), controls: video.controls,
-      composite: video.classList.contains('composite') }, display);
+      composite: video.classList.contains('composite'), zoom: zoom(), canvas: !canvas.hidden }, display);
     save(STORE, JSON.stringify(store));
   }
   // The drawing-path switches that are on, for the summary and the submitted answers.
   function path() {
     const on = [['composite', 'compositor'], ['controls', 'controls'], ['pixelated', 'pixelated']]
       .filter(([id]) => document.getElementById(id).checked).map(([, t]) => t);
+    if (!canvas.hidden) on.push('canvas');
+    if (zoom() > 1) on.push('zoom' + zoom());
     return on.length ? on.join('+') : 'default';
   }
   function answer(k, value) {
@@ -495,14 +533,19 @@
     } catch (e) { sendstate.textContent = 'Could not send: ' + e.message; }
     submit.disabled = false;
   };
-  for (const [id, apply] of [['pixelated', on => video.classList.toggle('pixelated', on)],
+  for (const [id, apply] of [['pixelated', on => video.classList.toggle('pixelated', on || zoom() > 1)],
                              ['controls', on => { video.controls = on; }],
-                             ['composite', on => video.classList.toggle('composite', on)]]) {
+                             ['composite', on => video.classList.toggle('composite', on)],
+                             ['canvason', on => { canvas.hidden = !on; if (on) drawFrame(); }]]) {
     const box = document.getElementById(id);
     box.checked = load(STORE + '_' + id, '0') === 1;
     apply(box.checked);
     box.onchange = () => { save(STORE + '_' + id, box.checked ? '1' : '0'); apply(box.checked); render(); };
   }
+  const zoomBox = document.getElementById('zoom');
+  zoomBox.value = String(load(STORE + '_zoom', '1'));
+  if (!zoomBox.value) zoomBox.value = '1';
+  zoomBox.onchange = () => { save(STORE + '_zoom', zoomBox.value); fit(); render(); };
   document.getElementById('native').onchange = e => {
     const all = load(NATIVE, '{}');
     all[display.screen] = e.target.value.trim();
