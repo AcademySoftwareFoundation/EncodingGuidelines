@@ -158,7 +158,7 @@ See also (these are guides for `aomenc`, the encoder that is part of libaom, but
 
 * [A 2nd generation guide to aomenc-av1](https://forum.doom9.org/showthread.php?t=183906)
 * [Making aomenc-AV1/libaom-AV1 the best it can be in a sea of uncertainty](https://old.reddit.com/r/AV1/comments/lfheh9/encoder_tuning_part_2_making_aomencav1libaomav1/)
-* [Av1an](https://master-of-zen.github.io/Av1an/Encoders/aomenc.html)
+* [Av1an](https://rust-av.github.io/Av1an/Encoders/aomenc.html)
 * [AV1 Codec Wiki](https://wiki.x266.mov/docs/encoders/aomenc)
 
 ## librav1e

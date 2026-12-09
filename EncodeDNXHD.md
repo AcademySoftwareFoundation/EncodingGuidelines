@@ -19,7 +19,7 @@ parent: Codec Comparisons
 
 Avid [DNxHD](https://en.wikipedia.org/wiki/Avid_DNxHD) ("Digital Nonlinear Extensible High Definition") is a lossy post-production codec intended for editing and as a presentation format.
 
-A fixed set of resolutions, frame rates and bit rates is supported; see [AVID Resolutions](#dnxhd-profiles) for a list, and these are commonly requested by Editorial. However, we recommend using the DNxHR version of the codec, since it supports image sizes larger than HD, more flexible frame rates and bit rates of up to 3730Mbit/s (see [DNxHR-Codec-Bandwidth-Specifications](https://avid.secure.force.com/pkb/articles/en_US/White_Paper/DNxHR-Codec-Bandwidth-Specifications)).
+A fixed set of resolutions, frame rates and bit rates is supported; see [AVID Resolutions](#dnxhd-profiles) for a list, and these are commonly requested by Editorial. However, we recommend using the DNxHR version of the codec, since it supports image sizes larger than HD, more flexible frame rates and bit rates of up to 3730Mbit/s (see [DNxHR-Codec-Bandwidth-Specifications](https://kb.avid.com/pkb/articles/en_US/white_paper/DNxHR-Codec-Bandwidth-Specifications)).
 
 Supported pixel formats: `yuv422p`, `yuv422p10le`, `yuv444p10le`, `gbrp10le`
 

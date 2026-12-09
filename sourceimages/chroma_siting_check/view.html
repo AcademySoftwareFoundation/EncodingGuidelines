@@ -8,8 +8,13 @@
   html, body { margin: 0; background: #262626; color: #bbb; font: 14px/1.5 system-ui, sans-serif; }
   #video { display: block; background: #000; }
   #video.pixelated { image-rendering: crisp-edges; image-rendering: pixelated; }
+  /* A filter the browser has to apply itself, so it cannot hand the video to the display hardware as an overlay. */
+  #video.composite { filter: brightness(0.999); }
   #still { display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
   [hidden] { display: none !important; }
+  /* The canvas copy of the video (Draw through a canvas), laid exactly over it. */
+  #stage { position: relative; flex: none; }
+  #canvas { position: absolute; left: 0; top: 0; image-rendering: crisp-edges; image-rendering: pixelated; }
   /* The video at the top left, the table of simulated results beside it (below it on a narrow window). The
      pictures are sized in device pixels by fit(), so the browser does not rescale them. */
   #row { display: flex; flex-wrap: wrap; align-items: flex-start; }
@@ -69,8 +74,10 @@
 </head>
 <body>
 <div id="row">
-  <img id="still" hidden alt="The display link check">
-  <video id="video" muted loop autoplay playsinline></video>
+  <div id="stage">
+    <img id="still" hidden alt="The display link check">
+    <video id="video" muted loop autoplay playsinline></video><canvas id="canvas" hidden></canvas>
+  </div>
   <table id="sim">
     <tr><th colspan="2">What it should look like from a distance (simulated)</th></tr>
     <tr><th class="right">Right: flat fields</th><th class="wrong">Wrong: WRONG shows</th></tr>
@@ -125,11 +132,28 @@
       can push some browsers from one way to the other. If ticking one changes your answer for a file, that is a
       real difference between the browser's drawing paths: answer as you see it (the switches are recorded with each
       answer). On many browsers they change nothing.</p>
+    <p class="small"><label><input type="checkbox" id="composite"> Draw in the browser's compositor</label>
+      (a filter that changes the brightness by 0.1%, which the browser has to apply itself, so it cannot hand the
+      video to the display hardware as an overlay)</p>
     <p class="small"><label><input type="checkbox" id="controls"> Show the browser's own video controls</label>
       (its play/pause bar, drawn over the video)</p>
     <p class="small"><label><input type="checkbox" id="pixelated"> Nearest-neighbour drawing</label>
       (<code>image-rendering: pixelated</code>; at exactly 100% it should change nothing)</p>
+    <p class="small"><label><input type="checkbox" id="canvason"> Draw through a canvas</label>
+      (copies each frame into a canvas at the video's own size, which is then enlarged without smoothing; the
+      browser converts the colors for the copy, which need not be the way it draws the video itself)</p>
   </details>
+  <p class="small"><label>Magnify <select id="zoom"><option value="1">1x (normal)</option>
+    <option value="2">2x</option><option value="3">3x</option><option value="4">4x</option>
+    <option value="8">8x</option></select></label>
+    Each video pixel becomes a square block of screen pixels, copied, not blended, so the test still works from a
+    distance (or with the screen out of focus). This takes the screen's own handling of single-pixel detail out of the
+    test. Check first: at 2x and above, the left half of the patch at the top right of the video must be a sharp
+    checkerboard of squares, and the two halves must still look equally bright from a distance. If the squares are
+    soft, the browser is smoothing the enlarged video: tick "Draw through a canvas" under Advanced. The simulated pictures are enlarged the same way.</p>
+  <p class="small"><label>This screen's native resolution, from its specifications or the OS's display settings
+    (for example 3840x2160): <input id="native" type="text" size="12" maxlength="12"></label>
+    It is the only way to tell whether the OS is shrinking a "looks like" mode to fit the panel.</p>
   <div id="status" class="small"></div>
   <div id="mode" class="small"></div>
   <div id="warn"></div>
@@ -153,6 +177,8 @@
     <a href="chroma_siting_check_422-lossless-center.mkv">422 center</a>,
     <a href="chroma_siting_check_422-dnxhr-untagged.mxf">422 DNxHR (ColorSiting 0)</a>,
     <a href="chroma_siting_check_422-dnxhr-center.mxf">422 DNxHR (ColorSiting 1)</a>.
+    The full HD 4:2:0 chart, which shows what a player assumes rather than right or wrong, has
+    <a href="view_420_chart.html">its own viewer</a>.
     See <a href="README.html">Chroma Siting Check</a> for how it works and what to expect, and <a href="../../ChromaSitingTests.html">Chroma Siting Tests</a>.</p>
 </div>
 <script>
@@ -166,6 +192,15 @@
     ['420-hevc-center.mp4', 'HEVC 10-bit 4:2:0, center', 360, ['Across', 'Down']],
     ['420-h264-topleft.mp4', 'H.264 8-bit 4:2:0, topleft', 360, ['Across', 'Down']],
     ['420-h264-center.mp4', 'H.264 8-bit 4:2:0, center', 360, ['Across', 'Down']],
+    ['420-av1-untagged.mp4', 'AV1 10-bit 4:2:0, no label (= left)', 360, ['Across', 'Down']],
+    ['420-av1-left.mp4', 'AV1 10-bit 4:2:0, left', 360, ['Across', 'Down']],
+    ['420-av1-topleft.mp4', 'AV1 10-bit 4:2:0, topleft', 360, ['Across', 'Down']],
+    ['420-vp9-untagged.webm', 'VP9 8-bit 4:2:0 in WebM, no label (= left)', 360, ['Across', 'Down']],
+    ['420-vp9-left.webm', 'VP9 8-bit 4:2:0 in WebM, left', 360, ['Across', 'Down']],
+    ['420-vp9-topleft.webm', 'VP9 8-bit 4:2:0 in WebM, topleft', 360, ['Across', 'Down']],
+    ['420-vp9-mp4-untagged.mp4', 'VP9 8-bit 4:2:0 in MP4, not set, which FFmpeg writes as topleft (chroma is left)', 360, ['Across', 'Down']],
+    ['420-vp9-mp4-left.mp4', 'VP9 8-bit 4:2:0 in MP4, left', 360, ['Across', 'Down']],
+    ['420-vp9-mp4-topleft.mp4', 'VP9 8-bit 4:2:0 in MP4, topleft', 360, ['Across', 'Down']],
     ['422-hevc-untagged.mp4', 'HEVC 10-bit 4:2:2, no label (= co-sited)', 216, ['Across']],
     ['422-prores-untagged.mov', 'ProRes 422 HQ, no label (= co-sited); Safari only', 216, ['Across']],
     ['420-hevc-left-rot90.mp4', 'HEVC 10-bit 4:2:0, left, stored sideways, rotated 90', 360, ['Across', 'Down']],
@@ -185,10 +220,18 @@
   const KEY = 'chroma_siting_check_results';
   // Answers, kept per screen: { screens: { "<screen>": { results: {file: [answers]}, details: {file: {...}} } } }.
   const STORE = 'chroma_siting_check_v2';
-  const PAGE_VERSION = '2026-12-04a';
+  const NATIVE = 'chroma_siting_native';           // native resolution per screen, shared with view_420_chart.html
+  const PAGE_VERSION = '2026-12-09a';
   const LINK = 'link.png';
   const BASE = '420-h264-untagged.mp4';
   const isStill = name => name.endsWith('.png');
+  // When the OS is rescaling the screen, that alone fails the link check: shrinking the whole screen blends the
+  // word's 1-pixel checkerboard into another colour while the coarser background survives.
+  const RESCALED_FIX = 'This screen is being rescaled by the OS (see the warning below), and that alone changes the ' +
+    'colour of the word: shrinking or stretching the screen blends its fine checkerboard. Pick the display mode at ' +
+    'the panel\'s native resolution, or exactly half of it with HiDPI (on a Mac, System Settings, Displays, ' +
+    '"Default"), reload, and answer the link check again. If it still fails, the cause is the link: ';
+  const linkFix = () => (display.rescaled ? RESCALED_FIX : '') + LINK_FIX;
   const LINK_FIX = 'The graphics card is probably sending YCbCr 4:2:2 or 4:2:0 instead of RGB. In its control panel ' +
     '(NVIDIA: Change resolution, "Use NVIDIA colour settings"; AMD: Display, Pixel format; Intel: Display, Colour), ' +
     'set the output colour format to RGB and the range to Full, or connect with DisplayPort instead of HDMI. Then ' +
@@ -199,6 +242,23 @@
   const video = document.getElementById('video');
   let index = 0;
   let display = {};
+  // Magnify: a whole number of device pixels per video pixel, never blended (forced nearest-neighbour).
+  const zoom = () => +document.getElementById('zoom').value || 1;
+  // Draw through a canvas: each frame copied at the video's own size, enlarged by CSS without smoothing (for a
+  // browser that ignores image-rendering on a video).
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  function drawFrame() {
+    if (canvas.hidden) return;
+    canvas.style.visibility = video.hidden ? 'hidden' : '';     // not over the link check's still
+    if (!video.hidden && video.readyState >= 2) {
+      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      }
+      ctx.drawImage(video, 0, 0);
+    }
+    requestAnimationFrame(drawFrame);
+  }
   // localStorage can be unavailable (private windows, blocked site data): the page still works without it.
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
   const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* not kept */ } };
@@ -238,18 +298,21 @@
   function fit() {
     const [, , h] = FILES[index];
     const dpr = window.devicePixelRatio || 1;
-    for (const el of [video, document.getElementById('still')]) {
-      el.style.width = (640 / dpr) + 'px';
-      el.style.height = (h / dpr) + 'px';
+    const z = zoom();
+    for (const el of [video, canvas, document.getElementById('still')]) {
+      el.style.width = (640 * z / dpr) + 'px';
+      el.style.height = (h * z / dpr) + 'px';
     }
-    for (const id of ['right', 'wrong']) {       // the previews are half size, also shown 1:1
+    video.classList.toggle('pixelated', z > 1 || document.getElementById('pixelated').checked);
+    for (const id of ['right', 'wrong']) {       // the previews are half size, also shown 1:1 (or magnified)
       const img = document.getElementById(id);
-      img.style.width = (320 / dpr) + 'px';
-      img.style.height = (h / 2 / dpr) + 'px';
+      img.style.width = (320 * z / dpr) + 'px';
+      img.style.height = (h / 2 * z / dpr) + 'px';
     }
     const vw = video.videoWidth, vh = video.videoHeight;
     document.getElementById('status').textContent =
-      `640x${h} pixels, device pixel ratio ${dpr}, shown 1:1.` +
+      `640x${h} pixels, device pixel ratio ${dpr}, ` +
+      (z === 1 ? 'shown 1:1.' : `magnified ${z}x (each video pixel a ${z}x${z} block of screen pixels).`) +
       (vw && !isStill(FILES[index][0]) ? ` The browser reports the video as ${vw}x${vh}.` : '');
     // What the OS sends to this screen. If the panel's native resolution is lower, the OS shrinks it (a macOS
     // "looks like" mode, Windows scaling on some setups) and the picture is no longer 1:1.
@@ -271,13 +334,33 @@
       warns.push(`No screen has ${fbW} pixels across, so the OS is almost certainly rescaling this screen and ` +
                  'the results here are not valid. Pick a display mode at the native resolution or exactly half ' +
                  'of it (for a 3840x2160 panel, "looks like" 1920x1080 or 3840x2160).');
-    document.getElementById('warn').textContent = warns.join(' ');
     // Which screen the window is on: its size and scale, and where it sits on the desktop where the browser says
     // (Chromium's availLeft and availTop). Answers are kept per screen, and the link check is per screen.
     const where = screen.availLeft !== undefined ? ` at ${screen.availLeft},${screen.availTop}` : '';
+    const key = `${fbW}x${fbH}@${dpr}${where}`;
+    // The panel's native resolution, if given: anything else means the OS is rescaling the whole screen.
+    const native = (load(NATIVE, '{}')[key] || '').toLowerCase().replace(/[^0-9x]/g, '');
+    const box = document.getElementById('native');
+    if (document.activeElement !== box) box.value = native;      // not while it is being typed in
+    if (native && native !== `${fbW}x${fbH}`)
+      warns.push(`The OS sends this screen ${fbW}x${fbH} pixels but the panel has ${native}, so the OS is ` +
+                 'rescaling everything and the results here are not valid. Pick the display mode that matches the ' +
+                 'panel, or exactly half of it with HiDPI (for a 3840x2160 panel, "looks like" 1920x1080).');
+    // A window across two screens is drawn for one of them and rescaled for the other (Chromium and Firefox give
+    // the screen's position; the tolerance allows for the frame Windows puts outside a maximised window).
+    let spans = null;
+    if (screen.availLeft !== undefined) {
+      const x = window.screenX - screen.availLeft, y = window.screenY - screen.availTop, t = 16;
+      spans = x < -t || y < -t || x + window.outerWidth > screen.availWidth + t ||
+              y + window.outerHeight > screen.availHeight + t;
+      if (spans) warns.push('The window crosses the edge of this screen. The OS draws it for one screen and ' +
+                            'rescales it for the other, so it is not 1:1: move it wholly onto one screen.');
+    }
+    document.getElementById('warn').textContent = warns.join(' ');
     const previous = display.screen;
-    display = { dpr, framebuffer: `${fbW}x${fbH}`, rescaled: !PANELS.includes(fbW), pinch: +pinch.toFixed(3),
-                screen: `${fbW}x${fbH}@${dpr}${where}`, extended: extended === undefined ? null : extended };
+    display = { dpr, framebuffer: `${fbW}x${fbH}`, native: native || null,
+                rescaled: !PANELS.includes(fbW) || (!!native && native !== `${fbW}x${fbH}`), spans,
+                pinch: +pinch.toFixed(3), screen: key, extended: extended === undefined ? null : extended };
     if (previous && previous !== display.screen) render();
     matchMedia(`(resolution: ${dpr}dppx)`).addEventListener('change', fit, { once: true });
   }
@@ -329,7 +412,7 @@
       if (state === 'ok') { gate.className = 'ok'; gate.textContent = 'The display link passed on this screen.'; }
       else if (state === 'bad') gate.textContent = 'Stop: the link is changing the colour, so results on this ' +
         'screen would not be valid. (A different texture alone is normal: if the letters are the same colour and ' +
-        'brightness and only the texture differs, answer "Same colour".) ' + LINK_FIX;
+        'brightness and only the texture differs, answer "Same colour".) ' + linkFix();
       else gate.textContent = '';
     } else if (state === 'unchecked') {
       gate.innerHTML = (otherScreens().length ? 'Answers are kept separately for each screen, and this one has ' +
@@ -337,7 +420,7 @@
         'browser and the screen cuts down the colour.' + goLink;
     } else if (state === 'bad') {
       gate.textContent = 'Stop: the display link check showed a different colour on this screen, so these ' +
-        'results would not be valid. ' + LINK_FIX + ' ';
+        'results would not be valid. ' + linkFix() + ' ';
       gate.insertAdjacentHTML('beforeend', goLink);
     } else gate.textContent = '';
     // The baseline: a warning that labels the results, not a stop.
@@ -404,6 +487,8 @@
     r[name] = r[name] || [];
     r[name][k] = kind;
     details()[name] = Object.assign({ pixelated: video.classList.contains('pixelated'), controls: video.controls,
+                                      composite: video.classList.contains('composite'),
+                                      zoom: zoom(), canvas: !canvas.hidden,
                                       previews: !document.body.classList.contains('nopreviews'),
                                       time: new Date().toISOString() }, display);
     save(STORE, JSON.stringify(store));
@@ -474,6 +559,7 @@
     if ((m = ua.match(/OPR\/([\d.]+)/))) return ['Opera', m[1]];
     if ((m = ua.match(/Firefox\/([\d.]+)/))) return ['Firefox', m[1]];
     if ((m = ua.match(/Chrome\/([\d.]+)/))) return ['Chrome', m[1]];
+    if ((m = ua.match(/CriOS\/([\d.]+)/))) return ['Chrome', m[1]];   // Chrome on iOS (WebKit)
     if ((m = ua.match(/Version\/([\d.]+).*Safari/))) return ['Safari', m[1]];
     return ['Unknown', ''];
   }
@@ -527,14 +613,26 @@
     } catch (e) { sendstate.textContent = 'Could not send: ' + e.message; }
     submit.disabled = false;
   };
-  for (const [id, apply] of [['pixelated', on => video.classList.toggle('pixelated', on)],
+  for (const [id, apply] of [['pixelated', on => video.classList.toggle('pixelated', on || zoom() > 1)],
                              ['controls', on => { video.controls = on; }],
+                             ['composite', on => video.classList.toggle('composite', on)],
+                             ['canvason', on => { canvas.hidden = !on; if (on) drawFrame(); }],
                              ['previews', on => document.body.classList.toggle('nopreviews', !on)]]) {
     const box = document.getElementById(id);
     box.checked = load(KEY + '_' + id, id === 'previews' ? '1' : '0') === 1;
     apply(box.checked);
     box.onchange = () => { save(KEY + '_' + id, box.checked ? '1' : '0'); apply(box.checked); };
   }
+  const zoomBox = document.getElementById('zoom');
+  zoomBox.value = String(load(KEY + '_zoom', '1'));
+  if (!zoomBox.value) zoomBox.value = '1';
+  zoomBox.onchange = () => { save(KEY + '_zoom', zoomBox.value); fit(); render(); };
+  document.getElementById('native').onchange = e => {
+    const all = load(NATIVE, '{}');
+    all[display.screen] = e.target.value.trim();
+    save(NATIVE, JSON.stringify(all));
+    fit();
+  };
   // Clicking the video plays or pauses it; the result should not change between the two.
   video.addEventListener('click', () => { if (video.paused) video.play(); else video.pause(); });
   window.addEventListener('resize', fit);

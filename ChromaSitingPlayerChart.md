@@ -1,8 +1,9 @@
 ---
 layout: default
 title: Chroma Siting 4:2:2 Player Chart
-nav_order: 6.96
-parent: Test Output
+nav_order: 2
+parent: Chroma Siting Tests
+grand_parent: Test Output
 ---
 
 # Chroma Siting 4:2:2 Player Chart: How Is the Player Wrong?
@@ -16,7 +17,8 @@ parent: Test Output
 {:toc}
 </details>
 
-The [Chroma Siting Check](sourceimages/chroma_siting_check/README.html) files say whether a player follows the label.
+The [Chroma Siting Check](sourceimages/chroma_siting_check/README.html) files say whether a player follows the label,
+and the [4:2:0 player chart](ChromaSitingPlayerChart420.html) where a 4:2:0 player puts the chroma.
 This chart says what a 4:2:2 player does instead: it tells a centered linear filter (GPU texture sampling) from a
 centered bicubic one (libswscale) and from repeating each sample (writing a PNG), which is what you need to file a
 bug or fix a player.

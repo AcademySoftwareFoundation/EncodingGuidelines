@@ -29,7 +29,7 @@ test_dnxhd_mov:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeDNXHD.md line 62
+  description: Test from ../EncodeDNXHD.md line 61
   app: ffmpeg
   wedges:
     wedge0:
@@ -68,7 +68,7 @@ test_dnxhd_rgb:
   encoding_template: 'ffmpeg -y {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeDNXHD.md line 130
+  description: Test from ../EncodeDNXHD.md line 127
   app: ffmpeg
   wedges:
     wedge0:
@@ -112,7 +112,7 @@ test_dnxhd_op1a_mxf:
   encoding_template: 'ffmpeg -y {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mxf
-  description: Test from ../EncodeDNXHD.md line 174
+  description: Test from ../EncodeDNXHD.md line 171
   app: ffmpeg
   wedges:
     wedge0:
@@ -158,7 +158,7 @@ test_dnxhd_opatom_mxf:
   encoding_template: 'ffmpeg -y {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mxf
-  description: Test from ../EncodeDNXHD.md line 219
+  description: Test from ../EncodeDNXHD.md line 216
   app: ffmpeg
   wedges:
     wedge0:
@@ -205,7 +205,7 @@ test_dnxhd_profile:
   encoding_template: 'ffmpeg -y {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeDNXHD.md line 276
+  description: Test from ../EncodeDNXHD.md line 271
   app: ffmpeg
   wedges:
     wedge0:
@@ -249,7 +249,7 @@ test_libsvtav1:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../EncodeAv1.md line 80
+  description: Test from ../EncodeAv1.md line 82
   app: ffmpeg
   wedges:
     wedge0:
@@ -305,6 +305,41 @@ test_mjpeg:
   wedges:
     wedge0:
       -vf: setparams=color_primaries=bt709:color_trc=iec61966-2-1
+      -colorspace: bt470bg
+      -c:v: mjpeg
+      -qscale:v: '2'
+---
+test_mjpeg_422_siting:
+  name: test_mjpeg_422_siting
+  sources:
+  - ../sourceimages/chroma_siting_chart.png.yml
+  comparisontest:
+  - testtype: ycbcr
+    matrix: bt470bg
+    range: pc
+  - testtype: assertresults
+    tests:
+    - assert: stringmatch
+      value: chroma_siting_measured
+      string: center
+    - assert: stringmatch
+      value: pixels_match
+      string: bt470bg pc
+    - assert: stringmatch
+      value: color_primaries
+      string: bt709
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/13/5
+  encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} {encoding_args}
+    -y {outfile} '
+  suffix: .mov
+  description: Test from ../EncodeMJPEG.md line 108
+  app: ffmpeg
+  wedges:
+    wedge0:
+      -vf: zscale=matrix=470bg:range=full:chromal=center,setparams=color_primaries=bt709:color_trc=iec61966-2-1
+      -pix_fmt: yuvj422p
       -colorspace: bt470bg
       -c:v: mjpeg
       -qscale:v: '2'
@@ -426,7 +461,7 @@ test_proresquickstart:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../Quickstart.md line 158
+  description: Test from ../Quickstart.md line 157
   app: ffmpeg
   wedges:
     wedge0:
@@ -467,7 +502,7 @@ test_vp9:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../EncodeVP9.md line 72
+  description: Test from ../EncodeVP9.md line 73
   app: ffmpeg
   wedges:
     wedge0:
@@ -511,7 +546,7 @@ test_movgama:
       string: unknown
   encoding_template: 'ffmpeg {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mov
-  description: Test from ../WebColorPreservation.md line 129
+  description: Test from ../WebColorPreservation.md line 127
   app: ffmpeg
   wedges:
     wedge0:
@@ -558,7 +593,7 @@ test_h265:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../EncodeHevc.md line 66
+  description: Test from ../EncodeHevc.md line 64
   app: ffmpeg
   wedges:
     wedge0:
@@ -649,7 +684,7 @@ test_prores_videotoolbox:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeProres.md line 193
+  description: Test from ../EncodeProres.md line 164
   app: ffmpeg
   wedges:
     wedge0:
@@ -693,7 +728,7 @@ test_h264:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../Encodeh264.md line 66
+  description: Test from ../Encodeh264.md line 64
   app: ffmpeg
   wedges:
     wedge0:
@@ -731,7 +766,7 @@ test_vp9_rgb:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../RGBEncoding.md line 83
+  description: Test from ../RGBEncoding.md line 79
   app: ffmpeg
   wedges:
     wedge0:
@@ -774,7 +809,7 @@ test_colormatch_zscale:
       string: nclx 1/13/1 tv
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 115
+  description: Test from ../ColorPreservation.md line 111
   app: ffmpeg
   wedges:
     wedge0:
@@ -807,7 +842,7 @@ test_colormatch_libswscale:
       less: 5
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 159
+  description: Test from ../ColorPreservation.md line 153
   app: ffmpeg
   wedges:
     wedge0:
@@ -840,7 +875,7 @@ test_colormatch_colorspace:
       less: 5
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 230
+  description: Test from ../ColorPreservation.md line 224
   app: ffmpeg
   wedges:
     wedge0:
@@ -870,7 +905,7 @@ test_colormatch_raw:
       - 12
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 254
+  description: Test from ../ColorPreservation.md line 248
   app: ffmpeg
   wedges:
     wedge0:
@@ -919,7 +954,7 @@ test_fullrange:
       string: nclx 1/13/1 pc
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 330
+  description: Test from ../ColorPreservation.md line 324
   app: ffmpeg
   wedges:
     wedge0:

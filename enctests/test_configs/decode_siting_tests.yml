@@ -8,6 +8,7 @@
 # lines whatever the siting, since 4:2:x cannot hold them, so only the shift is asserted (within 0.15).
 # Measured on 6.1.6 to 9.1.dev: zscale follows the tag and assumes left without one. libswscale assumes centred
 # whatever the tag up to 9.0, follows it from 9.1 (chroma location negotiation), and assumes centred without one.
+# The JPEG sources (MJPEG in MOV and a .jpg) check that a centred format stays centred.
 test_decode_siting:
   app: ffmpeg
   comparisontest:
@@ -31,6 +32,11 @@ test_decode_siting:
   - ../sourceimages/chroma_siting_chart-yuv422p10-left.mkv.yml
   - ../sourceimages/chroma_siting_chart-yuv422p10-center.mkv.yml
   - ../sourceimages/chroma_siting_chart-yuv422p10-untagged.mkv.yml
+  # JPEG has no siting field; every decoder assumes centred, and FFmpeg's mjpeg decoder labels the frames center.
+  - ../sourceimages/chroma_siting_chart-yuvj420p-center.jpg.yml
+  - ../sourceimages/chroma_siting_chart-yuvj420p-center.mov.yml
+  - ../sourceimages/chroma_siting_chart-yuvj422p-center.jpg.yml
+  - ../sourceimages/chroma_siting_chart-yuvj422p-center.mov.yml
   suffix: .png
   wedges:
     auto:
