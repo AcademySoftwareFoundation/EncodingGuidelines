@@ -18,26 +18,26 @@ Its using the ffmpeg build environment based on <https://github.com/jrottenberg/
 
 The runme.sh script will mount the git repo as "/test" and create a shell to run the tests in.
 
-### Building for rocky-ffmpeg-8.1
+### Building for rocky-ffmpeg-9.1
 
 Built on top of Rocky Linux 9 (identical to RHEL 9).
 This builds all the components directly not relying on any ASWF containers, including correctly building OCIO and OIIO.
 
 ```
-cd rocky-ffmpeg-8.1
-docker build -t rocky-ffmpeg-8.1 .
+cd rocky-ffmpeg-9.1
+docker build -t rocky-ffmpeg-9.1 .
 ./runme.sh
 ```
 
-There are also earlier builds with ffmpeg 7.1, 7.0, 6.1 and 6.0
+There are also earlier builds with ffmpeg 8.1, 7.1, 7.0, 6.1 and 6.0
 
-### Building for ffmpeg-8.1
+### Building for ffmpeg-9.1
 
 Built on top of aswf/ci-vfxall:2026-clang20.3 which is based on rocky-9
 This tries to rely on existing VFX containers, so OCIO is not rebuilt.
 
 ```
-cd ffmpeg-8.1
-docker build -t ffmpeg-8.1 .
+cd ffmpeg-9.1
+docker build -t ffmpeg-9.1 .
 ./runme.sh
 ```
