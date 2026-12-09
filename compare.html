@@ -8,7 +8,6 @@
     <meta name="theme-color" content="#157878">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.2.0/css/all.css" integrity="sha384-hWVjflwFxL6sNzntih27bfxkr27PmbbK/iSvJ+a4+0owXq79v+lsFkW54bOGbiDQ" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://academysoftwarefoundation.github.io/EncodingGuidelines/assets/css/style.css?v=eb7a8d46959b08f02c5b4fbacd610174dc28d59a">
   <style>
   a:link {
         text-decoration-line: none;
@@ -56,12 +55,12 @@
   }} );
   </script>
 </head>
-<a href="/">Testing Home</a>
+<a href="WebColorPreservation.html#webreview">Testing Home</a>
 <body style="background-color:rgb(65 65 65); color:rgb(200,200,200); ">
     <div id="header_wrap" class="outer">
         <header class="inner main-content"">
 <H1>Web browser color management for Video</H1>
-<p>We will be doing a number of tests comparing PNG files with ICC profiles against video files with NCLC tags. In theory they should match.</P>
+<p>We will be doing a number of tests comparing PNG files with ICC profiles against video files with CICP color tags. In theory they should match.</P>
 <p>There are four possible tags that you can apply to movies:
 <nl>
 <li><a href='#colorprimaries'>color_primaries</a> - e.g. rec709, rec2020, display-p3</li>
@@ -70,7 +69,7 @@
 <li><a href="#color_space">color_space</a> - Is it YUV vs. RGB</li>
 </nl>
 
-For a detailed breakdown of what browsers support what flags see: <a href="https://wiki.aswf.io/display/PRWG/Color+fidelity+for+Web+Browsers">here</a>
+For a detailed breakdown of what browsers support what flags see: <a href="https://lf-aswf.atlassian.net/wiki/spaces/PRWG/pages/11274627/Color+fidelity+for+Web+Browsers">here</a>
 
 <H2 id='colorprimaries'>Gamut Tests (color_primaries flag)</H2>
 <p>How good is your browser at remapping source media of an expanded gamut (e.g. rec2020 or Display-p3) to your display.</p>
@@ -165,7 +164,7 @@ Currently all web browsers only support YUV as a source for video. There are 3rd
 
 
 <H2>Browser testing</H2>
-This is a summary of browser compatibility. For a detailed breakdown of what browsers support what flags see: <a href="https://wiki.aswf.io/display/PRWG/Color+fidelity+for+Web+Browsers">here</a>
+This is a summary of browser compatibility. For a detailed breakdown of what browsers support what flags see: <a href="https://lf-aswf.atlassian.net/wiki/spaces/PRWG/pages/11274627/Color+fidelity+for+Web+Browsers">here</a>
 
 <table>
 <TR><TD><B>Firefox</TD><TD>Has no support for color_trc or color_primaries flags on any platform.</TD></TR>

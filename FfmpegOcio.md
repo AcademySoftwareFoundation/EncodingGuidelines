@@ -16,7 +16,7 @@ parent: Encoding Overview
 {:toc}
 </details>
 
-FFmpeg 8.1 added an [OCIO](https://ocio.readthedocs.io/en/latest/) [filter](https://ffmpeg.org/ffmpeg-filters.html#ocio). It converts EXR files directly to encoded media, using the OCIO filter to convert the colorspace without needing an intermediate file.
+FFmpeg 8.1 added an [OCIO](https://opencolorio.readthedocs.io/en/latest/) [filter](https://ffmpeg.org/ffmpeg-filters.html#ocio). It converts EXR files directly to encoded media, using the OCIO filter to convert the colorspace without needing an intermediate file.
 
 If you are encoding to Y'CbCr, you should perform the OCIO conversion in an RGB colorspace first, and then convert to Y'CbCr with `zscale`, in the same way as the other pages on this site (see [FFmpeg zscale Filter](EncodeZscale.html)):
 

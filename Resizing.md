@@ -338,7 +338,7 @@ matters far more for scene-linear highlights, above. Compare the results on your
 
 - [Comparison gallery of image scaling algorithms - Wikipedia](https://en.wikipedia.org/wiki/Comparison_gallery_of_image_scaling_algorithms)
 - [Cambridge in Color - resizing for web and email](https://www.cambridgeincolour.com/tutorials/image-resize-for-web.htm)
-- [ImageMagick Examples -- Resampling Filters](https://www.imagemagick.org/Usage/filter)
+- [ImageMagick Examples -- Resampling Filters](https://usage.imagemagick.org/filter/)
 - [ImageMagick: resizing in different color spaces](https://usage.imagemagick.org/resize/#resize_colorspace): linear
   light exaggerates dark halos, perceptual spaces exaggerate light ones, and a
   [sigmoidal color space](https://usage.imagemagick.org/resize/#resize_sigmoidal) reduces both

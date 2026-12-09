@@ -12,7 +12,7 @@ parent: Encoding Overview
 }
 </style>
 
-# Color Metadata and Web Color Preservation <a name="nclc"></a>
+# Color Metadata and Web Color Preservation
 
 <details open markdown="block">
   <summary>
@@ -31,7 +31,7 @@ parent: Encoding Overview
 
 Metadata flags tell the player what color space the media is in, so it can interpret it correctly for playback. We recommend adding the tags, particularly for review in a web browser, but there are many gotchas.
 
-NCLC/NCLX is defined in the ISO spec [ISO-23091](https://www.iso.org/standard/73412.html). The numbers below are part of the definition. NCLC stands for nonconstant luminance coding. For MP4 files, it is also known as NCLX. This metadata can also be represented in the H.264 metadata stream, in the video usability information (VUI) block.
+The tags are CICP (coding-independent code points), defined in [ITU-T H.273](https://www.itu.int/rec/T-REC-H.273) (also published as [ISO/IEC 23091-2](https://www.iso.org/standard/73412.html)). The numbers below are part of the definition. MP4 stores them in a `colr` box of type `nclx`, and QuickTime MOV in a `colr` atom of type `nclc`, which has no range flag. H.264 and HEVC also carry them in the stream, in the video usability information (VUI), and PNG in the `cICP` chunk.
 
 You can read the metadata using [mp4box.js](https://gpac.github.io/mp4box.js/test/filereader.html) which is a visual browser of the MP4 metadata, and look at moov/trak/mdia/minf/stbl/stsd/avc1/colr property.
 
@@ -157,7 +157,7 @@ Chrome on Windows, and Safari and Chrome on iOS will always assume the display i
 
 See:
 
-* [NCLC Testing Overview](compare.html): an overview of the NCLC tag tests for web review.
+* [Color Tag Testing Overview](compare.html): an overview of the video color tag tests for web review.
 * [Comparing different outputs for -color_trc](tests/greyramp-osx/compare.html) - Shows what `-color_trc` does, compared with embedding in MOV and PNG.
 * [Gamut test](tests/gamuttests/gamut-tags/gamut-test.html) - PNGs tagged with ICC profiles and cICP, and MP4s, in BT.2020 and P3
   containers: which tags a viewer reads, and whether it clips or compresses color outside the screen's gamut.
