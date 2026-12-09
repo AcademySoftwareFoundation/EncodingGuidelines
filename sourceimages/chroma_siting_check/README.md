@@ -28,9 +28,12 @@ gives a summary to copy. Next to each file it shows two small simulated pictures
 encoding and blurred as if seen from across the room: what a player that follows the label shows, and what one
 that uses the other siting in every direction shows (`-right.png` and `-wrong.png` next to each file, half size;
 `make_chroma_siting_check.py --previews` writes only these). It leaves out the ProRes files in browsers other than
-Safari, which cannot play them. In other players, open the files at 100%. For what a wrong player is doing instead (which
-filter, not just which position), use the [4:2:2 player chart](../../ChromaSitingPlayerChart.html); to see single
-pixels, the [pixel charts](../../ChromaSitingPixelChart.html).
+Safari, which cannot play them. In other players, open the files at 100%. For 4:2:0, the
+[4:2:0 player chart](../../ChromaSitingPlayerChart420.html) is the better first test: it shows which siting the
+player uses, and a screenshot of it can be measured. These files then cover more formats. For what a wrong 4:2:2
+player is doing instead (which filter, not just which position), use the
+[4:2:2 player chart](../../ChromaSitingPlayerChart.html); to see single pixels, the
+[pixel charts](../../ChromaSitingPixelChart.html).
 
 ## The display link check
 
@@ -193,8 +196,9 @@ OpenRV or xStudio you can open it and step through the files frame by frame. Its
    right of each chart shows it.
 3. **Start with the baseline**, `420-h264-untagged`, then go through the rest. For each panel, compare the chart
    with the two pictures below it, from across the room: blank like "Right", or a word like "Wrong".
-4. **For a file that shows WRONG**, the [4:2:2 player chart](../../ChromaSitingPlayerChart.html) shows what the
-   player does instead (which filter), and the [pixel charts](../../ChromaSitingPixelChart.html) show it pixel by
+4. **For a file that shows WRONG**, the [4:2:0 player chart](../../ChromaSitingPlayerChart420.html) shows where a
+   4:2:0 player puts the chroma instead, the [4:2:2 player chart](../../ChromaSitingPlayerChart.html) what a 4:2:2
+   player does (which filter), and the [pixel charts](../../ChromaSitingPixelChart.html) show it pixel by
    pixel, for a bug report.
 
 Expect `422-dnxhr-center.mxf` to show **WRONG** in any player built on FFmpeg: it only checks whether the player
@@ -222,7 +226,7 @@ from row to row. Close up the word is still faintly visible as a change of textu
 
 ### Players
 
-These are what the players did with the full HD [4:2:0 chart](#the-full-hd-420-chart) and the
+These are what the players did with the full HD [4:2:0 chart](../../ChromaSitingPlayerChart420.html) and the
 [4:2:2 player chart](../../ChromaSitingPlayerChart.html), restated as what the check files should show. They are
 not yet measured with the check files themselves. Measured on macOS 26 (Apple M2) from window screenshots at 1:1.
 
@@ -235,9 +239,18 @@ not yet measured with the check files themselves. Measured on macOS 26 (Apple M2
 | Firefox 152 | Blank | **WRONG** down | **WRONG** across | Blank | **WRONG** down | **WRONG** across |
 | OpenRV 3.1.0 | **WRONG** across | **WRONG** both | Blank | **WRONG** across | **WRONG** both | Blank |
 | xStudio, with the 4:2:2 fix | Blank | **WRONG** down | **WRONG** across | **WRONG** across | **WRONG** both | not tested |
+| QuickTime Player 10.5 | not tested | not tested | not tested | not tested | **WRONG** both | not tested |
+| IINA 1.5.1 | Blank | Blank | Blank | not tested | Blank | not tested |
+| VLC 3.0.24 | **WRONG** across | **WRONG** both | Blank | not tested | not tested | not tested |
 
 The H.264 files are 8-bit. Chrome showed 10-bit H.264 centered across (it gets 8-bit right), and xStudio 8-bit HEVC
 centered across: there it is the bit depth, not the codec, that matters.
+
+QuickTime Player, IINA and VLC were measured in December 2026 on macOS 26.6.2. QuickTime Player and VLC showed the
+chart at 2x on a high-density screen; a correct band still measures flat, because enlarging it with a symmetric
+filter keeps it the mirror image of its partner. VLC 3 centers the chroma both ways whatever the label says, so
+every untagged or `left` H.264, HEVC and AV1 file is half a pixel off horizontally in it. IINA, which reads the
+label through FFmpeg, follows it, including H.264 `topleft`.
 
 HDR10 (macOS 26.6.2, built-in XDR display at its native 3024x1964, no other displays; OpenRV and xStudio do not
 display HDR), and 4:2:2:
@@ -264,8 +277,12 @@ and Chrome against the chart decoded each way (December 2026):
 * Safari and Chrome gave the same measurements for every file, so both hand the video to the same macOS
   conversion. A screenshot shows that conversion, not what the display hardware does after it.
 * The H.264 `topleft` files, 8-bit and 10-bit, came out centered both ways. They carry `chroma_sample_loc_type` 2,
-  exactly as the HEVC `topleft` file does (checked with `-bsf:v trace_headers`), and that one comes out right, so
-  macOS reads `topleft` from HEVC but not from H.264.
+  exactly as the HEVC `topleft` file does (checked with `-bsf:v trace_headers`), and that one comes out right. The
+  cause is macOS itself: AVFoundation reports the chroma location of the H.264 files as Center, in the format
+  description it builds from the file and on the decoded frames, and that of the HEVC file as TopLeft
+  ([`tests/chroma_location_avfoundation.swift`](../../tests/chroma_location_avfoundation.swift); macOS 26.6.2).
+  QuickTime Player shows the same result, and IINA, which does not use AVFoundation's label, gets it right. So on a
+  Mac, do not use `topleft` for H.264.
 * HDR10 untagged and `left` gave identical results, with the down bands about a quarter as blocky as with the
   wrong siting; `topleft` came out exactly right. So macOS reads the HDR10 label, but does not place `left` chroma
   where it should.
@@ -336,39 +353,7 @@ built on FFmpeg that rotates the same way has the same problem.
 
 ## The full HD 4:2:0 chart
 
-The player results above came from an earlier, full HD chart that uses the same mirror trick. Instead of one answer
-per label it has four bands, and the bands that turn into flat fields say what the player assumes:
-
-| Band | Flat when the player treats the chroma as | Right for |
-| :--- | :--- | :--- |
-| Across: co-sited | co-sited across | H.264, HEVC, AV1 and BT.2020 4:2:0 |
-| Across: centered | centered across (also sample repeat) | JPEG, MPEG-1 |
-| Down: centered ("left") | centered down | H.264, HEVC and AV1 by default (FFmpeg's `left`) |
-| Down: co-sited ("topleft") | co-sited down | BT.2020, and files tagged `topleft` |
-
-| `zscale`: across co-sited, down centered | libswscale on 9.0: centered both ways |
-| :--- | :--- |
-| ![The 4:2:0 chart from a distance, decoded with zscale](../../static/chroma-siting/player_chart_420_distance_zscale.png) | ![The 4:2:0 chart from a distance, decoded with libswscale](../../static/chroma-siting/player_chart_420_distance_libswscale.png) |
-
-It is useful when a result is neither one thing nor the other, as with the HDR10 files above. To check it in a browser, open
-[view_420_chart.html](view_420_chart.html): it shows each file at 1:1, asks which bands are flat, and says which
-siting the browser assumed, with a simulated picture of each. The files are in
-`sourceimages/`, made by [make_chroma_siting_player_chart_420.py](../make_chroma_siting_player_chart_420.py) and
-measured by `tests/chroma_siting_player_chart.py --420`:
-
-* SDR: [chroma_siting_player_chart_420-hevc.mp4](../chroma_siting_player_chart_420-hevc.mp4) (HEVC Main 10, `left`),
-  [-h264.mp4](../chroma_siting_player_chart_420-h264.mp4) (8-bit, untagged),
-  [-h264-10bit.mp4](../chroma_siting_player_chart_420-h264-10bit.mp4),
-  [-hevc-8bit.mp4](../chroma_siting_player_chart_420-hevc-8bit.mp4), and copies tagged `topleft` and `center`
-  ([-hevc-topleft.mp4](../chroma_siting_player_chart_420-hevc-topleft.mp4),
-  [-hevc-center.mp4](../chroma_siting_player_chart_420-hevc-center.mp4),
-  [-h264-topleft.mp4](../chroma_siting_player_chart_420-h264-topleft.mp4),
-  [-h264-center.mp4](../chroma_siting_player_chart_420-h264-center.mp4),
-  [-h264-10bit-topleft.mp4](../chroma_siting_player_chart_420-h264-10bit-topleft.mp4),
-  [-h264-10bit-center.mp4](../chroma_siting_player_chart_420-h264-10bit-center.mp4)), with a lossless copy in
-  [-lossless.mkv](../chroma_siting_player_chart_420-lossless.mkv).
-* HDR10: [-hevc-pq.mp4](../chroma_siting_player_chart_420-hevc-pq.mp4) (untagged),
-  [-hevc-pq-left.mp4](../chroma_siting_player_chart_420-hevc-pq-left.mp4),
-  [-hevc-pq-topleft.mp4](../chroma_siting_player_chart_420-hevc-pq-topleft.mp4), with a lossless copy in
-  [-pq-lossless.mkv](../chroma_siting_player_chart_420-pq-lossless.mkv). At 1920x1080 these need a display mode at
-  the panel's native resolution, without HiDPI, to be shown at 100% on a laptop screen.
+The player results above came from the full HD 4:2:0 chart, which uses the same mirror trick but has four bands
+instead of one answer per label: the bands that turn into flat fields say what the player does. It now has its own
+page, [Chroma Siting 4:2:0 Player Chart](../../ChromaSitingPlayerChart420.html), with its
+[viewer](view_420_chart.html), and it is the place to start for 4:2:0.

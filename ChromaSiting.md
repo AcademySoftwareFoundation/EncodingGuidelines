@@ -156,8 +156,8 @@ Where they disagree:
   HDR10 HEVC tagged `topleft` exactly right, but untagged or `left` HDR10 neither centered nor co-sited down, though
   the same SDR files were right ([measured](sourceimages/chroma_siting_check/README.html#players)). Firefox on
   the same Mac showed `left` HDR10 right and `topleft` half a line too low, and Chrome on Windows got HDR10 wrong
-  whatever the tag. To check a player or TV, there are HDR10 copies of the 4:2:0 chart with and without the
-  `topleft` tag.
+  whatever the tag. To check a player or TV, there are HDR10 copies of the
+  [4:2:0 chart](ChromaSitingPlayerChart420.html) with and without the `topleft` tag.
 
 So for SDR that is not going to a broadcaster or onto a disc with its own specification (review files, web
 and streaming, files played on desktops and phones), use `left`, the `zscale` default. Use `topleft` when the
@@ -256,12 +256,16 @@ its own page with the files, how they work and the results.
 
 ### Quick guide: what should I see? {#quick-guide}
 
-Start with the [Chroma Siting Check](sourceimages/chroma_siting_check/README.html) files: one small file per label,
-codec and orientation, including HDR10 and rotated video. In a browser, open them with
-[the viewer page](sourceimages/chroma_siting_check/view.html). Use the other two to find out more.
+Start with the [4:2:0 player chart](ChromaSitingPlayerChart420.html): in a browser, open
+[the chart viewer](sourceimages/chroma_siting_check/view_420_chart.html). It shows which siting the player uses,
+and copies with different labels show whether it reads them. Then the
+[Chroma Siting Check](sourceimages/chroma_siting_check/README.html) files, one small file per label, codec and
+orientation, cover more formats, including AV1, VP9, JPEG, 4:2:2 and rotated video
+([viewer page](sourceimages/chroma_siting_check/view.html)). Use the others to find out more.
 
 | Test | Open | Correct | Not correct |
 | :--- | :--- | :--- | :--- |
+| [4:2:0 player chart](ChromaSitingPlayerChart420.html) | `chroma_siting_player_chart_420-hevc.mp4` (`left`), or the `-topleft` and `-center` copies | Across: only "co-sited" is a flat field. Down: only "centered" (for `-topleft`, only "co-sited") | A different band is flat: the player assumes that siting instead. Both or neither flat: it is doing something else |
 | [Check files](sourceimages/chroma_siting_check/README.html) | `chroma_siting_check_420-hevc-left.mp4`, or any other | Every panel is a flat field from a distance | The word **WRONG** shows: the player does not follow the label. Across: the color is half a pixel to the right (or left). Down: half a line up or down |
 | [4:2:2 player chart](ChromaSitingPlayerChart.html) | `chroma_siting_player_chart_422-prores.mov` or `-hevc.mp4` | Only the top band, "Co-sited", is a flat field | A different band is flat: the player assumes that instead. None flat: it is doing something else |
 | [4:2:2 pixel chart](ChromaSitingPixelChart.html) | `chroma_siting_pixel_chart_422-10bit.mkv` | One strong column of color directly under each long tick, with a fainter column either side | The color is off to the right of the tick: two strong columns starting at the tick (centered, or sample repeat) |
@@ -269,7 +273,7 @@ codec and orientation, including HDR10 and rotated video. In a browser, open the
 
 Three things catch people out:
 
-- **The check files and player chart only work at exactly 100%**, viewed from a distance. Their scale check patch,
+- **The check files and player charts only work at exactly 100%**, viewed from a distance. Their scale check patch,
   top right, should have two halves equally bright from a distance. If not, ignore the result.
 - **The color of a flat field means nothing.** Only whether it is flat matters.
 - **Pixel charts work at any zoom**, but in OpenRV stay on the default Linear filter. Flip against the matching
@@ -297,10 +301,19 @@ page has the results per file, and the [4:2:2 player chart](ChromaSitingPlayerCh
 | Chrome 156 and 157 | Correct for HEVC; **H.264 centered** | Correct, except **10-bit H.264 centered across**; **HDR10: down neither centered nor co-sited** | HEVC `topleft` and `center`, 8-bit H.264 `center`, HDR10 HEVC `topleft`: yes. **H.264 `topleft` (8- and 10-bit): no**, shown centered both ways |
 | Firefox 152 (HDR10: 159) | **HEVC wrong**: chroma also lost vertically | Correct, including HDR10 | No |
 | OpenRV 3.1.0 | **Centered** | **Centered both ways** | No |
+| VLC 3.0.24 | not tested | **Centered both ways** | No |
+| IINA 1.5.1 | not tested | Correct | HEVC `topleft` and `center`, H.264 `topleft`: yes |
 | xStudio, with the [4:2:2 fix](https://github.com/AcademySoftwareFoundation/xstudio/pull/361) (not yet merged) | 10-bit correct; **8-bit sample repeat** | 10-bit correct; **8-bit centered across** | No |
 
 xStudio 1.4.0 has the same results as the fixed build, except that in 10-bit only the left half of the picture is
 interpolated.
 
 QuickTime Player 10.5 (4:2:0 only, HEVC) behaves like Safari: correct, follows `topleft`, and for HDR10 is neither
-centered nor co-sited down unless the file is tagged `topleft`.
+centered nor co-sited down unless the file is tagged `topleft`. It also shows H.264 `topleft` centered both ways.
+
+That H.264 `topleft` failure comes from macOS, not from the browsers: AVFoundation reports H.264's
+`chroma_sample_loc_type` 2 as Center, and the same value in HEVC as TopLeft (macOS 26.6.2, measured with
+[`tests/chroma_location_avfoundation.swift`](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/blob/main/tests/chroma_location_avfoundation.swift)).
+IINA, which reads the tag through FFmpeg, shows the same file correctly. So use `topleft` only for HEVC, as the
+recommendations above do. VLC 3 ignores the tag and centers the chroma, so it shows ordinary H.264 and HEVC half a
+pixel off horizontally; VLC and QuickTime Player were measured at 2x, which this chart tolerates.

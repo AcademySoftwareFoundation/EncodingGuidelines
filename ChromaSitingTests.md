@@ -23,13 +23,18 @@ what each format records, and how it was measured.
 ## Checking players {#players}
 
 Players and browsers make the same choice when they display 4:2:x, and most of them cannot be measured from a
-script. There are three sets of test files for them, each with its own page:
+script. There are four sets of test files for them, each with its own page:
 
+* [4:2:0 Player Chart](ChromaSitingPlayerChart420.html): full HD H.264 and HEVC, SDR and HDR10, with copies
+  labelled `left`, `topleft` and `center`, and a [viewer page](sourceimages/chroma_siting_check/view_420_chart.html)
+  for browsers. Its bands show which siting the player actually uses, across and down, and a screenshot of it can be
+  measured. Start here.
 * [Chroma Siting Check](sourceimages/chroma_siting_check/README.html): small files, one per label, codec and
   orientation, including HDR10 and rotated copies, with a [viewer page](sourceimages/chroma_siting_check/view.html)
   for browsers and [desktop copies](sourceimages/chroma_siting_check/README.html#desktop-players), with what right
   and wrong look like in each frame and an OTIO playlist, for OpenRV, xStudio and other desktop players. A player
-  that follows the label shows a blank field, any other shows the word **WRONG**. Start here.
+  that follows the label shows a blank field, any other shows the word **WRONG**. The widest coverage: AV1, VP9,
+  JPEG and MJPEG, 4:2:2 and rotated video.
 * [4:2:2 Player Chart](ChromaSitingPlayerChart.html): full HD, for what a 4:2:2 player does instead (centered linear,
   centered bicubic, or sample repeat), and whether it reads the MKV and MXF labels.
 * [Pixel Charts](ChromaSitingPixelChart.html): 64x64 charts to zoom in on, to show single pixels.

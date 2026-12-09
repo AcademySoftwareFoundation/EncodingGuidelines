@@ -18,7 +18,8 @@ grand_parent: Test Output
 </details>
 
 The [Chroma Siting Check](sourceimages/chroma_siting_check/README.html) files and the
-[4:2:2 player chart](ChromaSitingPlayerChart.html) depend on the display and the eye. To check their answer
+[4:2:0](ChromaSitingPlayerChart420.html) and [4:2:2](ChromaSitingPlayerChart.html) player charts depend on the
+display and the eye. To check their answer
 directly, or to show someone exactly what a player gets wrong, these 64x64 charts are made to be zoomed in on. The
 luma is flat gray and single chroma samples are raised, so the only thing that can spread the color is the player's
 chroma reconstruction.
