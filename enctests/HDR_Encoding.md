@@ -46,19 +46,19 @@ In practice most HDR monitors are more likely to be in the 1000-2000 nit range, 
 
 ### Choosing the OCIO display transform {#ocio-display-transform}
 
-We take advantage of ACES, through OCIO, to convert the scene-referred EXRs to the PQ display space. With FFmpeg 8.1 or later, built with OCIO support (see [FFmpeg OCIO Filter](../FfmpegOcio.html)), the `ocio` filter does this inside `ffmpeg`, so the EXRs can be read directly with no intermediate files. The examples below all start this way; if your FFmpeg has no `ocio` filter, each section ends with the same encode made from PNG files written by `oiiotool`.
+We take advantage of ACES, through OCIO, to convert the scene-referred EXRs to the PQ display space. With FFmpeg 8.1 or later, built with OCIO support (see [FFmpeg OCIO Filter](../FfmpegOcio.html)), the `ocio` filter does this inside `ffmpeg`, so the EXRs can be read directly with no intermediate files. The examples below all start this way; if your FFmpeg has no `ocio` filter, each section ends with the same display transform written to PNG files by `oiiotool` (those examples also resize to 1920x1014), and an encode made from them.
 
 The filter takes three choices, and the second and third also determine what you should put in the HDR metadata (see [Master Display](#master-display) and [Max-CLL/Max-FALL](#max-cllmaxfall)):
 
 | OCIO parameter | What it does | Link to the metadata |
 | :--- | :--- | :--- |
 | `input=ACES2065-1` | The colorspace of the source EXRs, or whatever your source imagery is using, such as ACEScg. | None. |
-| `display=Rec.2100-PQ - Display` | The encoding of the output: Rec.2100 primaries with the PQ transfer function. Use `Rec.2100-HLG - Display` for [HLG](#hlg). | Sets the `-color_primaries bt2020` and `-color_trc smpte2084` tags (and `arib-std-b67` for HLG). |
+| `display=Rec.2100-PQ - Display` | The encoding of the output: Rec.2100 primaries with the PQ transfer function. Use `Rec.2100-HLG - Display` for [HLG](#hlg). | Determines the tags to set with `setparams`: `color_primaries=bt2020` and `color_trc=smpte2084` (`arib-std-b67` for HLG). The `ocio` filter sets no tags itself. |
 | `view=ACES 2.0 - HDR 1000 nits (P3 D65)` | The view transform, which tone maps the scene to the peak luminance and gamut of the display you are mastering for: here 1000 nits, limited to P3. The examples use the ACES 2.0 config `studio-config-v4.0.0_aces-v2.0_ocio-v2.5` (OCIO 2.5 or later), which also has 500, 2000 and 4000 nit views. | The peak is your mastering display's peak luminance, so it is the maximum in `master-display` (`L(10000000,1)` is 1000 nits) and the upper bound for `max-cll`. The gamut is P3, which is what the [Master Display](#master-display) example lists. |
 
 #### Setups for a P3 monitor {#ocio-setups}
 
-HDR10, PQ10 and HLG all specify BT.2020 primaries, so the file is encoded and tagged as BT.2020. (A P3-D65 tag does exist, `smpte432`, code point 12 in H.273, and MP4 and MOV can carry it, but a P3-tagged PQ file is not HDR10, and many TVs and players expect BT.2020.) But almost every HDR mastering monitor covers P3 at most, not the full BT.2020 gamut, so we limit the colors *inside* that BT.2020 container to P3. A P3 limited view does exactly that. A BT.2020 limited view leaves colors outside P3, which a P3 monitor then clips or gamut maps in its own way, so the review no longer matches what was approved. Use the BT.2020 views only if your monitor really covers more than P3, which is rare.
+HDR10, PQ10 and HLG all specify BT.2020 primaries, so the file is encoded and tagged as BT.2020. (A P3-D65 tag does exist, `smpte432`, code point 12 in H.273, and MP4 and MOV can carry it, but a P3-tagged PQ file is not HDR10, and many TVs and players expect BT.2020.) But almost every HDR mastering monitor covers P3 at most, not the full BT.2020 gamut, so we limit the colors *inside* that BT.2020 container to P3. A P3 limited view does exactly that. A BT.2020 limited view leaves colors outside P3, which a P3 monitor then clips or gamut maps in its own way, so the review no longer matches what was approved. Use the Rec.2020 views only if your monitor really covers more than P3, which is rare.
 
 View names differ between configs, so pin the config and, if you use your own, list its views first. The configs built into OCIO come in two families, ACES 2.0 and ACES 1.3. Older configs still load in newer versions of OCIO: the ACES 1.3 configs are all still built into OCIO 2.5.
 
@@ -73,16 +73,16 @@ With an ACES 1.3 config, the P3 version of the filter is:
 -vf "ocio=input=ACES2065-1:display=ST2084-P3-D65 - Display:view=ACES 1.1 - HDR Video (1000 nits & P3 lim):format=rgb48,ocio=input=ST2084-P3-D65 - Display:output=Rec.2100-PQ - Display:format=rgb48,zscale=matrix=2020_ncl:range=limited:filter=lanczos,setparams=color_primaries=bt2020:color_trc=smpte2084"
 ```
 
-Keep the format between the two `ocio` filters at `rgb48`: with a floating point format (`gbrpf32le`) the second filter fails with "Bit-depth mismatch" on FFmpeg 9.0.2. Do not pair the `P3 lim` view with `Rec.2100-PQ - Display`: that combination does not exist in these configs, and both `oiiotool` and the `ocio` filter reject it.
+On FFmpeg 8.1 and 9.0.x this chain needs an extra `format=` filter after each `ocio` filter, whichever format you use (see the note below). Do not pair the `P3 lim` view with `Rec.2100-PQ - Display`: that combination does not exist in these configs, and both `oiiotool` and the `ocio` filter reject it.
 
-Measured with saturated ACES patches, by whether the output falls outside P3 (OCIO 2.5.1, FFmpeg 8.1 and 9.0.2; the encodes worked on both):
+Measured with saturated ACES patches, by whether the output falls outside P3 (OCIO 2.5.1, FFmpeg 8.1, 9.0.2 and 9.1):
 
 | Config and view | Colors outside P3 |
 | :--- | :--- |
 | ACES 2.0, `Rec.2100-PQ`, `HDR 1000 nits (P3 D65)` | No |
 | ACES 1.3, `ST2084-P3-D65`, `1000 nits & P3 lim`, then converted to `Rec.2100-PQ` | No |
-| ACES 2.0, `Rec.2100-PQ`, `HDR 1000 nits (BT.2020)` | Yes |
-| ACES 1.3, `Rec.2100-PQ`, `1000 nits & BT.2020 lim` | Yes |
+| ACES 2.0, `Rec.2100-PQ`, `HDR 1000 nits (Rec.2020)` | Yes (12 of 16 patches) |
+| ACES 1.3, `Rec.2100-PQ`, `1000 nits & Rec.2020 lim` | Yes (13 of 16 patches) |
 
 For PQ10, which carries no metadata, the view is simply what you tell the reviewers the content was mastered for: pick the one that matches the monitor, as the display will not tone map it for you. The rest of the filter chain is the same for every example here:
 
@@ -132,7 +132,7 @@ This also works for other codecs such as H.264, VP9, ProRes, AV1 and OpenAPV, bu
 
 ### PQ10 4:2:0 and chroma siting
 
-4:2:0 is where chroma siting matters most. BT.2020 defines its 4:2:0 chroma as co-sited with the top-left luma sample (`topleft`), whereas H.264/HEVC readers assume `left` when nothing is signaled, and `scale` always centers the chroma. For HDR 4:2:0 you should therefore ask `zscale` for `chromal=topleft`, which both places the chroma and labels the frames so that `libx265` writes the matching chroma location (type 2) into the stream. 4:2:2 does not need this: horizontally it is co-sited either way, so leave `chromal` at its default. The measurements, what the specifications say, and how to check a player are on the [Chroma Siting](../ChromaSiting.html) page.
+4:2:0 is where chroma siting matters most. BT.2020 defines its 4:2:0 chroma as co-sited with the top-left luma sample (`topleft`), whereas H.264/HEVC readers assume `left` when nothing is signaled, and `scale` always centers the chroma. For HDR10 HEVC 4:2:0 you should therefore ask `zscale` for `chromal=topleft`, which both places the chroma and labels the frames so that `libx265` writes the matching chroma location (type 2) into the stream. 4:2:2 does not need this: horizontally it is co-sited either way, so leave `chromal` at its default. Only HEVC players have been checked; macOS reads an H.264 `topleft` tag as centered, and AV1 has not been verified, so for those see the [Chroma Siting](../ChromaSiting.html) page first. The measurements, what the specifications say, and how to check a player are on the [Chroma Siting](../ChromaSiting.html) page.
 
 ```console
 export OCIO=ocio://studio-config-v4.0.0_aces-v2.0_ocio-v2.5
@@ -148,7 +148,7 @@ ffmpeg -framerate 24 -start_number 6700 -i sparks2/SPARKS_ACES_%05d.exr \
 | `format=yuv420p10le` | Subsample to 10-bit 4:2:0 here, after `zscale`, so the siting is applied by `zscale` rather than by a second conversion. |
 | `setparams=...` | Tag the BT.2020 primaries and PQ transfer function. |
 
-Check the result with `ffprobe -show_entries stream=chroma_location`, which should say `topleft` (measured on FFmpeg 9.0.2 with `libx265`). Be aware that some players ignore the tag and treat the file as `left`; see [Checking a player by eye](../ChromaSiting.html#checking-a-player). If you are delivering to a specification that asks for `left` (for example, most streaming services), leave `chromal` out.
+Check the result with `ffprobe -show_entries stream=chroma_location`, which should say `topleft` (measured on FFmpeg 6.1.6, 8.1, 9.0.2 and 9.1 with `libx265`). Be aware that some players ignore the tag and treat the file as `left`; see [Checking a player by eye](../ChromaSiting.html#checking-a-player). If you are delivering to a specification that asks for `left` (for example, most streaming services), leave `chromal` out.
 
 ### PQ10 without the OCIO filter
 
@@ -175,7 +175,7 @@ sources:
 comparisontest:
    - testtype: ycbcr
      matrix: bt2020nc
-     # Limits (10-bit code values): just above the zscale result for this command on both test charts, FFmpeg 6.0 and 9.0, 2026-10-26. The same command with scale, or with no filter, fails white_error.
+     # Limits (10-bit code values): just above the zscale result for this command on the SMPTE HD bars: p99 3, mean 0.41 on FFmpeg 6.1.6 to 9.1; p99 3, mean 0.95 on an older 6.0 build (2026-12-09). The same command with scale, or with no filter, fails white_error.
    - testtype: assertresults
      tests:
      - assert: between
@@ -183,10 +183,10 @@ comparisontest:
        between: [-1.5, 1.5]
      - assert: less
        value: p99_error_10bit
-       less: 14
+       less: 4
      - assert: less
        value: mean_error_10bit
-       less: 2.0
+       less: 1.1
      - assert: stringmatch
        value: color_primaries
        string: bt2020
@@ -251,11 +251,15 @@ The static metadata is what separates HDR10 from PQ10. It has two parts, the [Ma
 it in two places:
 
 * **The container**: the `mdcv` and `clli` boxes in MOV/MP4, `MasteringMetadata` in Matroska and WebM, the MXF
-  descriptor. This is what most players read, and it is the only place ProRes, DNxHR and VP9 can hold it.
+  descriptor. This is what most players read, and it is the only place VP9 can hold it, and the only place we found for ProRes
+  and DNxHR.
 * **The bitstream**: an SEI message in H.264 and HEVC (see [T-REC-H.265-202407-S](https://www.itu.int/rec/T-REC-H.265-202407-S/en)),
-  metadata OBUs in AV1, APV metadata. It survives a remux to another container.
+  metadata OBUs in AV1, APV metadata. It survives extracting the elementary stream, and tools that don't copy
+  the container metadata.
 
-Write it in both: a player may read only one of them, and a remux keeps only the bitstream copy. [Adding the metadata with FFmpeg](#mastering-display-option)
+Write it in both: a player may read only one of them, and only the bitstream copy survives extracting the stream
+or a tool that drops the container metadata. An FFmpeg `-c copy` remux (MP4 or MOV to MKV or WebM) keeps the
+container copy too (tested on 6.1.6, 8.1 and 9.1). [Adding the metadata with FFmpeg](#mastering-display-option)
 shows how.
 
 #### Master Display {#master-display}
@@ -465,7 +469,7 @@ sources:
 comparisontest:
    - testtype: ycbcr
      matrix: bt2020nc
-     # Limits (10-bit code values): just above the zscale result for this command on both test charts, FFmpeg 6.0 and 9.0, 2026-10-26. The same command with scale, or with no filter, fails white_error.
+     # Limits (10-bit code values): just above the zscale result for this command on the SMPTE HD bars: p99 2, mean 0.40 on FFmpeg 6.1.6 to 9.1; p99 3, mean 0.73 on an older 6.0 build (2026-12-09). The same command with scale, or with no filter, fails white_error.
    - testtype: assertresults
      tests:
      - assert: between
@@ -473,10 +477,10 @@ comparisontest:
        between: [-1.5, 1.5]
      - assert: less
        value: p99_error_10bit
-       less: 9
+       less: 4
      - assert: less
        value: mean_error_10bit
-       less: 2.0
+       less: 0.85
      - assert: stringmatch
        value: color_primaries
        string: bt2020
@@ -533,8 +537,8 @@ had to do before 9.0:
 | `libx264` | MP4: yes | yes | `-x264-params "mastering-display=...:cll=1000,400"`, same values; bitstream only |
 | `libsvtav1` | MP4, MKV, WebM: yes | yes | `-svtav1-params "mastering-display=G(0.265,0.69)B(0.15,0.06)R(0.68,0.32)WP(0.3127,0.329)L(1000,0.0001):content-light=1000,400"`: chromaticities as 0-1 fractions and luminance in nits ([parameters](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/Parameters.md#2-av1-metadata)); bitstream only |
 | `liboapv` (OpenAPV) | MP4: yes | yes | not checked |
-| `libaom-av1` | MP4, WebM: yes | **no**: a remux to another container loses it | not checked |
-| `hevc_videotoolbox` | MOV: yes | **no**: a remux to another container loses it | not checked |
+| `libaom-av1` | MP4, WebM: yes | **no**: extracting the stream loses it | not checked |
+| `hevc_videotoolbox` | MOV: yes | **no**: extracting the stream loses it | not checked |
 | `libvpx-vp9` | WebM, MP4: yes | not part of the VP9 format | No way in FFmpeg; add it afterwards with [mkvmerge](https://mkvtoolnix.download/doc/mkvmerge.html) (see [VP9 HDR encoding](https://developers.google.com/media/vp9/hdr-encoding)) |
 | `prores_ks`, `prores_videotoolbox` | MOV: yes | not checked (`trace_headers` cannot read it) | No way found |
 | `dnxhd` (DNxHR) | MOV: yes. MXF: mastering display only, **no content light level** | not checked | No way found |
@@ -594,9 +598,11 @@ timing SEI for every picture, but writes none (measured on 6.0 and 9.0.2). Progr
 The color tags come from the filter chain (`zscale` and `setparams`), which FFmpeg passes to `libx265`, so they are
 not repeated in `-x265-params` (see [x265](https://x265.readthedocs.io/en/stable/cli.html)). Setting them there as
 well overrides the filter chain on every version: with `transfer=bt2020-10`, the stream's VUI says bt2020-10 (14),
-with an alternative transfer characteristics SEI saying HLG (18), on 6.0, 6.1.6, 9.0.2 and 9.1. That pair is the
-backwards compatible way to signal HLG, but it is not what the filter chain asked for. `ffprobe` reports it as
-`bt2020-10` on 6.x and `arib-std-b67` from 9.0, because newer versions let the SEI override the VUI. See [HDR and -x265-params](../FFmpegChanges.html#hdr-and--x265-params).
+with an alternative transfer characteristics SEI saying HLG (18), on every version from 6.0 to 9.1. That pair is the
+backwards compatible way to signal HLG, but it is not what the filter chain asked for. The decoder has always applied
+the SEI, so the decoded frames say `arib-std-b67`, and FFmpeg writes that into the MOV `colr` atom (18), so the file
+disagrees with itself. `ffprobe`'s stream-level report says `bt2020-10` up to 8.0 and `arib-std-b67` from 8.1, which reports
+the `colr` atom rather than the VUI. See [HDR and -x265-params](../FFmpegChanges.html#hdr-and--x265-params).
 
 ### HLG without the OCIO filter
 
@@ -605,11 +611,13 @@ Without the `ocio` filter, write 16-bit PNG files with `oiiotool` and encode tho
 ```console
 # Assuming we are using OCIO 2.5 or higher
 export OCIO=ocio://studio-config-v4.0.0_aces-v2.0_ocio-v2.5
-oiiotool -v --framepadding 5 --frames 6700-6899 sparks2/SPARKS_ACES_#.exr --resize 1920x1014 \
+oiiotool -v --framepadding 5 --frames 6700-6899 sparks2/SPARKS_ACES_#.exr \
+      --iscolorspace "ACES2065-1" --resize 1920x1014 \
       --ociodisplay "Rec.2100-HLG - Display" "ACES 2.0 - HDR 1000 nits (P3 D65)" -d uint16 -o sparks2_hlg/sparks2_hlg.#.png
 ```
 
 | --- | --- |
+| `--iscolorspace "ACES2065-1"` | Set the input colorspace, as for PQ. Without it, `oiiotool` reads the EXRs as the config's `scene_linear` (ACEScg). |
 | `--ociodisplay "Rec.2100-HLG - Display" "ACES 2.0 - HDR 1000 nits (P3 D65)"` | The core colorspace conversion: a Rec.2100-HLG display at 1000 nits, with the gamut limited to P3. |
 | `-d uint16` | Write 16-bit files |
 
@@ -620,7 +628,7 @@ sources:
 comparisontest:
    - testtype: ycbcr
      matrix: bt2020nc
-     # Limits (10-bit code values): just above the zscale result for this command on both test charts, FFmpeg 6.0 and 9.0, 2026-10-26. The same command with scale, or with no filter, fails white_error.
+     # Limits (10-bit code values): just above the zscale result for this command on the SMPTE HD bars: p99 3, mean 0.41 on FFmpeg 6.1.6 to 9.1; p99 3, mean 0.95 on an older 6.0 build (2026-12-09). The same command with scale, or with no filter, fails white_error.
    - testtype: assertresults
      tests:
      - assert: between
@@ -628,10 +636,10 @@ comparisontest:
        between: [-1.5, 1.5]
      - assert: less
        value: p99_error_10bit
-       less: 14
+       less: 4
      - assert: less
        value: mean_error_10bit
-       less: 2.0
+       less: 1.1
      - assert: stringmatch
        value: color_primaries
        string: bt2020
@@ -652,7 +660,7 @@ ffmpeg -framerate 24 -start_number 6700 -i sparks2_hlg/sparks2_hlg.%05d.png   \
 
 PNG files can carry color parameters for video encoding. The [cICP](https://w3c.github.io/png/#cICP-chunk) chunk has the color primaries, transfer function and matrix coefficients based on the [ITU-T-H.273](https://w3c.github.io/png/#bib-itu-t-h.273) spec. FFmpeg reads the `cICP` chunk as the frame's color tags from 6.0 (6.0's `ffprobe` shows `unknown` at stream level, but the frames and encodes carry the tags); see [Sources without tags](../EncodeZscale.html#sources-without-tags).
 
-Similarly for HDR, the mastering display color volume and the content light level can be stored in the [mDCV](https://w3c.github.io/png/#mDCV-chunk) and [cLLI](https://w3c.github.io/png/#cLLI-chunk) chunks. FFmpeg reads them from 8.0 (tested on 6.1.6, 7.0, 7.1.5, 8.0.1 and 9.0.2), and an encode from such a PNG carries the metadata into the container with no extra options, as with `-mastering_display`.
+Similarly for HDR, the mastering display color volume and the content light level can be stored in the [mDCV](https://w3c.github.io/png/#mDCV-chunk) and [cLLI](https://w3c.github.io/png/#cLLI-chunk) chunks. FFmpeg reads them from 8.0 (tested on 6.1.6, 7.0, 7.1.5, 8.0.1, 9.0.2 and 9.1; before that, the earlier draft names were read: `cLLi` from 7.0 and `mDCv` from 7.1), and an encode from such a PNG carries the metadata into the container with no extra options, as with `-mastering_display`.
 
 Further Reading:
 

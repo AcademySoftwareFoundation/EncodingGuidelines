@@ -574,10 +574,10 @@ test_h265:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 8
+      less: 6.5
     - assert: less
       value: mean_error_10bit
-      less: 1.25
+      less: 1.15
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -590,7 +590,7 @@ test_h265:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../EncodeHevc.md line 64
+  description: Test from ../EncodeHevc.md line 66
   app: ffmpeg
   wedges:
     wedge0:
@@ -603,6 +603,7 @@ test_h265:
       -colorspace: bt709
       -color_primaries: bt709
       -color_trc: iec61966-2-1
+      -tag:v: hvc1
       -movflags: +faststart
 ---
 test_proresks:
@@ -709,10 +710,10 @@ test_h264:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 6
+      less: 4.5
     - assert: less
       value: mean_error_10bit
-      less: 0.5
+      less: 0.45
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -982,10 +983,10 @@ test_pq10:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 14
+      less: 4
     - assert: less
       value: mean_error_10bit
-      less: 2.0
+      less: 1.1
     - assert: stringmatch
       value: color_primaries
       string: bt2020
@@ -1050,7 +1051,7 @@ test_pq1000_mastering_display:
   encoding_template: 'ffmpeg -mastering_display "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)"
     -content_light "1000,400" {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mov
-  description: Test from ../enctests/HDR_Encoding.md line 447
+  description: Test from ../enctests/HDR_Encoding.md line 451
   app: ffmpeg
   wedges:
     wedge0:
@@ -1077,10 +1078,10 @@ test_pq1000:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 9
+      less: 4
     - assert: less
       value: mean_error_10bit
-      less: 2.0
+      less: 0.85
     - assert: stringmatch
       value: color_primaries
       string: bt2020
@@ -1098,7 +1099,7 @@ test_pq1000:
       string: none
   encoding_template: 'ffmpeg {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mov
-  description: Test from ../enctests/HDR_Encoding.md line 495
+  description: Test from ../enctests/HDR_Encoding.md line 499
   app: ffmpeg
   wedges:
     wedge0:
@@ -1128,10 +1129,10 @@ test_hlg:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 14
+      less: 4
     - assert: less
       value: mean_error_10bit
-      less: 2.0
+      less: 1.1
     - assert: stringmatch
       value: color_primaries
       string: bt2020
@@ -1140,7 +1141,7 @@ test_hlg:
       string: arib-std-b67
   encoding_template: 'ffmpeg {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mov
-  description: Test from ../enctests/HDR_Encoding.md line 640
+  description: Test from ../enctests/HDR_Encoding.md line 648
   app: ffmpeg
   wedges:
     wedge0:

@@ -31,7 +31,7 @@ x264 is a library developed by the [VideoLAN association](https://www.videolan.o
 
 Supported pixel formats: `yuv420p`, `yuvj420p`, `yuv422p`, `yuvj422p`, `yuv444p`, `yuvj444p`, `nv12`, `nv16`, `nv21`, `yuv420p10le`, `yuv422p10le`, `yuv444p10le`, `nv20le`, `gray`, `gray10le`
 
-For web browsers, use 4:2:0. In our tests (November and December 2026, see [Web Browser Codec Results](tests/codec_web_tests/codec_web_results.html)) Firefox on Windows played only 8-bit 4:2:0: 10-bit, 4:2:2 and 4:4:4 failed to decode. Firefox on macOS failed 4:4:4, and Firefox on Linux played no H.264 until FFmpeg was installed. Chrome, Edge and Safari played all of them, apart from 10-bit on one Linux Chrome machine; see [H.264 Bitdepth](#h264-bitdepth) for 8-bit against 10-bit.
+For web browsers, use 4:2:0. In our tests (November and December 2026, see [Web Browser Codec Results](tests/codec_web_tests/codec_web_results.html)) Firefox on Windows played only 8-bit 4:2:0: 10-bit, 4:2:2 and 4:4:4 failed to decode. Firefox on macOS failed 4:4:4, and Firefox on Linux played no H.264 until FFmpeg was installed. Chrome, Edge and Safari played all of them, apart from 10-bit on one Linux Chrome machine, although 8-bit 4:2:0 showed slightly wrong colors in the check on Safari (macOS and iOS), Chrome on iOS and one Linux Chrome machine; see [H.264 Bitdepth](#h264-bitdepth) for 8-bit against 10-bit.
 
 Example encoding (for more flags, see [the FFmpeg H.264 wiki](https://trac.ffmpeg.org/wiki/Encode/H.264)):
 
@@ -41,7 +41,7 @@ sources:
 - sourceimages/chip-chart-1080-16bit-noicc.png.yml
 comparisontest:
    - testtype: ycbcr
-     # Limits (10-bit code values): just above the zscale result for this command on both test charts, FFmpeg 6.0 and 9.0, 2026-10-26. The same command with scale, or with no filter, fails white_error.
+     # Limits (10-bit code values): just above the zscale result for this command on the 16-bit chip chart: p99 3, mean 0.25 on FFmpeg 6.1.6 to 9.1; p99 4, mean 0.38 on an older 6.0 build (2026-12-09). The same command with scale, or with no filter, fails white_error.
    - testtype: assertresults
      tests:
      - assert: between
@@ -49,10 +49,10 @@ comparisontest:
        between: [-1.5, 1.5]
      - assert: less
        value: p99_error_10bit
-       less: 6
+       less: 4.5
      - assert: less
        value: mean_error_10bit
-       less: 0.5
+       less: 0.45
      - assert: stringmatch
        value: color_primaries
        string: bt709
@@ -101,7 +101,7 @@ To help pick appropriate values with `-crf`, we ran the [Test Framework](enctest
 
 ### libx264 preset comparisons
 
-Below is a comparison of preset values at `-crf 18`.
+Below is a comparison of preset values at `-crf 25` (8-bit `yuv420p`, with `-x264-params keyint=15:no-deblock=1`; the wedges are named `crf_18`, but the config sets 25).
 You can encode with `-preset medium` or `-preset slow`; slower presets gain almost nothing.
 
 | ![](enctests/reference-results/h264-test-encode_time.png)  Preset values against encoding time. |
@@ -110,7 +110,7 @@ You can encode with `-preset medium` or `-preset slow`; slower presets gain almo
 
 ### H.264 Bitdepth
 
-By default, H.264 is created as yuv420p (8-bit 4:2:0), which is the most widely supported format. We recommend 10-bit 4:2:0 (`-pix_fmt yuv420p10le`) where your players allow it, since it avoids most of the banding of 8-bit at a similar file size.
+Always set `-pix_fmt`. Without it, FFmpeg picks the format closest to the input: from RGB images that is `yuv444p` (or `yuv444p10le` from 16-bit images), High 4:4:4 Predictive, which many players can't play. `yuv420p` (8-bit 4:2:0) is the most widely supported format. We recommend 10-bit 4:2:0 (`-pix_fmt yuv420p10le`) where your players allow it, since it avoids most of the banding of 8-bit at a similar file size.
 
 In our tests on macOS 26, Safari, Chrome and Firefox all played 10-bit H.264, although Chrome placed its chroma half a pixel off (see [Chroma Siting Check](sourceimages/chroma_siting_check/README.html#players)). In November and December 2026, 10-bit 4:2:0 also played in Chrome and Edge on Windows and in Firefox on Linux (with FFmpeg installed); on one Linux machine, Chrome gave no frame for it. On an iPad, Safari and Chrome played it too, and Edge on macOS. Firefox on Windows did not play it (decode error). Android and hardware players have not been tested. Where a file has to play everywhere, use `-pix_fmt yuv420p`.
 
@@ -126,10 +126,14 @@ Other formats are selected with `-pix_fmt`, which usually selects the appropriat
 
 #### macOS VideoToolbox
 
-Uses the Apple hardware encoder; suited to fast proxies and web review on Apple Silicon.
+Uses the Apple hardware encoder; suited to fast proxies and web review on Apple Silicon. Without the `zscale` and
+`setparams` filters, an RGB source is converted with libswscale and the output is untagged (tested on FFmpeg 6.1.6
+and 9.1).
 
 ```console
-ffmpeg -i input.mov -c:v h264_videotoolbox -profile:v high -pix_fmt yuv420p -b:v 10M output.mp4
+ffmpeg -i input.mov \
+    -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
+    -c:v h264_videotoolbox -profile:v high -pix_fmt yuv420p -b:v 10M output.mp4
 ```
 
 #### NVIDIA NVENC
@@ -137,12 +141,16 @@ ffmpeg -i input.mov -c:v h264_videotoolbox -profile:v high -pix_fmt yuv420p -b:v
 Uses NVIDIA's dedicated hardware encoder (available on Windows/Linux).
 
 ```console
-ffmpeg -i input.mov -c:v h264_nvenc -preset slow -rc vbr -cq 19 -pix_fmt yuv420p output.mp4
+ffmpeg -i input.mov \
+    -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
+    -c:v h264_nvenc -preset slow -rc vbr -cq 19 -pix_fmt yuv420p output.mp4
 ```
+
+This command has not been tested here (no NVIDIA GPU).
 
 ### Lossless Encoding
 
-For lossless encoding with `libx264`, use `-qp 0`. `-crf 0` is not lossless at 10-bit: it gave errors of up to 94 code values where `-qp 0` was exact (FFmpeg 6.1.6, 7.1.5 and 9.0.2). Only the encode is lossless; the RGB to Y'CbCr conversion before it still rounds. Lossless files can be extremely large and may not play back in standard web browsers.
+For lossless encoding with `libx264`, use `-qp 0`. `-crf 0` is not lossless at 10-bit: on the chip chart it gave errors of up to 11 code values at `yuv420p10le` and 22 at `yuv444p10le`, where `-qp 0` was exact (FFmpeg 6.1.6, 9.0.2 and 9.1). At 8-bit, `-crf 0` was exact too. Only the encode is lossless; the RGB to Y'CbCr conversion before it still rounds. Lossless files can be extremely large and may not play back in standard web browsers.
 
 ```console
 ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png \
