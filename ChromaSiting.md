@@ -172,15 +172,20 @@ the specifications disagree, so follow the delivery specification.
 
 ### Should the siting always be signaled? {#signalling}
 
-Signaling it is safe, but it is not enough on its own:
+Signaling it is usually safe, but it is not enough on its own:
 
-- **Most players ignore the tag** (see [Checking a player by eye](#checking-a-player)): of those we tried, only
-  FFmpeg followed it reliably for SDR. So for SDR the pixels have to be where players assume, `left`, unless a
-  specification says otherwise. A `topleft` file is shown correctly only by a player that reads the tag; for
-  HDR10 on a Mac, Safari, Chrome and QuickTime Player do.
+- **Many players ignore the tag** (see [What we found](#what-we-found)): Firefox, OpenRV, VLC 3, xStudio and
+  Chrome on Windows. `zscale` and IINA followed it every time; Safari, Chrome and QuickTime Player on a Mac followed
+  it except for H.264 `topleft`. So for SDR the pixels have to be where players assume, `left`, unless a
+  specification says otherwise.
 - **Signaling `left` costs nothing**, and DVB requires it for HEVC. It is not needed
-  elsewhere, since `left` is what H.264/HEVC readers assume when nothing is written.
-- **Signaling `topleft` is essential**: without it every reader assumes `left`.
+  elsewhere, since `left` is what H.264/HEVC readers assume when nothing is written. In every player we tried, an
+  untagged file and one tagged `left` looked the same.
+- **Signaling `topleft` is essential**: without it every reader assumes `left`. Only a player that reads the tag
+  shows it correctly; for HDR10 HEVC on a Mac, Safari, Chrome and QuickTime Player do.
+- **Do not use `topleft` for H.264 that may be played on a Mac.** macOS reads H.264's `topleft` tag as centered,
+  so Safari, Chrome and QuickTime Player show the chroma centered both ways: wrong across and down, where with no tag
+  it would be wrong only down. HEVC's `topleft` tag is read correctly.
 - **It can only be signaled for 4:2:0 H.264, HEVC and AV1, and in Matroska.** For ProRes, DNxHR and any 4:2:2 in
   MOV or MP4 there is nothing to set; co-siting the chroma is all you can do (see
   [Where chroma siting is recorded](#where-chroma-siting-is-recorded)).
