@@ -195,14 +195,13 @@ RUN \
         cd ${DIR} && \
         curl -sL https://download.videolan.org/pub/videolan/x264/snapshots/x264-snapshot-${X264_VERSION}.tar.bz2 | \
         tar -jx --strip-components=1 && \
-        ./configure --prefix="${PREFIX}" --enable-shared --enable-pic --disable-cli --bit-depth=10 && \
+        ./configure --prefix="${PREFIX}" --enable-shared --enable-pic --disable-cli && \
         make && \
         make install && \
         rm -rf ${DIR}
 
 ### x265 http://x265.org/
-
-
+# One library that encodes 8, 10 and 12-bit: static 10 and 12-bit builds linked into the 8-bit shared library.
 RUN \
         DIR=/tmp/x265 && \
         mkdir -p ${DIR} && \
@@ -210,13 +209,18 @@ RUN \
         curl -sL https://bitbucket.org/multicoreware/x265_git/downloads/x265_${X265_VERSION}.tar.gz | \
         tar -zx --strip-components=1 && \
         cd build/linux && \
-        #sed -i "/-DEXTRA_LIB/ s/$/ -DCMAKE_INSTALL_PREFIX=\${PREFIX}/" multilib.sh && \
-        #sed -i "/^cmake/ s/$/ -DENABLE_CLI=OFF/" multilib.sh && \
-        #./multilib.sh && \
-        #make -C 8bit install && \
-        #./make-Makefiles.bash && \
-        cmake -G "Unix Makefiles" -DHIGH_BIT_DEPTH=ON -DENABLE_CLI=OFF -DMAIN12=ON -DCMAKE_INSTALL_PREFIX="${PREFIX}" ../../source && \
-        make  && \
+        mkdir 8bit 10bit 12bit && \
+        cd 12bit && \
+        cmake -G "Unix Makefiles" -DHIGH_BIT_DEPTH=ON -DMAIN12=ON -DEXPORT_C_API=OFF -DENABLE_SHARED=OFF -DENABLE_PIC=ON -DENABLE_CLI=OFF ../../../source && \
+        make && \
+        cd ../10bit && \
+        cmake -G "Unix Makefiles" -DHIGH_BIT_DEPTH=ON -DEXPORT_C_API=OFF -DENABLE_SHARED=OFF -DENABLE_PIC=ON -DENABLE_CLI=OFF ../../../source && \
+        make && \
+        cd ../8bit && \
+        ln -s ../10bit/libx265.a libx265_main10.a && \
+        ln -s ../12bit/libx265.a libx265_main12.a && \
+        cmake -G "Unix Makefiles" -DEXTRA_LIB="x265_main10.a;x265_main12.a" -DEXTRA_LINK_FLAGS=-L. -DLINKED_10BIT=ON -DLINKED_12BIT=ON -DENABLE_CLI=OFF -DCMAKE_INSTALL_PREFIX="${PREFIX}" ../../../source && \
+        make && \
         make install && \
         rm -rf ${DIR}
 
