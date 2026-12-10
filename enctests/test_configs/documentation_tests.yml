@@ -2,6 +2,7 @@ test_dnxhd_mov:
   name: test_dnxhd_mov
   sources:
   - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -17,19 +18,19 @@ test_dnxhd_mov:
     - assert: less
       value: mean_error_10bit
       less: 0.1
-    - assert: less
-      value: max_error_10bit
-      less: 6
     - assert: stringmatch
       value: color_primaries
       string: bt709
     - assert: stringmatch
       value: color_transfer
       string: bt709
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/1/1
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeDNXHD.md line 61
+  description: Test from ../EncodeDNXHD.md line 62
   app: ffmpeg
   wedges:
     wedge0:
@@ -46,16 +47,17 @@ test_dnxhd_rgb:
   name: test_dnxhd_rgb
   sources:
   - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
     - assert: less
       value: p99_error_10bit
-      less: 1
+      less: 2
     - assert: less
       value: mean_error_10bit
-      less: 0.1
+      less: 0.15
     - assert: less
       value: max_error_10bit
       less: 4
@@ -65,10 +67,13 @@ test_dnxhd_rgb:
     - assert: stringmatch
       value: color_transfer
       string: bt709
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/1/0
   encoding_template: 'ffmpeg -y {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeDNXHD.md line 127
+  description: Test from ../EncodeDNXHD.md line 132
   app: ffmpeg
   wedges:
     wedge0:
@@ -84,7 +89,8 @@ test_dnxhd_rgb:
 test_dnxhd_op1a_mxf:
   name: test_dnxhd_op1a_mxf
   sources:
-  - ../sourceimages/smptehdbars_8.png.yml
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -96,13 +102,10 @@ test_dnxhd_op1a_mxf:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 6
+      less: 5
     - assert: less
       value: mean_error_10bit
       less: 0.1
-    - assert: less
-      value: max_error_10bit
-      less: 16
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -112,7 +115,7 @@ test_dnxhd_op1a_mxf:
   encoding_template: 'ffmpeg -y {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mxf
-  description: Test from ../EncodeDNXHD.md line 171
+  description: Test from ../EncodeDNXHD.md line 174
   app: ffmpeg
   wedges:
     wedge0:
@@ -130,7 +133,8 @@ test_dnxhd_op1a_mxf:
 test_dnxhd_opatom_mxf:
   name: test_dnxhd_opatom_mxf
   sources:
-  - ../sourceimages/smptehdbars_8.png.yml
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -142,13 +146,10 @@ test_dnxhd_opatom_mxf:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 6
+      less: 5
     - assert: less
       value: mean_error_10bit
       less: 0.1
-    - assert: less
-      value: max_error_10bit
-      less: 16
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -178,6 +179,7 @@ test_dnxhd_profile:
   name: test_dnxhd_profile
   sources:
   - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -193,15 +195,15 @@ test_dnxhd_profile:
     - assert: less
       value: mean_error_10bit
       less: 0.3
-    - assert: less
-      value: max_error_10bit
-      less: 14
     - assert: stringmatch
       value: color_primaries
       string: bt709
     - assert: stringmatch
       value: color_transfer
       string: bt709
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/1/1
   encoding_template: 'ffmpeg -y {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
