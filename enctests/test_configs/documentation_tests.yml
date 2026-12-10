@@ -519,7 +519,8 @@ test_vp9:
 test_movgama:
   name: test_movgama
   sources:
-  - ../sourceimages/smptehdbars_8.png.yml
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -531,19 +532,22 @@ test_movgama:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 10
+      less: 6
     - assert: less
       value: mean_error_10bit
-      less: 0.6
+      less: 0.3
     - assert: stringmatch
       value: color_primaries
       string: bt709
     - assert: stringmatch
       value: color_transfer
       string: unknown
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/2/1
   encoding_template: 'ffmpeg {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mov
-  description: Test from ../WebColorPreservation.md line 127
+  description: Test from ../WebColorPreservation.md line 142
   app: ffmpeg
   wedges:
     wedge0:
@@ -783,19 +787,23 @@ test_vp9_rgb:
 test_colormatch_zscale:
   name: test_colormatch_zscale
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
     - assert: between
-      value: white_error
+      value: white_error_10bit
       between:
       - -0.5
       - 0.5
     - assert: less
-      value: max_error
+      value: max_error_10bit
       less: 1
+    - assert: less
+      value: mean_error_10bit
+      less: 0.05
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -807,7 +815,7 @@ test_colormatch_zscale:
       string: nclx 1/13/1 tv
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 111
+  description: Test from ../ColorPreservation.md line 116
   app: ffmpeg
   wedges:
     wedge0:
@@ -825,22 +833,23 @@ test_colormatch_zscale:
 test_colormatch_libswscale:
   name: test_colormatch_libswscale
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
     - assert: between
-      value: white_error
+      value: white_error_10bit
       between:
-      - 3
+      - 2.5
       - 4
     - assert: less
-      value: max_error
+      value: max_error_10bit
       less: 5
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 153
+  description: Test from ../ColorPreservation.md line 159
   app: ffmpeg
   wedges:
     wedge0:
@@ -858,22 +867,23 @@ test_colormatch_libswscale:
 test_colormatch_colorspace:
   name: test_colormatch_colorspace
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
     - assert: between
-      value: white_error
+      value: white_error_10bit
       between:
-      - 3
+      - 2.5
       - 4
     - assert: less
-      value: max_error
+      value: max_error_10bit
       less: 5
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 226
+  description: Test from ../ColorPreservation.md line 234
   app: ffmpeg
   wedges:
     wedge0:
@@ -891,19 +901,20 @@ test_colormatch_colorspace:
 test_colormatch_raw:
   name: test_colormatch_raw
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
     - assert: between
-      value: max_error
+      value: max_error_10bit
       between:
-      - 8
+      - 5
       - 12
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 250
+  description: Test from ../ColorPreservation.md line 259
   app: ffmpeg
   wedges:
     wedge0:
@@ -921,7 +932,8 @@ test_colormatch_raw:
 test_fullrange:
   name: test_fullrange
   sources:
-  - ../sourceimages/radialgrad.png.yml
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
     range: pc
@@ -934,13 +946,10 @@ test_fullrange:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 6
+      less: 5
     - assert: less
       value: mean_error_10bit
-      less: 1.3
-    - assert: less
-      value: max_error_10bit
-      less: 12
+      less: 0.4
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -952,7 +961,7 @@ test_fullrange:
       string: nclx 1/13/1 pc
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 326
+  description: Test from ../ColorPreservation.md line 333
   app: ffmpeg
   wedges:
     wedge0:

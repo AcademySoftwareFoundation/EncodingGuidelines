@@ -270,7 +270,7 @@ Errors against the ideal BT.709 conversion of the SMPTE bars, in 10-bit code val
 * **RGB to limited-range Y'CbCr** (the usual case) is unchanged; see
   [above](#libswscale-white-level-for-high-bit-depth-input).
 * `flags=unstable` (libswscale's new conversion code, 8.1 and later) gets close to `zscale` in all of these. We
-  tested 4:4:4 only. From 9.1, some format pairs (e.g. 10-bit RGB to 12-bit Y'CbCr) log
+  tested 4:4:4 only. From 9.1, some format pairs (e.g. 10-bit RGB to 12-bit full-range Y'CbCr) log
   "No backend found for operations" and silently fall back to the old code.
 
 `zscale` gave the same results on every version, so it remains the recommendation for any range conversion.
