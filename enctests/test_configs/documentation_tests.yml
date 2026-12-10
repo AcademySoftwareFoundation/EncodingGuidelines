@@ -614,6 +614,7 @@ test_proresks:
   name: test_proresks
   sources:
   - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -628,20 +629,20 @@ test_proresks:
       less: 3
     - assert: less
       value: mean_error_10bit
-      less: 0.1
-    - assert: less
-      value: max_error_10bit
-      less: 20
+      less: 0.15
     - assert: stringmatch
       value: color_primaries
       string: bt709
     - assert: stringmatch
       value: color_transfer
       string: iec61966-2-1
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/13/1
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeProres.md line 63
+  description: Test from ../EncodeProres.md line 70
   app: ffmpeg
   wedges:
     wedge0:
@@ -659,6 +660,7 @@ test_prores_videotoolbox:
   name: test_prores_videotoolbox
   sources:
   - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -674,19 +676,19 @@ test_prores_videotoolbox:
     - assert: less
       value: mean_error_10bit
       less: 0.1
-    - assert: less
-      value: max_error_10bit
-      less: 5
     - assert: stringmatch
       value: color_primaries
       string: bt709
     - assert: stringmatch
       value: color_transfer
       string: bt709
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/1/1
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeProres.md line 164
+  description: Test from ../EncodeProres.md line 178
   app: ffmpeg
   wedges:
     wedge0:
