@@ -21,7 +21,7 @@ FROM        base AS build
 WORKDIR     /tmp/workdir
 
 ENV         FFMPEG_VERSION=9.1 \
-        AOM_VERSION=v3.12.1 \
+        AOM_VERSION=v3.15.3 \
         CHROMAPRINT_VERSION=1.5.0 \
         FDKAAC_VERSION=0.1.5 \
         FONTCONFIG_VERSION=2.12.4 \
@@ -36,14 +36,14 @@ ENV         FFMPEG_VERSION=9.1 \
         XCBPROTO_VERSION=1.13 \
         OGG_VERSION=1.3.2 \
         OPENCOREAMR_VERSION=0.1.5 \
-        OPUS_VERSION=1.5.2 \
-        OPENJPEG_VERSION=2.5.2 \
+        OPUS_VERSION=1.6.1 \
+        OPENJPEG_VERSION=2.5.4 \
         THEORA_VERSION=1.1.1 \
         VORBIS_VERSION=1.3.5 \
-        VPX_VERSION=1.8.0 \
+        VPX_VERSION=1.17.0 \
         WEBP_VERSION=1.4.0 \
-        X264_VERSION=20191217-2245-stable \
-        X265_VERSION=4.1 \
+        X264_VERSION=b35605ace3ddf7c1a5d67a2eb553f034aef41d55 \
+        X265_VERSION=4.2 \
         XAU_VERSION=1.0.9 \
         XORG_MACROS_VERSION=1.19.2 \
         XPROTO_VERSION=7.0.31 \
@@ -58,7 +58,7 @@ ENV         FFMPEG_VERSION=9.1 \
         LIBVMAF_VERSION=3.0.0 \
         OPENJPH_VERSION=0.21.5 \
         OPENAPV_VERSION=0.2.1.2 \
-        LIBZIMG_VERSION=3.0.5 \ 
+        LIBZIMG_VERSION=3.0.6 \ 
         VMAF_MODEL_DIR=/usr/share/vmaf/model \
         SRC=/usr/local
 
@@ -67,7 +67,7 @@ ARG         FRIBIDI_SHA256SUM="3fc96fa9473bd31dcb5500bdf1aa78b337ba13eb8c301e7c2
 ARG         LIBASS_SHA256SUM="8fadf294bf701300d4605e6f1d92929304187fca4b8d8a47889315526adbafd7 0.13.7.tar.gz"
 ARG         LIBVIDSTAB_SHA256SUM="14d2a053e56edad4f397be0cb3ef8eb1ec3150404ce99a426c4eb641861dc0bb v1.1.0.tar.gz"
 ARG         OGG_SHA256SUM="e19ee34711d7af328cb26287f4137e70630e7261b17cbe3cd41011d73a654692 libogg-1.3.2.tar.gz"
-ARG         OPUS_SHA256SUM="65c1d2f78b9f2fb20082c38cbe47c951ad5839345876e46941612ee87f9a7ce1 opus-1.5.2.tar.gz"
+ARG         OPUS_SHA256SUM="6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1  opus-1.6.1.tar.gz"
 ARG         THEORA_SHA256SUM="40952956c47811928d1e7922cda3bc1f427eb75680c3c37249c91e949054916b libtheora-1.1.1.tar.gz"
 ARG         VORBIS_SHA256SUM="6efbcecdd3e5dfbf090341b485da9d176eb250d893e3eb378c428a2db38301ce libvorbis-1.3.5.tar.gz"
 ARG         LIBBLURAY_SHA256SUM="a3dd452239b100dc9da0d01b30e1692693e2a332a7d29917bf84bb10ea7c0b42 libbluray-1.1.2.tar.bz2"
@@ -158,14 +158,14 @@ RUN    DIR=/tmp/nasm && \
 
 RUN \
         DIR=/tmp/aom && \
-        git clone --branch ${AOM_VERSION} --depth 1 https://aomedia.googlesource.com/aom ${DIR} ; \
-        cd ${DIR} ; \
-        rm -rf CMakeCache.txt CMakeFiles ; \
-        mkdir -p ./aom_build ; \
-        cd ./aom_build ; \
-        cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX="${PREFIX}" -DBUILD_SHARED_LIBS=1 ..; \
-        make ; \
-        make install ; \
+        git clone --branch ${AOM_VERSION} --depth 1 https://aomedia.googlesource.com/aom ${DIR} && \
+        cd ${DIR} && \
+        rm -rf CMakeCache.txt CMakeFiles && \
+        mkdir -p ./aom_build && \
+        cd ./aom_build && \
+        cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX="${PREFIX}" -DBUILD_SHARED_LIBS=1 -DENABLE_TESTS=0 -DENABLE_DOCS=0 .. && \
+        make && \
+        make install && \
         rm -rf ${DIR}
 
 ## opencore-amr https://sourceforge.net/projects/opencore-amr/
@@ -185,8 +185,8 @@ RUN \
         DIR=/tmp/x264 && \
         mkdir -p ${DIR} && \
         cd ${DIR} && \
-        curl -sL https://download.videolan.org/pub/videolan/x264/snapshots/x264-snapshot-${X264_VERSION}.tar.bz2 | \
-        tar -jx --strip-components=1 && \
+        git clone --branch stable https://code.videolan.org/videolan/x264.git . && \
+        git checkout ${X264_VERSION} && \
         ./configure --prefix="${PREFIX}" --enable-shared --enable-pic --disable-cli && \
         make && \
         make install && \
