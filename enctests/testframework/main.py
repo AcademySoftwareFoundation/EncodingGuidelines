@@ -29,6 +29,7 @@ from .utils import (
 
 from .utils.outputTemplate import processTemplate, outputSummaryIndex
 from .utils.versionChanges import outputVersionChanges
+from . import bitdepth_compare
 from . import ycbcr_compare
 from .stream_metadata import stream_metadata, build_info
 from .encoders.ffmpeg_encoder import CAPABILITIES
@@ -1001,6 +1002,29 @@ def ycbcr_test(source_clip, test_ref, testname, comparisontestinfo, source_path,
     enc_meta['results'].update(result)
 
 
+def bitdepth_test(test_ref, distorted, log_file_object):
+    """How many bits of precision the encode kept. Needs the bitdepth-steps source; see bitdepth_compare.py.
+
+    Results: effective_bits, distinct_levels (of 64 patches one 12-bit code apart), pix_fmt, bits, and
+    pix_fmt_as_requested: whether the file's pix_fmt is the wedge's -pix_fmt. FFmpeg silently picks another one
+    if the encoder lacks it. A wedge whose format decodes differently (ProRes 4444) gives expected_pix_fmt.
+    """
+    if not distorted.exists():
+        result = {'success': False, 'testresult': "No movie generated."}
+    else:
+        try:
+            result = bitdepth_compare.compare(distorted, FFMPEG_BIN, FFMPEG_BIN.replace("ffmpeg", "ffprobe"))
+        except Exception as e:
+            result = {'success': False, 'testresult': f"Unable to compare: {e!r}"}
+    enc_meta = get_test_metadata_dict(test_ref)
+    wedge = enc_meta['encode_arguments']
+    expected = wedge.get('expected_pix_fmt') or wedge.get('-pix_fmt')
+    if expected and 'pix_fmt' in result:
+        result['pix_fmt_as_requested'] = result['pix_fmt'] == expected
+    print(f"bitdepth result: {result}", file=log_file_object)
+    enc_meta['results'].update(result)
+
+
 def framework_commit():
     """The git commit of the test framework, with -dirty if it has uncommitted changes, or unknown."""
     try:
@@ -1239,6 +1263,8 @@ def run_tests(args, config_data, timeline):
                             vmaf3_compare(source_clip, test_ref, test_name, test, source_path, distorted, log_file_object)
                         elif testtype == "ycbcr":
                             ycbcr_test(source_clip, test_ref, test_name, test, source_path, distorted, log_file_object)
+                        elif testtype == "bitdepth":
+                            bitdepth_test(test_ref, distorted, log_file_object)
                         elif testtype == "idiff":
                             idiff_compare(source_clip, test_ref, test_name, test, source_path, distorted, log_file_object)
                         elif testtype == "yuvdiff":
