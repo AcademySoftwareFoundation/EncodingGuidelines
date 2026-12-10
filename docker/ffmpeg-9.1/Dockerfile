@@ -681,7 +681,11 @@ ENV         LD_LIBRARY_PATH=/usr/local/lib64:/usr/local/lib:/opt/rh/httpd24/root
         OCIO=ocio://studio-config-v1.0.0_aces-v1.3_ocio-v2.1 \
         VMAF_MODEL=${VMAF_MODEL_DIR}
 
-RUN python3 -m pip install OpenTimelineIO
+# Python modules the enctests framework needs. OpenImageIO goes in its own directory, because installing it
+# normally replaces the image's oiiotool with the wheel's.
+RUN python3 -m pip install OpenTimelineIO fileseq==2.1.2 && \
+    python3 -m pip install --no-deps --target /opt/pyoiio OpenImageIO==3.1.12.0 && \
+    echo /opt/pyoiio > "$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/pyoiio.pth"
 
 WORKDIR     /test
 # ENTRYPOINT  ["ffmpeg"]
