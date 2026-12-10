@@ -61,7 +61,7 @@ RELEASE_LIBAVUTIL = [
 ]
 
 # Wedge keys that are read by the test framework, not passed to ffmpeg.
-FRAMEWORK_KEYS = ('requires', 'known_issue')
+FRAMEWORK_KEYS = ('requires', 'known_issue', 'expected_pix_fmt')
 
 HARDWARE_SUFFIXES = ('_nvenc', '_videotoolbox', '_qsv', '_vaapi', '_amf', '_vulkan', '_mf', '_v4l2m2m', '_d3d12va')
 
