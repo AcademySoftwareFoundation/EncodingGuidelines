@@ -101,12 +101,16 @@ To help pick appropriate values with `-crf`, we ran the [Test Framework](enctest
 
 ### libx264 preset comparisons
 
-Below is a comparison of preset values at `-crf 25` (8-bit `yuv420p`, with `-x264-params keyint=15:no-deblock=1`; the wedges are named `crf_18`, but the config sets 25).
-You can encode with `-preset medium` or `-preset slow`; slower presets gain almost nothing.
+Below is a comparison of preset values at `-crf 18`, 10-bit 4:2:0, with the example command's settings, on three
+10-bit DPX Chimera clips and a 16-bit Sparks sequence (200 frames each, FFmpeg 9.0.2).
+You can encode with `-preset medium` or `-preset slow`; slower presets gain nothing at the same CRF. Fast, medium, slow
+and slower are within about 0.2 dB PSNR Y' of each other, and veryfast is 0.7 to 1.4 dB lower. `veryslow` and
+`placebo` make files 5-15% smaller but with 0.3 to 0.5 dB lower PSNR, at about 5-7 and 20-30 times the encoding time
+of `medium`.
 
 | ![](enctests/reference-results/h264-test-encode_time.png)  Preset values against encoding time. |
-| ![](enctests/reference-results/h264-test-filesize.png) Preset values against file size. File size varies very little between presets. |
-| ![](enctests/reference-results/h264-test-vmaf_harmonic_mean.png) Preset values against VMAF harmonic mean (quality). |
+| ![](enctests/reference-results/h264-test-filesize.png) Preset values against file size, which varies by up to about 20% between presets. |
+| ![](enctests/reference-results/h264-test-psnr_y_harmonic_mean.png) Preset values against PSNR Y' harmonic mean (quality). VMAF is not shown: it was 99.75 to 99.98 for every preset, too close to 100 to tell them apart. |
 
 ### H.264 Bitdepth
 
