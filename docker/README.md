@@ -38,6 +38,6 @@ This tries to rely on existing VFX containers, so OCIO is not rebuilt.
 
 ```
 cd ffmpeg-9.1
-docker build -t ffmpeg-9.1 .
+docker build -t ci-ffmpeg-9.1 .
 ./runme.sh
 ```
