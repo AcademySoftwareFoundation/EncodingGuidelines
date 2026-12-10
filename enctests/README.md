@@ -188,6 +188,14 @@ test_colorspace_yuv420p:
 `comparisontest` lists the checks run on each encode, in order. If it is left out, `vmaf` is used. The other
 types are `vmaf3`, `ffmpeg_psnr`, `identity`, `ycbcr`, `idiff`, `yuvdiff`, `frame_extract` and `assertresults`.
 
+To check how many bits of precision an encode really kept, use `bitdepth`. `pix_fmt` alone cannot show this:
+ProRes 4444 always decodes as 12-bit, even from the 10-bit `prores_ks` encoder. The source,
+`sourceimages/bitdepth-steps-16bit.png` (written by `bitdepth_steps.py`), has 64 grey patches one 12-bit code apart,
+and the test counts how many are still different. About 8, 10 and 12 bits give `effective_bits` of 8.3, 10.1 and 12.
+It also sets `pix_fmt_as_requested`: whether the file has the wedge's `-pix_fmt`, as FFmpeg silently picks another
+if the encoder lacks it. A wedge whose format decodes differently gives `expected_pix_fmt`.
+See `test_configs/bitdepth_precision_tests.yml`.
+
 For color accuracy, use `ycbcr`. It decodes the first frame of the encode at the stream's own pixel format, so
 FFmpeg does no color conversion, and compares it with the ideal conversion of the source RGB, worked out in
 numpy (see `testframework/ycbcr_compare.py`). RGB encodes are compared with the source RGB directly. Unlike

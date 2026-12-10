@@ -38,6 +38,7 @@ commands that give the right result on all of them.
 | [libswscale ignores the chroma location when converting to RGB](#ycbcr-to-rgb) | 9.0 and earlier | Stills from co-sited 4:2:2/4:2:0 (ProRes, DNxHR, H.264) come out with the color half a pixel to the right. Use `zscale`. |
 | [Untagged Y'CbCr is converted to RGB as BT.601](#ycbcr-to-rgb) | All | libswscale assumes BT.601; `zscale` refuses. Give the matrix explicitly. |
 | [Chroma location reaches the filter graph](#chroma-location-91) | 9.1 | `-chroma_sample_location`, and the file's chroma location when decoding, now steer libswscale. Untagged files are still taken as centered. |
+| [x264 and x265 may not encode the bit depth you ask for](#encoder-bit-depths) | Depends on how the library was built, not the FFmpeg version. x264 changed in build 153. | `--bit-depth=10`, needed for 10-bit before x264 build 153, now removes 8-bit. A single-depth x265 can write 12-bit when asked for 8, with no warning. |
 
 ## Recommended commands
 
@@ -424,6 +425,50 @@ the matrix and range (commits `02abeae2c7`, "fftools/ffmpeg: add chroma location
   ProRes and DNxHR, is still converted half a pixel off.
 
 `zscale` is unaffected.
+
+## x264 and x265 bit depths depend on the build {#encoder-bit-depths}
+
+This is not an FFmpeg change, but it has the same effect: one command, different output. Which bit depths
+`libx264` and `libx265` can encode is decided when the library is compiled.
+
+### x264: `--bit-depth` changed meaning in build 153
+
+| x264 build | `configure` default | `--bit-depth=10` |
+| :--- | :--- | :--- |
+| 152 and earlier | `--bit-depth=8` (one depth per library) | Needed for 10-bit, and removes 8-bit |
+| 153 and later | `--bit-depth=all` (8 and 10-bit in one library) | Only removes 8-bit |
+
+The change is x264 commit `71ed44c`, "Unify 8-bit and 10-bit CLI and libraries", merged on 24 December 2017.
+Build scripts written before it often still pass `--bit-depth=10` to get 10-bit support. With a current x264,
+remove it. A library built that way fails an 8-bit encode:
+
+```console
+x264 [error]: not compiled with 8 bit depth support
+```
+
+x264 has no 12-bit: asking for `yuv420p12le` gives 10-bit.
+
+### x265: one depth per build, unless the three are linked together
+
+x265 still compiles one bit depth at a time. For one library that does 8, 10 and 12-bit, build the 10 and 12-bit
+versions as static libraries and link them into the 8-bit one, as x265's `build/linux/multilib.sh` does.
+`docker/rocky-ffmpeg-9.1/Dockerfile` and `conan/recipes/libx265` (the `multilib` option) do this.
+
+A library built only for 12-bit (`-DHIGH_BIT_DEPTH=ON -DMAIN12=ON`) is worse than the x264 case, because the
+encode succeeds. With `-pix_fmt yuv420p` or `yuv420p10le` the file is `yuv420p12le`, FFmpeg prints no warning,
+and its output summary still shows the format you asked for.
+
+### Checking a build
+
+Read the pixel format from the file, not from the FFmpeg log:
+
+```console
+ffmpeg -f lavfi -i testsrc2=d=0.2 -c:v libx265 -pix_fmt yuv420p -y test.mp4
+ffprobe -v error -select_streams v -show_entries stream=pix_fmt -of csv=p=0 test.mp4
+```
+
+This should print `yuv420p`. Repeat for `yuv420p10le`, and for `libx264`. These results are from FFmpeg 9.1
+with x265 4.1 and a 2019 x264 snapshot.
 
 ## Relabelling a file
 

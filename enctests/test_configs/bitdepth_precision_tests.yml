@@ -1,0 +1,169 @@
+# How many bits each encode really keeps (testtype: bitdepth, see testframework/bitdepth_compare.py).
+# pix_fmt is not enough: ProRes 4444 decodes as 12-bit even from a 10-bit encoder.
+---
+test_bitdepth_precision_8:
+  name: bitdepth_8
+  description: Encodes that should keep 8 bits of precision
+  app: ffmpeg
+  suffix: .mkv
+  encoding_template: ffmpeg -y {input_args} -i "{source}" {encoding_args} -y "{outfile}"
+  sources:
+  - ../sourceimages/bitdepth-steps-16bit.png.yml
+  comparisontest:
+  - testtype: bitdepth
+  - testtype: assertresults
+    tests:
+    - assert: equal
+      value: pix_fmt_as_requested
+      equal: true
+    - assert: between
+      value: effective_bits
+      between:
+      - 7.5
+      - 8.5
+  wedges:
+    x264_8:
+      -c:v: libx264
+      -pix_fmt: yuv420p
+      -qp: 0
+      -vf: '"zscale=matrix=709:range=limited,setparams=color_primaries=bt709:color_trc=bt709"'
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: bt709
+    x265_8:
+      -c:v: libx265
+      -pix_fmt: yuv420p
+      -vf: '"zscale=matrix=709:range=limited,setparams=color_primaries=bt709:color_trc=bt709"'
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: bt709
+      -x265-params: lossless=1
+    vp9_8:
+      -c:v: libvpx-vp9
+      -pix_fmt: yuv420p
+      -lossless: 1
+      -vf: '"zscale=matrix=709:range=limited,setparams=color_primaries=bt709:color_trc=bt709"'
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: bt709
+---
+test_bitdepth_precision_10:
+  name: bitdepth_10
+  description: Encodes that should keep 10 bits of precision
+  app: ffmpeg
+  suffix: .mkv
+  encoding_template: ffmpeg -y {input_args} -i "{source}" {encoding_args} -y "{outfile}"
+  sources:
+  - ../sourceimages/bitdepth-steps-16bit.png.yml
+  comparisontest:
+  - testtype: bitdepth
+  - testtype: assertresults
+    tests:
+    - assert: equal
+      value: pix_fmt_as_requested
+      equal: true
+    - assert: between
+      value: effective_bits
+      between:
+      - 9.5
+      - 10.5
+  wedges:
+    x264_10:
+      -c:v: libx264
+      -pix_fmt: yuv420p10le
+      -qp: 0
+      -vf: '"zscale=matrix=709:range=limited,setparams=color_primaries=bt709:color_trc=bt709"'
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: bt709
+    x265_10:
+      -c:v: libx265
+      -pix_fmt: yuv420p10le
+      -vf: '"zscale=matrix=709:range=limited,setparams=color_primaries=bt709:color_trc=bt709"'
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: bt709
+      -x265-params: lossless=1
+    vp9_10:
+      -c:v: libvpx-vp9
+      -pix_fmt: yuv420p10le
+      -lossless: 1
+      -vf: '"zscale=matrix=709:range=limited,setparams=color_primaries=bt709:color_trc=bt709"'
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: bt709
+    prores_ks_4444:
+      -c:v: prores_ks
+      -pix_fmt: yuv444p10le
+      -vf: '"zscale=matrix=709:range=limited,setparams=color_primaries=bt709:color_trc=bt709"'
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: bt709
+      -profile:v: '4444'
+      -qscale:v: 1
+      expected_pix_fmt: yuv444p12le
+    prores_ks_4444_asked_12:
+      -c:v: prores_ks
+      -pix_fmt: yuv444p12le
+      -vf: '"zscale=matrix=709:range=limited,setparams=color_primaries=bt709:color_trc=bt709"'
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: bt709
+      -profile:v: '4444'
+      -qscale:v: 1
+---
+test_bitdepth_precision_12:
+  name: bitdepth_12
+  description: Encodes that should keep 12 bits of precision
+  app: ffmpeg
+  suffix: .mkv
+  encoding_template: ffmpeg -y {input_args} -i "{source}" {encoding_args} -y "{outfile}"
+  sources:
+  - ../sourceimages/bitdepth-steps-16bit.png.yml
+  comparisontest:
+  - testtype: bitdepth
+  - testtype: assertresults
+    tests:
+    - assert: equal
+      value: pix_fmt_as_requested
+      equal: true
+    - assert: between
+      value: effective_bits
+      between:
+      - 11.5
+      - 12.5
+  wedges:
+    ffv1_12:
+      -c:v: ffv1
+      -pix_fmt: yuv444p12le
+      -vf: '"zscale=matrix=709:range=limited,setparams=color_primaries=bt709:color_trc=bt709"'
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: bt709
+    x265_12:
+      -c:v: libx265
+      -pix_fmt: yuv420p12le
+      -vf: '"zscale=matrix=709:range=limited,setparams=color_primaries=bt709:color_trc=bt709"'
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: bt709
+      -x265-params: lossless=1
+    vp9_12:
+      -c:v: libvpx-vp9
+      -pix_fmt: yuv420p12le
+      -lossless: 1
+      -vf: '"zscale=matrix=709:range=limited,setparams=color_primaries=bt709:color_trc=bt709"'
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: bt709
