@@ -130,7 +130,9 @@ def ff(vf):
 
 
 def scale(flags):
-    vf = "scale={w}:{h}" + (f":flags={flags}" if flags else "") + ",format=rgb48be"
+    # Keep libswscale's output at 8-bit and let zscale expand it to 16-bit: asking scale for rgb48 makes libswscale
+    # do the 8 to 16-bit expansion too, with white at 65283 rather than 65535, which shifts every value.
+    vf = "scale={w}:{h}" + (f":flags={flags}" if flags else "") + ",format=rgb24,zscale,format=gbrp16le"
     return vf
 
 
@@ -527,7 +529,10 @@ def main():
     by_id = {e['id']: e for _, es in GROUPS for e in es}
     quarter = [s['id'] for s in hdr_sources if not s.get('listed_only')]
     display_group = ('Resizing the display image (after the view transform)', [
+        # The display images are 16-bit, so keep libswscale's output at 16-bit (no depth expansion), unlike the
+        # 8-bit SDR sources.
         dict(by_id['scale_bicubic'], only=quarter, label='scale, default (bicubic), on the display image',
+             command=ff("scale={w}:{h},format=rgb48be"),
              description="FFmpeg's default resize, on the display image that the view transform makes: the "
              "highlights have already been tone mapped, and the values are gamma-encoded."),
         dict(by_id['zscale_lanczos_linear'], only=quarter, label='zscale lanczos, display-linear light',
