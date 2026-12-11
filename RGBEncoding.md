@@ -2,6 +2,7 @@
 layout: default
 nav_order: 3.8
 title: RGB Encoding
+description: "Encoding RGB without converting to Y'CbCr: which codecs, encoders and bit depths support it, and which browsers show the right colors."
 parent: Encoding Overview
 ---
 

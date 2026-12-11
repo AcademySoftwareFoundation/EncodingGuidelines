@@ -1,0 +1,70 @@
+---
+layout: null
+permalink: /llms.txt
+# An index of the site for language models (https://llmstxt.org). The links and descriptions come from each page's
+# front matter, so new pages appear here by themselves.
+---
+{%- assign docs = site.pages | where_exp: "p", "p.title" | where_exp: "p", "p.description" -%}
+{%- assign overview = docs | where: "parent", "Encoding Overview" | sort: "nav_order" -%}
+{%- assign codecs = docs | where: "parent", "Codec Comparisons" | sort: "nav_order" -%}
+{%- assign versions = docs | where: "parent", "FFmpeg Version Changes" | sort: "nav_order" -%}
+{%- assign output = docs | where: "parent", "Test Output" | sort: "nav_order" -%}
+{%- assign siting = docs | where: "parent", "Chroma Siting Tests" | sort: "nav_order" -%}
+{%- assign framework = docs | where: "parent", "ORI Encoding Test Framework" | sort: "nav_order" -%}
+{%- assign start = "index.md,Quickstart.md,EncodingOverview.md,Encoding.md,FFmpegChanges.md" | split: "," -%}
+{%- assign indexes = "Testresults.md,enctests/README.md" | split: "," -%}
+{%- assign tests = output | concat: siting | concat: framework -%}
+# ORI Encoding Guidelines
+
+> Best practices from the Academy Software Foundation's Open Review Initiative for encoding VFX and animation review
+> movies with FFmpeg. The advice on color is based on measurements of several FFmpeg versions.
+
+Much FFmpeg advice found elsewhere, and earlier versions of this site, gives slightly wrong color. The main points:
+
+- Convert RGB to Y'CbCr with the `zscale` filter, not `scale`. `scale` (libswscale) puts white at 943 instead of 940 (10-bit, limited range) for 10-bit and higher sources, and centers 4:2:2 and 4:2:0 chroma that should be co-sited.
+- Always set the matrix in the filter. With no filter, FFmpeg before 7.1 converts untagged RGB with BT.601, even if `-colorspace bt709` is given.
+- Set primaries and transfer function with `setparams`. From FFmpeg 7.1, `-color_primaries` and `-color_trc` are ignored, and `-colorspace` converts the pixels instead of only tagging them.
+- Do not describe the input (`matrixin`, `rangein`) unless the source has no color tags.
+- Do the color management from scene-linear EXRs with OpenColorIO, in oiiotool, Nuke or FFmpeg's `ocio` filter (8.1 and later), before the Y'CbCr conversion.
+- `zscale` needs an FFmpeg built with zimg; check with `ffmpeg -filters | grep zscale`. The Encoding Cheatsheet has a fallback.
+
+The recommended SDR command, for an H.264 review movie from an image sequence that is already in display sRGB:
+
+```console
+ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -pix_fmt yuv420p10le \
+  -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1" \
+  -c:v libx264 -preset slower -crf 18 -movflags +faststart outputfile.mp4
+```
+
+Use `-pix_fmt yuv420p` (8-bit) if the file has to play in every browser.
+
+The Markdown source of a page is at https://raw.githubusercontent.com/AcademySoftwareFoundation/EncodingGuidelines/main/ followed by its path, with `.md` in place of `.html` (`index.md` for the home page).
+
+## Start here
+
+{% for name in start -%}
+{%- assign p = docs | where: "path", name | first -%}
+- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }}
+{% endfor %}
+## Pipeline and color
+
+{% for p in overview -%}
+- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }}
+{% endfor %}
+## Codecs
+
+{% for p in codecs -%}
+- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }}
+{% endfor %}
+## Optional
+
+{% for name in indexes -%}
+{%- assign p = docs | where: "path", name | first -%}
+- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }}
+{% endfor -%}
+{%- for p in versions -%}
+- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }}
+{% endfor -%}
+{%- for p in tests -%}
+- [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.description }}
+{% endfor -%}

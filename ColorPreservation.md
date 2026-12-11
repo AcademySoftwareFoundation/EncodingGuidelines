@@ -1,6 +1,7 @@
 ---
 layout: default
 title: RGB to Y'CbCr Conversion
+description: "Why FFmpeg shifts colors when converting RGB to Y'CbCr, how to convert correctly with zscale, and limited vs. full range."
 nav_order: 3
 parent: Encoding Overview
 

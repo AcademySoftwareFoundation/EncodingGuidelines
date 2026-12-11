@@ -2,6 +2,7 @@
 layout: default
 nav_order: 4.9
 title: OpenAPV Encoding
+description: "OpenAPV encoding in FFmpeg: commands, profile families, presets, QP and bitrate settings, benchmarks against other codecs, and playback."
 parent: Codec Comparisons
 ---
 # OpenAPV

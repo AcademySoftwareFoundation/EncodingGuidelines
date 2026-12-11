@@ -2,6 +2,7 @@
 layout: default
 nav_order: 3
 title: Encoding Overview
+description: "The steps from scene-linear EXRs to a correctly tagged review movie: color management, resizing, Y'CbCr conversion, encoding and metadata."
 has_children: true
 
 ---

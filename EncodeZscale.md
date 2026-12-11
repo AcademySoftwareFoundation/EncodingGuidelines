@@ -1,6 +1,7 @@
 ---
 layout: default
 title: FFmpeg zscale Filter
+description: "How to use FFmpeg's zscale filter for accurate RGB to Y'CbCr conversion: recommended commands, options, color tags, untagged sources and pitfalls."
 nav_order: 3.5
 parent: Encoding Overview
 ---

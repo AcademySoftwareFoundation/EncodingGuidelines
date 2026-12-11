@@ -2,6 +2,7 @@
 layout: default
 nav_order: 6.15
 title: Resizing in FFmpeg vs. oiiotool vs. Linear Light
+description: "Interactive comparison of shrinking 8-bit sRGB images with FFmpeg's scale and zscale and with oiiotool, in gamma-encoded and linear light."
 parent: Test Output
 ---
 

@@ -2,6 +2,7 @@
 layout: default
 nav_order: 7.2
 title: HDR Reference Source Test Media
+description: "The HDR source clips used for the encoding tests, and how to download and convert them."
 parent: ORI Encoding Test Framework
 ---
 

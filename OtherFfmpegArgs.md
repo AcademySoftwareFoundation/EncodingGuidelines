@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Useful FFmpeg Filters
+description: "FFmpeg recipes for adding audio, resizing, joining clips, stereo packing, and generating and comparing test images."
 nav_order: 7
 parent: Encoding Overview
 ---

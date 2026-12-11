@@ -2,6 +2,7 @@
 layout: default
 nav_order: 4.6
 title: VP9 Encoding
+description: "VP9 encoding with libvpx-vp9 in FFmpeg: recommended flags, CRF and speed comparisons, and browser support."
 parent: Codec Comparisons
 ---
 

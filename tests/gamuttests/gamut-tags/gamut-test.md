@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Gamut test
+description: "The same picture tagged with different color gamuts, to test which tags a viewer reads and whether it clips out-of-gamut colors."
 nav_order: 6.3
 parent: Test Output
 ---

@@ -2,6 +2,7 @@
 layout: default
 nav_order: 5.5
 title: HDR Encoding
+description: "Encoding HDR review movies with FFmpeg: PQ10, HDR10 and HLG commands, OCIO display transforms, chroma siting, and mastering display metadata."
 parent: Encoding Overview
 ---
 

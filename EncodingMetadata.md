@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Adding Metadata
+description: "Adding custom metadata to MKV, MXF, MP4 and MOV files with FFmpeg, reading it with ffprobe, and suggested attributes for VFX."
 nav_order: 6.5
 parent: Encoding Overview
 ---

@@ -1,6 +1,7 @@
 ---
 layout: default
 title: RGB to Y'CbCr Accuracy by Version
+description: "Measured RGB to Y'CbCr accuracy of FFmpeg's converters for each version, by bit depth and chroma subsampling."
 nav_order: 8.2
 parent: FFmpeg Version Changes
 ---

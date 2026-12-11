@@ -2,6 +2,7 @@
 layout: default
 nav_order: 6.2
 title: Color TRC Comparison for OSX
+description: "Comparison of color_trc transfer function tags on macOS, showing which ones are displayed with the wrong curve."
 parent: Test Output
 ---
 

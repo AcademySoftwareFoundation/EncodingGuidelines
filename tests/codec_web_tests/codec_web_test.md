@@ -2,6 +2,7 @@
 layout: default
 nav_order: 6.5
 title: Web Browser Codec Test Page
+description: "Test page that checks which H.264, HEVC, VP9 and AV1 formats your browser plays, and whether the colors are right."
 parent: Test Output
 ---
 

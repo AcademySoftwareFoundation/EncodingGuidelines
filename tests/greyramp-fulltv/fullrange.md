@@ -2,6 +2,7 @@
 layout: default
 nav_order: 6.1
 title: Full Range vs. Limited (TV) Range vs. Dithering
+description: "Interactive comparison of limited range, full range and zscale's dither modes for web review movies."
 parent: Test Output
 ---
 

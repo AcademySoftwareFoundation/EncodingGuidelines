@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Chroma Siting 4:2:2 Player Chart
+description: "A test chart that shows how a player reconstructs 4:2:2 chroma: co-sited, centered linear, centered bicubic or sample repeat."
 nav_order: 2
 parent: Chroma Siting Tests
 grand_parent: Test Output

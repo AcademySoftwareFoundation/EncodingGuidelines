@@ -2,6 +2,7 @@
 layout: default
 nav_order: 4.4
 title: DNxHD Encoding
+description: "DNxHR and DNxHD encoding in FFmpeg: profiles, resolutions, RGB support, and making OP1a and OP-Atom MXF files for Avid."
 parent: Codec Comparisons
 ---
 

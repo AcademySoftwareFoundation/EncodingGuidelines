@@ -2,6 +2,7 @@
 layout: default
 nav_order: 4.7
 title: JPEG 2000 HTJ2K Encoding
+description: "High-throughput JPEG 2000 (HTJ2K) encoding with OpenJPH and OpenImageIO, wrapping the frames in a movie with FFmpeg, and quality settings."
 parent: Codec Comparisons
 ---
 

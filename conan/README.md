@@ -2,6 +2,7 @@
 layout: default
 nav_order: 8.1
 title: Building FFmpeg with Conan
+description: "Building FFmpeg from source with Conan on macOS, Linux and Windows, including the OCIO filter and VMAF."
 parent: Encoding Overview
 ---
 

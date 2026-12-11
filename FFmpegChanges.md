@@ -1,6 +1,7 @@
 ---
 layout: default
 title: FFmpeg Version Changes
+description: "FFmpeg releases that changed the pixels or color tags of existing commands, including the 7.1 color flag changes, and recommended commands that avoid the problems."
 nav_order: 8
 ---
 

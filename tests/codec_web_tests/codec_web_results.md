@@ -2,6 +2,7 @@
 layout: default
 nav_order: 6.51
 title: Web Browser Codec Results
+description: "Which H.264, HEVC, VP9 and AV1 formats play correctly in Chrome, Edge, Firefox and Safari on Windows, macOS, Linux and iOS."
 parent: Test Output
 ---
 

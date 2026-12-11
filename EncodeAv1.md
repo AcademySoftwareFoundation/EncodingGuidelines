@@ -2,6 +2,7 @@
 layout: default
 nav_order: 4.5
 title: AV1 Encoding
+description: "AV1 encoding with libsvtav1, libaom-av1 and librav1e in FFmpeg: recommended commands, with CRF and speed comparisons."
 parent: Codec Comparisons
 ---
 

@@ -2,6 +2,7 @@
 layout: default
 nav_order: 6.08
 title: Bit Depth Analysis
+description: "How many distinct luminance levels each codec, profile and pixel format really keeps, measured for ProRes, DNxHD, H.264, HEVC, VP9 and AV1."
 parent: Test Output
 ---
 

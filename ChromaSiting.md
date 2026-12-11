@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Chroma Siting
+description: "Where 4:2:2 and 4:2:0 chroma samples should sit, which converters and players get it wrong, and how to set it with zscale."
 nav_order: 5.6
 parent: Encoding Overview
 ---

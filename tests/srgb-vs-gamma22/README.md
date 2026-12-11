@@ -2,6 +2,7 @@
 layout: default
 nav_order: 6.16
 title: Piecewise sRGB or Pure Gamma 2.2?
+description: "A test chart that shows whether a display or viewer uses the piecewise sRGB curve or a pure 2.2 gamma."
 parent: Test Output
 ---
 

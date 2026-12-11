@@ -2,6 +2,7 @@
 layout: default
 nav_order: 6.05
 title: YCrCB Conversion Tests
+description: "Interactive comparison of different ways to convert RGB to Y'CbCr with FFmpeg, on a chip chart and color bars, with the measured errors."
 parent: Test Output
 ---
 

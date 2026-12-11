@@ -2,6 +2,7 @@
 layout: default
 nav_order: 4
 title: Codec Comparisons
+description: "Which codec to use for web review, desktop review, editorial, delivery and HDR, with bit depths, browser support and benchmark comparisons."
 has_children: true
 
 ---

@@ -2,6 +2,7 @@
 layout: default
 nav_order: 4.8
 title: MJPEG Encoding
+description: "Motion JPEG encoding in FFmpeg: recommended flags, quality settings and chroma siting, and why other codecs are usually a better choice."
 parent: Codec Comparisons
 ---
 

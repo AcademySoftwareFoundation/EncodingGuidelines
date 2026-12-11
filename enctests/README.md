@@ -1,6 +1,7 @@
 ---
 layout: default
 title: ORI Encoding Test Framework
+description: "How to install, configure and run the Python framework that compares the quality and color accuracy of FFmpeg encoders."
 nav_order: 7
 has_children: true
 ---

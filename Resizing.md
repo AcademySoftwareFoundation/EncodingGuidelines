@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Downscaling
+description: "How to shrink images and video without changing brightness: linear-light resizing for SDR, log-space lanczos for scene-linear EXRs, with commands."
 nav_order: 4.5
 parent: Encoding Overview
 ---

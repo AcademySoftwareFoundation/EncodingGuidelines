@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Reading the Color Test Reports
+description: "How to read the numbers, error maps and level plots in the color test reports, with examples of common faults."
 nav_order: 1
 parent: ORI Encoding Test Framework
 ---
