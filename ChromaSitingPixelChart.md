@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Chroma Siting Pixel Charts
+description: "Small zoomable charts that show, pixel by pixel, how a player reconstructs chroma."
 nav_order: 3
 parent: Chroma Siting Tests
 grand_parent: Test Output

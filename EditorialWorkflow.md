@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Adding Timecode and Editorial Workflow
+description: "Adding start timecode and reel names to movies with FFmpeg, and preparing media for Avid Media Composer, including AAF creation."
 nav_order: 6
 parent: Encoding Overview
 ---

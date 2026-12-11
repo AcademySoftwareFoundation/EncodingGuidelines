@@ -1,6 +1,7 @@
 ---
 layout: default
 title: HDR Display Tests
+description: "Test pages for checking what a player or display does with HDR10 mastering display and MaxCLL/MaxFALL metadata."
 nav_order: 6.32
 parent: Test Output
 ---

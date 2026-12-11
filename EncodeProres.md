@@ -2,6 +2,7 @@
 layout: default
 nav_order: 4.3
 title: ProRes Encoding
+description: "ProRes encoding with prores_ks and prores_videotoolbox in FFmpeg: recommended commands, profiles, quality settings, and reading ProRes back to RGB."
 parent: Codec Comparisons
 ---
 

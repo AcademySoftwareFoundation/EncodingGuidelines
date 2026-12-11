@@ -2,6 +2,7 @@
 layout: default
 nav_order: 1.5
 title: Preparing Frames with oiiotool
+description: "Converting scene-linear EXRs to display-ready PNG or TIFF frames with oiiotool and OCIO before encoding, and tagging them with their color space."
 parent: Encoding Overview
 ---
 

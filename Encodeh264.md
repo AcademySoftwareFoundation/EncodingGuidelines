@@ -2,6 +2,7 @@
 layout: default
 nav_order: 4.1
 title: H.264 Encoding
+description: "H.264 encoding with libx264, VideoToolbox and NVENC in FFmpeg: recommended commands, CRF and preset comparisons, 10-bit and lossless."
 parent: Codec Comparisons
 ---
 

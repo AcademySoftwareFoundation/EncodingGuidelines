@@ -2,6 +2,7 @@
 layout: default
 nav_order: 2
 title: Encoding Cheatsheet
+description: "Tested FFmpeg commands for H.264 and ProRes review movies from image sequences or EXRs, with every flag explained."
 ---
 
 # Encoding Cheatsheet

@@ -1,6 +1,7 @@
 ---
 layout: default
 title: FFmpeg swscale Filter
+description: "Where FFmpeg's scale filter (libswscale) gets color conversion wrong, how to replace it with zscale, and which options to use if you need it."
 nav_order: 3.6
 parent: Encoding Overview
 ---

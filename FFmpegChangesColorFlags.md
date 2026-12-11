@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Color Flags by Version
+description: "Measured results for each FFmpeg version: which matrix and range the color flags and filters really use, and which tags end up in the file."
 nav_order: 8.1
 parent: FFmpeg Version Changes
 ---

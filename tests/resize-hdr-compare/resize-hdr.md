@@ -2,6 +2,7 @@
 layout: default
 nav_order: 6.16
 title: Resizing Scene-Linear EXRs
+description: "Interactive comparison of shrinking scene-linear EXRs with FFmpeg, oiiotool and Nuke, before and after the view transform."
 parent: Test Output
 ---
 

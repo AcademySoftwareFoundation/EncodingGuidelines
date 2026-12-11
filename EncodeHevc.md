@@ -2,6 +2,7 @@
 layout: default
 nav_order: 4.2
 title: HEVC/H.265 Encoding
+description: "HEVC/H.265 encoding with libx265, VideoToolbox and NVENC in FFmpeg: recommended commands, CRF and preset comparisons, browser playback."
 parent: Codec Comparisons
 ---
 

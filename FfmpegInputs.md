@@ -1,6 +1,7 @@
 ---
 layout: default
 title: FFmpeg Frame Sequences Specification
+description: "How to give FFmpeg an image sequence: printf and glob filename patterns, start frame, frame rate and looping."
 nav_order: 2
 parent: Encoding Overview
 

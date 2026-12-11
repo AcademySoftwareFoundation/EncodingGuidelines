@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Chroma Siting Tests
+description: "Detailed chroma siting measurements: player test files, results by converter, what each format records, and how it was tested."
 nav_order: 6.95
 parent: Test Output
 has_children: true

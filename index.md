@@ -2,6 +2,7 @@
 layout: default
 nav_order: 1
 title: Introduction
+description: "Best practices for encoding VFX and animation review movies with FFmpeg: common pitfalls, recent changes to the advice, and where to start."
 ---
 
 # ORI Video Encoding Guidelines

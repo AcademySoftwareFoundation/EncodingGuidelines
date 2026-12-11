@@ -2,6 +2,7 @@
 layout: default
 nav_order: 1
 title: Chroma Siting Check
+description: "Test files that show whether a player follows the chroma siting label: a flat field is right, the word WRONG is wrong."
 parent: Chroma Siting Tests
 grand_parent: Test Output
 ---

@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Color Metadata and Web Color Preservation
+description: "How browsers interpret the color primaries and transfer function tags in a movie, and which tags to use for web review."
 nav_order: 4
 parent: Encoding Overview
 ---

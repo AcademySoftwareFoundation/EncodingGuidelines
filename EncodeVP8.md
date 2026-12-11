@@ -2,6 +2,7 @@
 layout: default
 nav_order: 4.95
 title: VP8 Encoding
+description: "VP8 encoding with libvpx in FFmpeg: recommended flags, CRF and speed comparisons, and why VP9 is usually a better choice."
 parent: Codec Comparisons
 ---
 

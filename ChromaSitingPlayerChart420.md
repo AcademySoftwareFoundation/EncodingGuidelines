@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Chroma Siting 4:2:0 Player Chart
+description: "A test chart that shows where a player places 4:2:0 chroma, across and down, and whether it reads the file's label."
 nav_order: 0.5
 parent: Chroma Siting Tests
 grand_parent: Test Output

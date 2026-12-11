@@ -2,6 +2,7 @@
 layout: default
 nav_order: 6.18
 title: 10-Bit vs 8-Bit Signal Path & Encoding Test Chart
+description: "Test charts and movies that show whether a player, GPU and display path is really 10-bit or is cut down to 8-bit."
 parent: Test Output
 ---
 

@@ -1,6 +1,7 @@
 ---
 layout: default
 title: FFmpeg OCIO Filter
+description: "Using the OCIO filter in FFmpeg 8.1 and later to encode ACES EXRs directly to SDR or HDR movies, including resizing order and build notes."
 nav_order: 3.7
 parent: Encoding Overview
 ---

@@ -80,4 +80,15 @@ nav_external_links:
     opens_in_new_tab: true # set to true to open this link in a new tab - defaults to false
 plugins:
   - jekyll-seo-tag
+  - jekyll-sitemap
+# Templates, not pages: keep them out of sitemap.xml.
+defaults:
+  - scope:
+      path: "tests/codec_web_tests/web_compatibility_template.html"
+    values:
+      sitemap: false
+  - scope:
+      path: "tests/python/yuvcompare_template.html"
+    values:
+      sitemap: false
   

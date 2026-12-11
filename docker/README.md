@@ -2,6 +2,7 @@
 layout: default
 nav_order: 8
 title: Building FFMPEG in Docker
+description: "Building FFmpeg in Docker with the libraries needed to run the encoding test suite."
 parent: Encoding Overview
 ---
 
