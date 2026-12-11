@@ -74,19 +74,23 @@ This has a similar conform benefit (you can add or remove frames and the conform
 
 Tracking timecode for dailies may be too complex, but it is very useful for proxies of source camera files. Timecode alone is not enough, though: you also need the reel name, which typically maps closely to the original camera filename.
 
-For QuickTime, define the reel name with the `-metadata:s:v:0` flag:
+For QuickTime, define the reel name with the `-metadata:s:v:0` flag. MOV stores the reel name in the timecode
+(`tmcd`) track, so it is only written when you also set `-timecode`. MP4 does not store a reel name.
 
 ```console
 ffmpeg -f lavfi -i testsrc -t 1 -timecode 01:00:00:00 -metadata:s:v:0 reel_name=ABCD123 OUTPUT.mov
 ```
 
-For an Op1a MXF file, use the `-metadata` flag:
+For an MXF file (Op1a, or OpAtom with `-f mxf_opatom`), use the global `-metadata` flag; FFmpeg 4.0 and later write
+it as the source package name. Stream-level metadata (`-metadata:s:v:0`) is ignored for MXF.
 
 ```console
 ffmpeg -f lavfi -i testsrc -t 1 -timecode 01:00:00:00 -metadata reel_name=ABCD123 OUTPUT.mxf
 ```
 
-However, applications do not consistently support reel name metadata:
+However, applications do not consistently support reel name metadata. The table below comes from earlier testing
+by contributors and has not been re-checked against current application versions; an empty cell means the reel name
+was not read, or was not tested:
 
 <table>
   <tr>
@@ -155,7 +159,8 @@ For Resolve to import the reel name, change how the reel name is defined in the 
 
 ![Resolve Project Settings](sourceimages/ResolveProjectSettings.png)
 
-Media Composer is much more flexible if you wrap the MXF file in an AAF (see below).
+Media Composer is much more flexible if you put the media in an AAF (see below), which can also carry a tape name
+and other bin metadata.
 
 For examples of the conform workflow, see: [VFX Subclipping relink](https://www.youtube.com/watch?app=desktop&v=gbReqyofLLE).
 
@@ -166,8 +171,9 @@ For details on creating MXF files, see [OpAtom](EncodeDNXHD.html#op-atom-mxf) an
 
 The decision also depends on whether a single file should contain the audio, and whether you also want AAF files (see below).
 
-If Avid imports a media file with no timecode, it will default to 01:00:00:00.
-For this reason, use one of the timecode approaches above, and confirm with editorial which they prefer.
+FFmpeg's MXF muxer always writes a timecode: without `-timecode` it is 00:00:00:00. A MOV without `-timecode` has no
+timecode track, and Avid is reported to default such files to 01:00:00:00 (not tested here).
+For this reason, set the timecode with one of the approaches above, and confirm with editorial which they prefer.
 
 [OpAtom](EncodeDNXHD.html#op-atom-mxf) files are not imported directly into Avid. Instead:
 
@@ -181,18 +187,19 @@ There is also an associated folder, `/Users/Shared/AvidMediaComposer/Avid MediaF
 
 If you are tightly integrating your pipeline into an Avid workflow, you should check out [pyaaf2](https://github.com/markreidvfx/pyaaf2). In particular the [Embedding footage example](https://pyaaf.readthedocs.io/en/latest/quickstart.html#embedding-footage) which lets you specify the tape name, and the [OTIO To Multi AAF Transcode example](https://github.com/markreidvfx/otio_to_multi_aaf_alab_example) which uses OTIO and pyaaf2 to create an AAF file from an OTIO file, showing a fully conformed AAF.
 
-Ideally, an AAF should reference MXF files (like the example above), so Avid imports it without transcoding. A simple example is to convert all your clips to raw DNxHD files:
+Wrapping DNxHD essence in an AAF lets Avid import it without transcoding. A simple example is to convert all your
+clips to raw DNxHD files. A raw `.dnxhd` file holds only the video, with no metadata or timecode; the clip name and
+timecode come from the AAF script below.
 
 ```console
 ffmpeg -y -i <INPUTFILE> -pix_fmt yuv422p \
     -vf "zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=bt709" \
       -c:v dnxhd -profile:v dnxhr_sq \
-      -metadata project="MY PROJECT" \
-      -metadata material_package_name=$clip  -timecode 01:00:20:00 \
       $clip.dnxhd
 ```
 
-and then to wrap these resulting files in an AAF with:
+and then to embed these files in an AAF with the script below. It needs pyaaf2 (`pip install pyaaf2`), which is not
+part of this project's Python environment.
 
 ```python
 import aaf2
@@ -238,6 +245,10 @@ for filename in sys.argv[1:]:
     mob.import_dnxhd_essence(filename, edit_rate, tape_clip)
     # mob.import_audio_essence("sample.wav", edit_rate) #Modify if you have audio too.
 ```
+
+The script embeds the essence in the AAF (`import_dnxhd_essence`), so each AAF is self-contained rather than
+referencing an external MXF file. The tape name (`tape_name`) and start timecode (`start_time`) are hard-coded; set
+them per clip, for example from the camera reel name and the source timecode.
 
 In this simplistic example, we overwrite the Shot and Scene metadata columns, which should then show up in the bin when the resulting AAF files are dragged into it. For a more complex version of this see: [aaf_embed_media_tool](https://github.com/markreidvfx/pyaaf2/blob/main/examples/aaf_embed_media_tool.py).
 

@@ -183,7 +183,7 @@ ffmpeg -y -framerate 24 -start_number 2500 -i inputfile.%04d.png  -frames:v 100 
     outputfile.mxf
 ```
 
-These can be imported directly into Avid, although it will need to do some unpacking. For the fastest import you probably want to use OP-Atom (see below). If you want to import with a reel-name, wrapping the file in an AAF (see [AAF Creation](EditorialWorkflow.html#aaf-creation)) is the recommended approach.
+These can be imported directly into Avid, although it will need to do some unpacking. For the fastest import you probably want to use OP-Atom (see below). To set a reel name, add `-metadata reel_name=...` (FFmpeg 4.0 and later; see [Reel Name](EditorialWorkflow.html#reel-name)). For other bin metadata, put the media in an AAF (see [AAF Creation](EditorialWorkflow.html#aaf-creation)).
 
 ### OP-Atom MXF
 
@@ -226,7 +226,7 @@ ffmpeg -y -framerate 24 -i inputfile.%04d.png -frames:v 100 \
        outputfile.mxf
  ```
 
-Typically you will want "MY CLIP" to match the outputfile, but it's not necessary. FFmpeg writes `material_package_name` and the timecode, but it has no MXF field for other keys such as a project name: `-metadata project=...` is silently dropped (see [Adding Metadata](EncodingMetadata.html#mxf) for the `comment_` workaround). To get a reel name on the clip, wrap the MXF file in an AAF (see [AAF Creation](EditorialWorkflow.html#aaf-creation)) so the extra metadata is imported.
+Typically you will want "MY CLIP" to match the outputfile, but it's not necessary. FFmpeg writes `material_package_name` and the timecode, but it has no MXF field for other keys such as a project name: `-metadata project=...` is silently dropped (see [Adding Metadata](EncodingMetadata.html#mxf) for the `comment_` workaround). A reel name can be set with `-metadata reel_name=...` (FFmpeg 4.0 and later, also with `mxf_opatom`; see [Reel Name](EditorialWorkflow.html#reel-name)). For other bin metadata, put the media in an AAF (see [AAF Creation](EditorialWorkflow.html#aaf-creation)).
 
 See [Avid Media Composer Workflow](EditorialWorkflow.html#avid-media-composer-workflows) for other workflows such as AAF creation, and [John Warburton's blog post](https://johnwarburton.net/blog/?p=50731).
 

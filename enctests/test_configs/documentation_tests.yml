@@ -752,17 +752,24 @@ test_h264:
 test_vp9_rgb:
   name: test_vp9_rgb
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
+    - assert: stringmatch
+      value: color_space
+      string: gbr
+    - assert: stringmatch
+      value: colr
+      string: nclx 1/1/0 pc
     - assert: less
       value: p99_error_10bit
-      less: 3
+      less: 2.5
     - assert: less
       value: mean_error_10bit
-      less: 0.3
+      less: 0.2
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -772,7 +779,7 @@ test_vp9_rgb:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../RGBEncoding.md line 79
+  description: Test from ../RGBEncoding.md line 90
   app: ffmpeg
   wedges:
     wedge0:

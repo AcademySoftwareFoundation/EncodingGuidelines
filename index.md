@@ -48,7 +48,7 @@ Compare:
 
 <table>
 <TR><TD style='padding-top:0px; padding-bottom: 0px' >Original PNG Image</TD><TD style='padding-top:0px; padding-bottom: 0px'><IMG src="sourceimages/original-png.png" style='height:70px'/></TD><TD style='padding-top:0px; padding-bottom: 0px'></td></TR>
-<TR><TD style='padding-top:0px; padding-bottom: 0px'>Default FFmpeg conversion (before FFmpeg 7.1)</TD><TD style='padding-top:0px; padding-bottom: 0px'><img src="sourceimages/default-ffmpeg.png" style='height:70px'/> </td><td style='padding-top:0px; padding-bottom: 0px'> NOTE color shift compared to original</TD></TR>
+<TR><TD style='padding-top:0px; padding-bottom: 0px'>Default FFmpeg conversion (no <code>-colorspace</code>, or any version before 7.1)</TD><TD style='padding-top:0px; padding-bottom: 0px'><img src="sourceimages/default-ffmpeg.png" style='height:70px'/> </td><td style='padding-top:0px; padding-bottom: 0px'> NOTE color shift compared to original</TD></TR>
 <TR><TD style='padding-top:0px; padding-bottom: 0px'>Converting explicitly to BT.709 with zscale</TD><TD style='padding-top:0px; padding-bottom: 0px'><img src="sourceimages/zscale-example.png" style='height:70px'/> </td><td style='padding-top:0px; padding-bottom: 0px'> Should match original</TD></TR>
 </table>
 
@@ -67,8 +67,9 @@ The default FFmpeg conversion introduces a dramatic color shift, but with the ri
 
 These are the problems we see most often, each with the page that explains it:
 
-* **FFmpeg converts with the wrong matrix by default.** Before FFmpeg 7.1, untagged RGB images are converted with
-  BT.601, the shift shown above. See [RGB to Y'CbCr Conversion](ColorPreservation.html).
+* **FFmpeg converts with the wrong matrix by default.** Without a conversion filter, FFmpeg converts RGB to
+  Y'CbCr with BT.601, the shift shown above, unless you give `-colorspace bt709` (7.1 and later). Before 7.1,
+  `-colorspace` only tagged the file, so it said BT.709 but held BT.601. See [RGB to Y'CbCr Conversion](ColorPreservation.html).
 * **The `scale` filter (libswscale) gets 10-bit and higher white wrong**, putting it at 943 instead of 940, and
   centers the chroma. We recommend `zscale`; see [FFmpeg zscale Filter](EncodeZscale.html).
 * **The color flags changed meaning in FFmpeg 7.1.** `-color_primaries` and `-color_trc` are now ignored, and
