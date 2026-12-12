@@ -1,0 +1,147 @@
+test_nvencav1:
+    name: test_nvenc_av1_cq
+    description: variations of av1_nvenc cq and preset, for comparison with libaom
+    app: ffmpeg
+    comparisontest:
+    - testtype: vmaf3
+    - testtype: yuvdiff
+    suffix: .mp4
+    encoding_template: 'ffmpeg {input_args} -i "{source}" -frames:v {duration} {encoding_args} -y "{outfile}"'
+    sources:
+    #- sources/enc_sources/chimera_cars_srgb/chimera_cars_srgb.%05d.png.yml
+    - sources/enc_sources/chimera_coaster_srgb/chimera_coaster_srgb.%06d.png.yml
+    #- sources/enc_sources/chimera_fountains_srgb/chimera_fountains_srgb.%05d.png.yml
+    #- sources/hdr_sources/sparks_srgb/sparks_srgb.%05d.png.yml
+    wedges:
+        # NVENC AV1 (RTX 40 series and later) only supports 4:2:0, so unlike the
+        # libaom wedge (yuv422p10le) this uses yuv420p10le. Use a 4:2:0 libaom/svt-av1
+        # run for a like-for-like comparison.
+        p1_cq_16: &base_args
+            -c:v: av1_nvenc
+            -rc: vbr
+            -b:v: 0
+            -cq: 16
+            -preset: p1
+            -tune: hq
+            -pix_fmt: yuv420p10le
+            -sws_flags: spline+accurate_rnd+full_chroma_int
+            -vf: '"scale=in_range=full:in_color_matrix=bt709:out_range=tv:out_color_matrix=bt709"'
+            -color_range: 1
+            -colorspace: 1
+            -color_primaries: 1
+            -color_trc: 2
+
+        p1_cq_20:
+            << : *base_args
+            -cq: 20
+
+        p1_cq_25:
+            << : *base_args
+            -cq: 25
+
+        p1_cq_30:
+            << : *base_args
+            -cq: 30
+
+        p3_cq_16:
+            << : *base_args
+            -cq: 16
+            -preset: p3
+
+        p3_cq_20:
+            << : *base_args
+            -cq: 20
+            -preset: p3
+
+        p3_cq_25:
+            << : *base_args
+            -cq: 25
+            -preset: p3
+
+        p3_cq_30:
+            << : *base_args
+            -cq: 30
+            -preset: p3
+
+        p5_cq_16:
+            << : *base_args
+            -cq: 16
+            -preset: p5
+
+        p5_cq_20:
+            << : *base_args
+            -cq: 20
+            -preset: p5
+
+        p5_cq_25:
+            << : *base_args
+            -cq: 25
+            -preset: p5
+
+        p5_cq_30:
+            << : *base_args
+            -cq: 30
+            -preset: p5
+
+        p7_cq_16:
+            << : *base_args
+            -cq: 16
+            -preset: p7
+
+        p7_cq_20:
+            << : *base_args
+            -cq: 20
+            -preset: p7
+
+        p7_cq_25:
+            << : *base_args
+            -cq: 25
+            -preset: p7
+
+        p7_cq_30:
+            << : *base_args
+            -cq: 30
+            -preset: p7
+---
+
+reports:
+    graphs:
+    - args:
+        color: -preset
+        height: 400
+        x: -cq
+        y: psnr_y_harmonic_mean
+        markers: True
+      name: psnr_y_harmonic_mean.png
+      sortby: -cq
+    - args:
+        color: -preset
+        height: 400
+        x: -cq
+        y: vmaf_harmonic_mean
+        markers: True
+      name: vmaf_harmonic_mean.png
+      sortby: -cq
+    - args:
+        color: -preset
+        height: 400
+        x: -cq
+        y: encode_time
+        markers: True
+      name: encode_time.png
+      sortby: -cq
+    - args:
+        color: -preset
+        height: 400
+        x: -cq
+        y: filesize
+        markers: True
+      name: filesize.png
+      sortby: -cq
+    name: nvencav1-cq-test
+    title: AV1 NVENC CQ vs. Preset Comparison
+    description: This is a comparison of different constant-quality (-cq) values against NVENC presets (p1 fastest to p7 slowest) for the NVIDIA hardware av1_nvenc encoder. It is intended as a comparison against the libaom av1 encoder (see the libaom CRF vs. cpu-used test). Note that NVENC AV1 only supports 4:2:0, and the -cq scale is not the same as libaom's -crf, so compare points of equal quality (VMAF) and file size rather than equal numeric values.
+    directory: nvencav1-cq-encode
+    templatefile:
+    - basicvmafimagecompare.html.jinja
+    - compare.html.jinja

@@ -368,6 +368,17 @@ model=path={vmaf_model}:n_threads=4\" \
     enc_meta = get_test_metadata_dict(test_ref)
     enc_meta['results'].update(results)
 
+def _escape_libvmaf_path(path, backslashes):
+    """Escape the drive colon of a Windows path for use inside a libvmaf filter option.
+
+    The command line goes through shlex.split (halves backslash pairs) before ffmpeg sees it.
+    log_path then needs 2 backslashes (filtergraph + option list unescape) and the model path
+    7 (libvmaf also parses it), so 3 and 13 are written here. No-op on other platforms."""
+    if sys.platform not in ('win32', 'win') or len(path) < 2 or path[1] != ':':
+        return path
+    return path[0] + '\\' * backslashes + path[1:]
+
+
 def vmaf3_compare(source_clip, test_ref, testname, comparisontestinfo, source_path, distorted, log_file_object):
     """
     Compare the sourceclip to the test_ref using vmaf. This is slightly different to the vmaf_compare
@@ -421,10 +432,10 @@ model=path={vmaf_model}:n_threads=6\" \
     cmd = vmaf_cmd.format(
         ffmpeg_bin=FFMPEG_BIN,
         reference=reference.replace("\\", "/"),
-        compare_log=str(compare_log),
+        compare_log=_escape_libvmaf_path(compare_log.as_posix(), 3),
         distorted=distorted.as_posix(),
         duration=source_meta.get('duration'),
-        vmaf_model=get_nearest_model(int(source_meta.get('width', 1920)))
+        vmaf_model=_escape_libvmaf_path(get_nearest_model(int(source_meta.get('width', 1920))), 13)
     )
     print(f'VMAF command: {cmd}', file=log_file_object)
     log_file_object.flush() # Need to flush it to make sure its before the subprocess logging.
