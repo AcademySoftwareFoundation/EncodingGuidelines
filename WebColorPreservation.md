@@ -28,7 +28,8 @@ parent: Encoding Overview
 > **In short:** for web review, tag the file as BT.709 primaries, BT.709 matrix, limited range and the sRGB transfer
 > function (`iec61966-2-1`). Set primaries and transfer with `setparams` in the filter chain, as in the
 > [Encoding Cheatsheet](Quickstart.html), because from FFmpeg 7.1 `-color_primaries` and `-color_trc` are ignored.
-> Browsers do not support a gamma of 2.4 (BT.1886); see the [Summary](#summary).
+> Browsers do not support a gamma of 2.4 (BT.1886), and H.273 has no code for a pure 2.4 power curve; see the
+> [Summary](#summary).
 
 Metadata flags tell the player what color space the media is in, so it can interpret it correctly for playback. We recommend adding the tags, particularly for review in a web browser, but there are many gotchas.
 
@@ -49,13 +50,16 @@ For a detailed breakdown of which browsers support which flags, see [Color fidel
 
 ## Transfer function tests (color_trc flag)
 
-This is setting the transfer function, which is typically going to be related to the gamma of the display. There are a number of existing gamma profiles, e.g. bt709 or sRGB, as well as gamma 2.2 and 2.8. bt709 is rather useless, so we recommend sRGB as the default.
+This is setting the transfer function, which is typically going to be related to the gamma of the display. The test
+files below were made with the `-color_trc` flag on an FFmpeg older than 7.1; from 7.1, set the transfer with
+`setparams=color_trc=...` instead. The browser results are from screenshots taken in 2022 (in `browsercompare/`), with
+no browser versions recorded. There are a number of existing gamma profiles, e.g. bt709 or sRGB, as well as gamma 2.2 and 2.8. bt709 is rather useless, so we recommend sRGB as the default.
 
 For more details see the [Color-TRC Comparison for OSX](tests/greyramp-osx/compare.html).
 
 ### sRGB
 
-Using the `-color_trc iec61966-2-1` flag (the sRGB spec is defined as [iec61966-2-1](https://en.wikipedia.org/wiki/SRGB) ). This appears to be the most reliable one, working across all machines and browsers that support it. It's a shame that the flag has to be so cryptic.
+Tagged `iec61966-2-1` (the sRGB spec is defined as [iec61966-2-1](https://en.wikipedia.org/wiki/SRGB)). This appears to be the most reliable one: it worked in Chrome, Firefox and Safari on macOS and in Chrome on Windows (2022). It's a shame that the flag has to be so cryptic.
 
 <table class='compare'>
 <TR><TD><img width=400 src="tests/greyramp-osx/greyscale-srgb.png"/></TD><TD>Source sRGB PNG</TD></TR>
@@ -64,7 +68,7 @@ Using the `-color_trc iec61966-2-1` flag (the sRGB spec is defined as [iec61966-
 
 ### bt709
 
-Using the `-color_trc bt709` flag (AKA rec709). This is often the default tag, but produces the most confusing results. On Chrome this will actually match sRGB, but on Safari it will match the camera bt709 parameters, which roughly match gamma 1.95. NOTE: there is no support at all for BT.1886, which is what we would conventionally use for the TV gamma of 2.4. The closest you can get is QuickTime on macOS. See [Apple QuickTime gamma](#apple-quicktime-gamma-and-bt1886) for the workaround.
+Tagged `bt709` (AKA rec709). This produces the most confusing results. Chrome on Windows treats it as sRGB, but on macOS (Safari, and Chrome in our 2022 test) it follows the camera BT.709 curve, which roughly matches gamma 1.95. NOTE: browsers have no support at all for BT.1886, which is what we would conventionally use for the TV gamma of 2.4. The closest you can get is QuickTime on macOS. See [Apple QuickTime gamma](#apple-quicktime-gamma-and-bt1886) for the workaround.
 
 <table  class='compare'>
 <TR><TD><video width=400><source src="tests/greyramp-osx/greyscale-rec709.mp4"></video></TD><TD>This is the bt709 mp4.</TD></TR>
@@ -80,7 +84,7 @@ Screenshots
 
 ### Gamma 2.2
 
-Using the `-color_trc gamma22` flag. This does not work correctly on Safari.
+Tagged `gamma22`. This does not work correctly on macOS (Safari and Chrome, 2022); in Chrome on Windows it looked roughly right.
 
 <table class='compare'>
 <TR><TD><img width=400 src="tests/greyramp-osx/greyscale-g22.png"/></TD><TD>Source gamma 2.2 PNG</TD></TR>
@@ -89,7 +93,7 @@ Using the `-color_trc gamma22` flag. This does not work correctly on Safari.
 
 ### Gamma linear
 
-Using the `-color_trc linear` flag. This is unlikely to ever be used for video, but it does make a good test that something is working.
+Tagged `linear`. This is unlikely to ever be used for video, but it does make a good test that something is working.
 
 <table class='compare'>
 <TR><TD><img width=400 src="tests/greyramp-osx/greyscale-lin.png"/></TD><TD>Source linear PNG</TD></TR>
@@ -98,16 +102,24 @@ Using the `-color_trc linear` flag. This is unlikely to ever be used for video, 
 
 ### Apple Quicktime Gamma and bt1886
 
-Apple has a workaround for QuickTime files that lets you set the gamma explicitly. Adding the flags
-`-color_trc unknown -movflags write_colr+write_gama -mov_gamma 2.4` would correctly set the gamma of the media to bt1886 on Apple hardware. You can use the same flags for any other gamma. NOTE: you need `-color_trc unknown` so that it falls back on the `-mov_gamma` value.
+Apple has a workaround for QuickTime files that lets you set the gamma explicitly: a `gama` atom, written with
+`-movflags write_colr+write_gama -mov_gamma 2.4`. In Safari on macOS (2022) this gave the gamma 2.4 of BT.1886. You
+can use the same flags for any other gamma.
+
+Set the transfer to unknown in the filter chain, with `setparams=...:color_trc=unknown`, so that the `colr` atom gives
+no transfer function and the player uses the gamma instead. FFmpeg writes the `gama` atom whatever the transfer is, but
+with a known transfer in `colr`, that is presumably what macOS uses (not measured). From FFmpeg 7.1 the
+`-color_trc unknown` flag is ignored, and the source's transfer is passed through: from a PNG with an sRGB chunk, that
+is sRGB (13). `+write_colr` is needed here because the transfer is unspecified; without it, no `colr` is written.
 
 <!---
 name: test_movgama
 sources: 
-- sourceimages/smptehdbars_8.png.yml
+- sourceimages/smptehdbars_10.dpx.yml
+- sourceimages/chip-chart-1080-16bit-noicc.png.yml
 comparisontest:
    - testtype: ycbcr
-     # Limits (10-bit code values): just above the zscale result for this command on both test charts, FFmpeg 6.0 and 9.0, 2026-10-26. The same command with scale, or with no filter, fails white_error.
+     # Limits (10-bit code values): above the zscale result for this command (8-bit output): white -0.04/-0.08, mean 0.008/0.17, p99 0/4 on the 10-bit bars and 16-bit chip chart (FFmpeg 9.1; passes on 6.1.6, 9.0.2 and 9.1, 2026-12-09). The same command with scale fails white_error (3.96/2.2) and mean_error (0.64/0.96).
    - testtype: assertresults
      tests:
      - assert: between
@@ -115,16 +127,19 @@ comparisontest:
        between: [-1.5, 1.5]
      - assert: less
        value: p99_error_10bit
-       less: 10
+       less: 6
      - assert: less
        value: mean_error_10bit
-       less: 0.6
+       less: 0.3
      - assert: stringmatch
        value: color_primaries
        string: bt709
      - assert: stringmatch
        value: color_transfer
        string: unknown
+     - assert: stringmatch
+       value: colr
+       string: nclc 1/2/1
 -->
 ```console
 ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png \
@@ -136,7 +151,7 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png \
 
 ### Summary
 
-We recommend tagging the transfer function as sRGB (`iec61966-2-1`). If you need a gamma of 2.4 (BT.1886), which browsers do not support, the [`-mov_gamma` workaround](#apple-quicktime-gamma-and-bt1886) above gives it on Apple hardware; otherwise leave the transfer function as `unknown` and make sure your monitor is set correctly.
+We recommend tagging the transfer function as sRGB (`iec61966-2-1`). If you need a gamma of 2.4 (BT.1886), which browsers do not support, the [`-mov_gamma` workaround](#apple-quicktime-gamma-and-bt1886) above gives it on Apple hardware; otherwise tag the transfer function as unknown with `setparams=color_trc=unknown` and make sure your monitor is set correctly.
 
 ## Gamut colorprimaries
 
@@ -152,7 +167,10 @@ Normally web browsers use the bt709 color gamut (which is different from the bt7
 <TR><TD><img width='316' src="browsercompare/gamut-displayp3-raw.png"/></TD><TD>What the image should look like if you have a display-p3 monitor.</TD></TR>
 </table>
 
-Chrome on Windows, and Safari and Chrome on iOS will always assume the display is sRGB. In theory [chrome://flags/#force-color-profile](chrome://flags/#force-color-profile) should give you some settings for this, but it seems to be ignored.
+In our 2022 tests, Chrome on Windows, and Safari and Chrome on iOS, appeared to assume the display is sRGB. This has
+not been re-tested: current iPhones and iPads with P3 screens may well show P3. In theory the Chrome setting
+`chrome://flags/#force-color-profile` (paste it into the address bar) should give you some control over this, but it
+seemed to be ignored.
 
 ## Web Review Testing<a name="webreview"></a>
 

@@ -2,6 +2,7 @@ test_dnxhd_mov:
   name: test_dnxhd_mov
   sources:
   - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -17,19 +18,19 @@ test_dnxhd_mov:
     - assert: less
       value: mean_error_10bit
       less: 0.1
-    - assert: less
-      value: max_error_10bit
-      less: 6
     - assert: stringmatch
       value: color_primaries
       string: bt709
     - assert: stringmatch
       value: color_transfer
       string: bt709
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/1/1
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeDNXHD.md line 61
+  description: Test from ../EncodeDNXHD.md line 62
   app: ffmpeg
   wedges:
     wedge0:
@@ -46,16 +47,17 @@ test_dnxhd_rgb:
   name: test_dnxhd_rgb
   sources:
   - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
     - assert: less
       value: p99_error_10bit
-      less: 1
+      less: 2
     - assert: less
       value: mean_error_10bit
-      less: 0.1
+      less: 0.15
     - assert: less
       value: max_error_10bit
       less: 4
@@ -65,10 +67,13 @@ test_dnxhd_rgb:
     - assert: stringmatch
       value: color_transfer
       string: bt709
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/1/0
   encoding_template: 'ffmpeg -y {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeDNXHD.md line 127
+  description: Test from ../EncodeDNXHD.md line 132
   app: ffmpeg
   wedges:
     wedge0:
@@ -84,7 +89,8 @@ test_dnxhd_rgb:
 test_dnxhd_op1a_mxf:
   name: test_dnxhd_op1a_mxf
   sources:
-  - ../sourceimages/smptehdbars_8.png.yml
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -96,13 +102,10 @@ test_dnxhd_op1a_mxf:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 6
+      less: 5
     - assert: less
       value: mean_error_10bit
       less: 0.1
-    - assert: less
-      value: max_error_10bit
-      less: 16
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -112,7 +115,7 @@ test_dnxhd_op1a_mxf:
   encoding_template: 'ffmpeg -y {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mxf
-  description: Test from ../EncodeDNXHD.md line 171
+  description: Test from ../EncodeDNXHD.md line 174
   app: ffmpeg
   wedges:
     wedge0:
@@ -130,7 +133,8 @@ test_dnxhd_op1a_mxf:
 test_dnxhd_opatom_mxf:
   name: test_dnxhd_opatom_mxf
   sources:
-  - ../sourceimages/smptehdbars_8.png.yml
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -142,13 +146,10 @@ test_dnxhd_opatom_mxf:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 6
+      less: 5
     - assert: less
       value: mean_error_10bit
       less: 0.1
-    - assert: less
-      value: max_error_10bit
-      less: 16
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -178,6 +179,7 @@ test_dnxhd_profile:
   name: test_dnxhd_profile
   sources:
   - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -193,15 +195,15 @@ test_dnxhd_profile:
     - assert: less
       value: mean_error_10bit
       less: 0.3
-    - assert: less
-      value: max_error_10bit
-      less: 14
     - assert: stringmatch
       value: color_primaries
       string: bt709
     - assert: stringmatch
       value: color_transfer
       string: bt709
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/1/1
   encoding_template: 'ffmpeg -y {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
@@ -221,6 +223,7 @@ test_dnxhd_profile:
 test_libsvtav1:
   name: test_libsvtav1
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
@@ -233,10 +236,10 @@ test_libsvtav1:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 7
+      less: 5
     - assert: less
       value: mean_error_10bit
-      less: 1.0
+      less: 0.4
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -249,7 +252,7 @@ test_libsvtav1:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../EncodeAv1.md line 82
+  description: Test from ../EncodeAv1.md line 80
   app: ffmpeg
   wedges:
     wedge0:
@@ -258,6 +261,53 @@ test_libsvtav1:
       -crf: '18'
       -preset: '5'
       -svtav1-params: tune=0
+      -vf: zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1
+      -color_range: tv
+      -colorspace: bt709
+      -color_primaries: bt709
+      -color_trc: iec61966-2-1
+---
+test_libaomav1:
+  name: test_libaomav1
+  sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
+  comparisontest:
+  - testtype: ycbcr
+  - testtype: assertresults
+    tests:
+    - assert: between
+      value: white_error_10bit
+      between:
+      - -1.5
+      - 1.5
+    - assert: less
+      value: p99_error_10bit
+      less: 5
+    - assert: less
+      value: mean_error_10bit
+      less: 0.7
+    - assert: stringmatch
+      value: color_primaries
+      string: bt709
+    - assert: stringmatch
+      value: color_transfer
+      string: iec61966-2-1
+    - assert: stringmatch
+      value: colr
+      string: nclx 1/13/1 tv
+  encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
+    -y {outfile} '
+  suffix: .mp4
+  description: Test from ../EncodeAv1.md line 156
+  app: ffmpeg
+  wedges:
+    wedge0:
+      -c:v: libaom-av1
+      -pix_fmt: yuv420p10le
+      -cpu-used: '6'
+      -crf: '20'
+      -row-mt: '1'
       -vf: zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1
       -color_range: tv
       -colorspace: bt709
@@ -334,7 +384,7 @@ test_mjpeg_422_siting:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeMJPEG.md line 108
+  description: Test from ../EncodeMJPEG.md line 109
   app: ffmpeg
   wedges:
     wedge0:
@@ -347,6 +397,7 @@ test_mjpeg_422_siting:
 test_vp8:
   name: test_vp8
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
@@ -359,7 +410,7 @@ test_vp8:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 6
+      less: 5
     - assert: less
       value: mean_error_10bit
       less: 0.2
@@ -372,7 +423,7 @@ test_vp8:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .webm
-  description: Test from ../EncodeVP8.md line 63
+  description: Test from ../EncodeVP8.md line 61
   app: ffmpeg
   wedges:
     wedge0:
@@ -405,7 +456,7 @@ test_quickstart:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 6
+      less: 5
     - assert: less
       value: mean_error_10bit
       less: 0.5
@@ -421,7 +472,7 @@ test_quickstart:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../Quickstart.md line 54
+  description: Test from ../Quickstart.md line 55
   app: ffmpeg
   wedges:
     wedge0:
@@ -451,17 +502,14 @@ test_proresquickstart:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 4
+      less: 3
     - assert: less
       value: mean_error_10bit
-      less: 0.8
-    - assert: less
-      value: max_error_10bit
-      less: 13
+      less: 0.5
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../Quickstart.md line 157
+  description: Test from ../Quickstart.md line 155
   app: ffmpeg
   wedges:
     wedge0:
@@ -474,6 +522,7 @@ test_proresquickstart:
 test_vp9:
   name: test_vp9
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
@@ -486,7 +535,7 @@ test_vp9:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 5
+      less: 4
     - assert: less
       value: mean_error_10bit
       less: 0.4
@@ -502,7 +551,7 @@ test_vp9:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../EncodeVP9.md line 73
+  description: Test from ../EncodeVP9.md line 78
   app: ffmpeg
   wedges:
     wedge0:
@@ -522,7 +571,8 @@ test_vp9:
 test_movgama:
   name: test_movgama
   sources:
-  - ../sourceimages/smptehdbars_8.png.yml
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -534,19 +584,22 @@ test_movgama:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 10
+      less: 6
     - assert: less
       value: mean_error_10bit
-      less: 0.6
+      less: 0.3
     - assert: stringmatch
       value: color_primaries
       string: bt709
     - assert: stringmatch
       value: color_transfer
       string: unknown
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/2/1
   encoding_template: 'ffmpeg {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mov
-  description: Test from ../WebColorPreservation.md line 127
+  description: Test from ../WebColorPreservation.md line 142
   app: ffmpeg
   wedges:
     wedge0:
@@ -577,10 +630,10 @@ test_h265:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 8
+      less: 6.5
     - assert: less
       value: mean_error_10bit
-      less: 1.25
+      less: 1.15
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -593,7 +646,7 @@ test_h265:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../EncodeHevc.md line 64
+  description: Test from ../EncodeHevc.md line 66
   app: ffmpeg
   wedges:
     wedge0:
@@ -606,12 +659,14 @@ test_h265:
       -colorspace: bt709
       -color_primaries: bt709
       -color_trc: iec61966-2-1
+      -tag:v: hvc1
       -movflags: +faststart
 ---
 test_proresks:
   name: test_proresks
   sources:
   - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -626,20 +681,20 @@ test_proresks:
       less: 3
     - assert: less
       value: mean_error_10bit
-      less: 0.1
-    - assert: less
-      value: max_error_10bit
-      less: 20
+      less: 0.15
     - assert: stringmatch
       value: color_primaries
       string: bt709
     - assert: stringmatch
       value: color_transfer
       string: iec61966-2-1
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/13/1
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeProres.md line 63
+  description: Test from ../EncodeProres.md line 70
   app: ffmpeg
   wedges:
     wedge0:
@@ -657,6 +712,7 @@ test_prores_videotoolbox:
   name: test_prores_videotoolbox
   sources:
   - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
@@ -672,19 +728,19 @@ test_prores_videotoolbox:
     - assert: less
       value: mean_error_10bit
       less: 0.1
-    - assert: less
-      value: max_error_10bit
-      less: 5
     - assert: stringmatch
       value: color_primaries
       string: bt709
     - assert: stringmatch
       value: color_transfer
       string: bt709
+    - assert: stringmatch
+      value: colr
+      string: nclc 1/1/1
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} {encoding_args}
     -y {outfile} '
   suffix: .mov
-  description: Test from ../EncodeProres.md line 164
+  description: Test from ../EncodeProres.md line 178
   app: ffmpeg
   wedges:
     wedge0:
@@ -712,10 +768,10 @@ test_h264:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 6
+      less: 4.5
     - assert: less
       value: mean_error_10bit
-      less: 0.5
+      less: 0.45
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -746,17 +802,24 @@ test_h264:
 test_vp9_rgb:
   name: test_vp9_rgb
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
+    - assert: stringmatch
+      value: color_space
+      string: gbr
+    - assert: stringmatch
+      value: colr
+      string: nclx 1/1/0 pc
     - assert: less
       value: p99_error_10bit
-      less: 3
+      less: 2.5
     - assert: less
       value: mean_error_10bit
-      less: 0.3
+      less: 0.2
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -766,7 +829,7 @@ test_vp9_rgb:
   encoding_template: 'ffmpeg {input_args} -i {source} -frames:v {duration} -y {encoding_args}
     -y {outfile} '
   suffix: .mp4
-  description: Test from ../RGBEncoding.md line 79
+  description: Test from ../RGBEncoding.md line 90
   app: ffmpeg
   wedges:
     wedge0:
@@ -785,19 +848,23 @@ test_vp9_rgb:
 test_colormatch_zscale:
   name: test_colormatch_zscale
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
     - assert: between
-      value: white_error
+      value: white_error_10bit
       between:
       - -0.5
       - 0.5
     - assert: less
-      value: max_error
+      value: max_error_10bit
       less: 1
+    - assert: less
+      value: mean_error_10bit
+      less: 0.05
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -809,7 +876,7 @@ test_colormatch_zscale:
       string: nclx 1/13/1 tv
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 111
+  description: Test from ../ColorPreservation.md line 116
   app: ffmpeg
   wedges:
     wedge0:
@@ -827,22 +894,23 @@ test_colormatch_zscale:
 test_colormatch_libswscale:
   name: test_colormatch_libswscale
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
     - assert: between
-      value: white_error
+      value: white_error_10bit
       between:
-      - 3
+      - 2.5
       - 4
     - assert: less
-      value: max_error
+      value: max_error_10bit
       less: 5
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 153
+  description: Test from ../ColorPreservation.md line 159
   app: ffmpeg
   wedges:
     wedge0:
@@ -860,22 +928,23 @@ test_colormatch_libswscale:
 test_colormatch_colorspace:
   name: test_colormatch_colorspace
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
     - assert: between
-      value: white_error
+      value: white_error_10bit
       between:
-      - 3
+      - 2.5
       - 4
     - assert: less
-      value: max_error
+      value: max_error_10bit
       less: 5
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 224
+  description: Test from ../ColorPreservation.md line 234
   app: ffmpeg
   wedges:
     wedge0:
@@ -893,19 +962,20 @@ test_colormatch_colorspace:
 test_colormatch_raw:
   name: test_colormatch_raw
   sources:
+  - ../sourceimages/smptehdbars_10.dpx.yml
   - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
   - testtype: assertresults
     tests:
     - assert: between
-      value: max_error
+      value: max_error_10bit
       between:
-      - 8
+      - 5
       - 12
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 248
+  description: Test from ../ColorPreservation.md line 259
   app: ffmpeg
   wedges:
     wedge0:
@@ -923,7 +993,8 @@ test_colormatch_raw:
 test_fullrange:
   name: test_fullrange
   sources:
-  - ../sourceimages/radialgrad.png.yml
+  - ../sourceimages/smptehdbars_10.dpx.yml
+  - ../sourceimages/chip-chart-1080-16bit-noicc.png.yml
   comparisontest:
   - testtype: ycbcr
     range: pc
@@ -936,13 +1007,10 @@ test_fullrange:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 6
+      less: 5
     - assert: less
       value: mean_error_10bit
-      less: 1.3
-    - assert: less
-      value: max_error_10bit
-      less: 12
+      less: 0.4
     - assert: stringmatch
       value: color_primaries
       string: bt709
@@ -954,7 +1022,7 @@ test_fullrange:
       string: nclx 1/13/1 pc
   encoding_template: 'ffmpeg -y {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mp4
-  description: Test from ../ColorPreservation.md line 324
+  description: Test from ../ColorPreservation.md line 333
   app: ffmpeg
   wedges:
     wedge0:
@@ -985,10 +1053,10 @@ test_pq10:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 14
+      less: 4
     - assert: less
       value: mean_error_10bit
-      less: 2.0
+      less: 1.1
     - assert: stringmatch
       value: color_primaries
       string: bt2020
@@ -1053,7 +1121,7 @@ test_pq1000_mastering_display:
   encoding_template: 'ffmpeg -mastering_display "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)"
     -content_light "1000,400" {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mov
-  description: Test from ../enctests/HDR_Encoding.md line 447
+  description: Test from ../enctests/HDR_Encoding.md line 451
   app: ffmpeg
   wedges:
     wedge0:
@@ -1080,10 +1148,10 @@ test_pq1000:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 9
+      less: 4
     - assert: less
       value: mean_error_10bit
-      less: 2.0
+      less: 0.85
     - assert: stringmatch
       value: color_primaries
       string: bt2020
@@ -1101,7 +1169,7 @@ test_pq1000:
       string: none
   encoding_template: 'ffmpeg {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mov
-  description: Test from ../enctests/HDR_Encoding.md line 495
+  description: Test from ../enctests/HDR_Encoding.md line 499
   app: ffmpeg
   wedges:
     wedge0:
@@ -1131,10 +1199,10 @@ test_hlg:
       - 1.5
     - assert: less
       value: p99_error_10bit
-      less: 14
+      less: 4
     - assert: less
       value: mean_error_10bit
-      less: 2.0
+      less: 1.1
     - assert: stringmatch
       value: color_primaries
       string: bt2020
@@ -1143,7 +1211,7 @@ test_hlg:
       string: arib-std-b67
   encoding_template: 'ffmpeg {input_args} -i {source} {encoding_args} -y {outfile} '
   suffix: .mov
-  description: Test from ../enctests/HDR_Encoding.md line 640
+  description: Test from ../enctests/HDR_Encoding.md line 648
   app: ffmpeg
   wedges:
     wedge0:

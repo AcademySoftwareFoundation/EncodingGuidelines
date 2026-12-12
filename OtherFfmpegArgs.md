@@ -50,7 +50,7 @@ There may be reasons that you want to do any image resizing directly inside `ffm
 -vf "scale=1920:trunc(ow/a/2)*2:flags=lanczos"
 ```
 
-If you are down-scaling, you will get the best results with `lanczos`; otherwise the default is `bicubic`. `lanczos` is sharper and reduces aliasing compared to simpler filters.
+If you are down-scaling, you will get the best results with `lanczos`; otherwise the default is `bicubic`. `lanczos` is sharper than the simpler filters, but it rings at high-contrast edges; see [Downscaling](Resizing.html) for measurements. If the input is RGB and the encoder takes Y'CbCr, `scale` also does the color conversion with libswscale; to avoid that, resize and convert in one `zscale`, where `h=-2` keeps the height even (e.g. `zscale=w=1920:h=-2:filter=lanczos:matrix=709:range=limited`, followed by `setparams`; see [FFmpeg zscale Filter](EncodeZscale.html)).
 
 For filter choice and where in the chain to resize, see [Downscaling](Resizing.html). See also
 [https://trac.ffmpeg.org/wiki/Scaling](https://trac.ffmpeg.org/wiki/Scaling).
@@ -108,9 +108,9 @@ ffmpeg -i LEFT -i RIGHT -filter_complex framepack=frameseq OUTPUT
 
 Creates a [SMPTE HD colorbars](https://en.wikipedia.org/wiki/SMPTE_color_bars) image. The `smptehdbars` source
 draws the bars directly as 8-bit Y'CbCr, limited range, with BT.709 values (75% yellow is Y' 168). It does not tag
-them correctly: 6.1.6 tags the matrix as BT.709 but sets no primaries or transfer, and from 7.0 it tags the matrix
+them correctly: 6.1.6 tags the matrix as BT.709 but sets no range, primaries or transfer, and from 7.0 it tags the matrix
 as BT.601 (`bt470bg`), so anything that converts the frames to RGB uses the wrong matrix (75% yellow comes out as
-188,203,6 instead of 191,191,0). This looks like a bug: the filter compares its instance name, not the filter name,
+about 190,203,8 instead of 191,191,0; 188,203,6 with libswscale before 8.1). This looks like a bug: the filter compares its instance name, not the filter name,
 with `smptehdbars`. Color flags before `-i` (e.g. `-colorspace bt709 -f lavfi -i smptehdbars...`) change neither the
 pixels nor the matrix tag. Add `setparams` to the source instead, as in all the commands below (tested on 6.1.6,
 7.1.5 and 9.0.2).
@@ -161,8 +161,8 @@ ffmpeg -f lavfi -i "smptehdbars=duration=1:size=1920x1080:rate=1,setparams=color
 
 PNG, converted to RGB with `zscale`. The bars are limited range, so the
 [pluge](https://en.wikipedia.org/wiki/Picture_line-up_generation_equipment) below black is clipped to 0. Use
-`format=gbrp`, not `rgb24`: zscale cannot output `rgb24`, and FFmpeg 8.0 and earlier then convert with libswscale,
-which gives 189 instead of 191 for the 75% bars.
+`format=gbrp`, not `rgb24`: zscale cannot output `rgb24`, so FFmpeg converts with libswscale instead, which gives
+189,188,0 for 75% yellow on 8.0 and earlier and 191,190,0 on 8.1 and later, instead of 191,191,0.
 
 ```console
 ffmpeg -f lavfi -i "smptehdbars=duration=1:size=1920x1080:rate=1,setparams=colorspace=bt709:range=tv:color_primaries=bt709:color_trc=bt709" \
@@ -173,21 +173,29 @@ ffmpeg -f lavfi -i "smptehdbars=duration=1:size=1920x1080:rate=1,setparams=color
 
 Creates a [Zoneplate test chart](https://ffmpeg.org/ffmpeg-filters.html#zoneplate). This was introduced in FFmpeg 6.1 and is useful for testing filters.
 
-Create it directly as RGB with `ffmpeg`:
+Zoneplate is generated as full-range Y'CbCr 4:4:4 (8 to 16-bit), with no matrix tag. Ask for the bit depth you
+want with `format`, so no conversion is needed:
 
 ```console
-ffmpeg -f lavfi -i zoneplate=ku=512:kv=100:kt2=0:ky2=256:kx2=556:s=wvga:yo=0:kt=11:duration=1 -pix_fmt rgb48be zoneplate_rgb16.png
+ffmpeg -f lavfi -i "zoneplate=ku=512:kv=100:kt2=0:ky2=256:kx2=556:s=wvga:yo=0:kt=11:duration=1,format=yuv444p10" \
+    -strict -1 zoneplate_yuv444p10.y4m
 ```
 
-Create it directly as Y'CbCr with `ffmpeg`:
+If you need 4:2:0, convert it in a separate, explicit step.
+
+To get RGB, tag the frames and convert with `zscale`. A single PNG also needs `-frames:v 1` (or `-update 1`), or
+`ffmpeg` exits with an error after the first frame:
 
 ```console
-ffmpeg -f lavfi -i zoneplate=ku=512:kv=100:kt2=0:ky2=256:kx2=556:s=wvga:yo=0:kt=11:duration=1 -pix_fmt yuv420p10 -strict -1 zoneplate_yuv420p10.y4m
+ffmpeg -f lavfi -i "zoneplate=ku=512:kv=100:kt2=0:ky2=256:kx2=556:s=wvga:yo=0:kt=11:duration=1,format=yuv444p16,setparams=range=pc:colorspace=bt709" \
+    -frames:v 1 -vf "zscale,format=gbrp16le" zoneplate_rgb16.png
 ```
+
+Both commands give the same pixels on FFmpeg 6.1.6 and 9.1.
 
 ### Nullsrc
 
-A dummy source video signal.
+A dummy source video signal. The frames are all zero (Y' = Cb = Cr = 0), which displays as dark green rather than black.
 
 Create a blank Y'CbCr H.264 file of 1024 frames:
 
@@ -234,12 +242,12 @@ Will output a line like:
 
 Each number is the fraction of samples in that plane that are exactly equal in the two images (checked on FFmpeg 6.1.6 and 9.0.2), so 1 means identical and the Y of 0.43 above means 43% of the luma samples match. It does not measure how close the differing values are; for that, use `psnr` or `ssim`.
 
-The two images need to be the same resolution and pixel format (at least both RGB or Y'CbCr).
+The two inputs must be the same resolution. If their pixel formats differ, FFmpeg silently converts one to match (with libswscale), so convert both to the same format yourself first if the result matters.
 
 ### PSNR
 
 Obtain the average, maximum and minimum PSNR (peak signal-to-noise ratio) between two input videos.
-[psnr](https://www.ffmpeg.org/ffmpeg-filters.html#toc-psnr)
+[psnr](https://www.ffmpeg.org/ffmpeg-filters.html#psnr)
 
 ```console
 ffmpeg -i movie1.mov -i movie2.mov -lavfi psnr -f null -
@@ -255,5 +263,5 @@ PSNR y:46.121876 u:50.295497 v:48.852140 average:46.987439 min:45.790238 max:49.
 
 * [stereo3d](https://www.ffmpeg.org/ffmpeg-filters.html#toc-stereo3d): re-pack an existing stereo movie into a different format.
 * [lut, lutrgb and lutyuv](https://www.ffmpeg.org/ffmpeg-filters.html#toc-lut_002c-lutrgb_002c-lutyuv): apply a LUT calculated from an expression to the picture.
-* [v360](https://www.ffmpeg.org/ffmpeg-filters.html#toc-v360): convert 360-degree videos between various formats.
+* [v360](https://www.ffmpeg.org/ffmpeg-filters.html#v360): convert 360-degree videos between various formats.
 * [vectorscope](https://www.ffmpeg.org/ffmpeg-filters.html#toc-vectorscope)

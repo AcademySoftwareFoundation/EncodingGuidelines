@@ -25,11 +25,11 @@ If you are encoding to Y'CbCr, you should perform the OCIO conversion in an RGB 
 ocio=...:format=rgb48,format=rgb48le,zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1
 ```
 
-* **`setparams` is essential here.** The OCIO filter changes the pixels but not the frame's color tags, and FFmpeg 9.0 tags EXR frames as linear. Without `setparams`, the file is labeled with a linear transfer function and no primaries, whatever display transform you applied.
+* **`setparams` is essential here.** The OCIO filter changes the pixels but not the frame's color tags, and FFmpeg (since 6.1) tags EXR frames as linear. Without `setparams`, the file is labeled with a linear transfer function and no primaries, whatever display transform you applied.
 * **`zscale` rather than `scale`.** libswscale puts white about 3 code values (10-bit) too high, as on the other pages; see [Color range accuracy](EncodeSwsScale.html#color-conversion-use-zscale).
-* **`format=rgb48le` between the two filters** works around a crash in FFmpeg 8.1 and 9.0, which segfault when `zscale` follows the OCIO filter directly (tested on 8.1 and 9.0.2). It changes nothing (`rgb48` already is `rgb48le`), and FFmpeg 9.1, which has the format negotiation rework, does not need it; see [Building ffmpeg with OCIO support](#building-ffmpeg-with-ocio-support).
+* **`format=rgb48le` between the two filters** works around a bug in FFmpeg 8.1 and 9.0: when `zscale` follows the OCIO filter directly, it segfaults with `format=rgb48`, and with a float format (or a half-float EXR and no `format`) fails with "Invalid argument" (tested on 8.1 and 9.0.2). Repeating the OCIO filter's format as a separate filter avoids both. It changes nothing (`rgb48` already is `rgb48le`), and FFmpeg 9.1, which has the format negotiation rework, does not need it; see [Building ffmpeg with OCIO support](#building-ffmpeg-with-ocio-support).
 
-Measured on 9.0 against the OCIO filter's own RGB output (ACES sRGB display transform, H.264 4:2:0 10-bit, `-crf 18`): this chain gives white 0.0, mean error 1.3 and BT.709/sRGB tags (`colr` `nclc 1/13/1`). With `scale` instead of `zscale` it gave white +3.0, mean error 1.7, a linear transfer tag and no `colr` atom.
+Measured on 9.0 against the OCIO filter's own RGB output (ACES sRGB display transform, H.264 4:2:0 10-bit, `-crf 18`): this chain gives white 0.0, mean error 1.3 and BT.709/sRGB tags (`colr` `nclc 1/13/1`). With `scale` instead of `zscale` it gave white +3.0 and mean error 1.7. Without `setparams`, the file gets a linear transfer tag, no primaries and no `colr` atom (8.1, 9.0.2 and 9.1).
 
 ## Example Usage
 
@@ -57,7 +57,7 @@ ffmpeg -y  -framerate 24 -start_number <STARTFRAME> -i SOURCEFRAMES.%05d.exr \
 
 ACEScct has no standard primaries or transfer code, so this leaves them unspecified rather than letting the EXR's linear tag through. Anything that reads the file needs to be told it is ACEScct.
 
-The OCIO filter's `format` option sets the pixel format it outputs. This has to be an RGB colorspace since OCIO doesn't know how to convert to Y'CbCr. If you do not supply the format, the output will match the input with the exception of half-floats which will be converted to 32-bit floats (because half-float support is poor).
+The OCIO filter's `format` option sets the pixel format it outputs. This has to be an RGB colorspace since OCIO doesn't know how to convert to Y'CbCr. If you do not supply the format, the output will match the input with the exception of half-floats which will be converted to 32-bit floats (because half-float support is poor). On 8.1 and 9.0 that conversion also adds an alpha plane (`gbrapf32le`); 9.1 keeps the input's (`gbrpf32le` for RGB).
 
 You can also pass the OCIO config file as the `config` option; otherwise the filter uses the `OCIO` environment variable.
 
@@ -110,7 +110,7 @@ ffmpeg -y -i INPUT_REC2100.%04d.exr -vf "ocio=input=ACEScg:display=Rec.2100-PQ -
 | display | Set the display colorspace, used in combination with view. |
 | view | Set the view colorspace, used in combination with display. |
 | inverse | When used in combination with display and view, this inverts the transform, so going from a display/view to the "input colorspace". |
-| format | Sets the output `pix_fmt` of the OCIO filter. This has to be an RGB format, so you are limited to `rgb24`, `rgba`, `rgb48`, `rgba48`, `gbrp10`, `gbrp12`, `gbrpf32le` and `gbrapf32le`. For most encoding we recommend `rgb48`. By default this is the `pix_fmt` of the input, with the exception of `gbrpf16le`, which is converted to 32-bit float (half-float support is incomplete in FFmpeg, in libswscale especially). Note that choosing an integer format such as rgb48 also **clamps** the result to the 0.0 - 1.0 range. That is usually what you want for a display-referred output, and it matches what Nuke does, but it is a real choice: a display transform can emit values outside that range, and leaving `format` unset carries them through to the Y'CbCr conversion where they become illegal levels. |
+| format | Sets the output `pix_fmt` of the OCIO filter. This has to be an RGB format, so you are limited to `rgb24`, `rgba`, `rgb48`, `rgba64`, `gbrp10`, `gbrap10`, `gbrp12`, `gbrap12`, `gbrpf32le` and `gbrapf32le`. On 8.1 and 9.0 a name that is not in this list is silently ignored; 9.1 reports an error. For most encoding we recommend `rgb48`. By default this is the `pix_fmt` of the input, with the exception of `gbrpf16le`, which is converted to 32-bit float (half-float support is incomplete in FFmpeg, in libswscale especially). Note that choosing an integer format such as rgb48 also **clamps** the result to the 0.0 - 1.0 range. That is usually what you want for a display-referred output, and it matches what Nuke does, but it is a real choice: a display transform can emit values outside that range, and leaving `format` unset carries them through to the Y'CbCr conversion where they become illegal levels. |
 | context_params | Sets additional context parameters for the OCIO filter. This is a list of key=value pairs, separated by colons. |
 
 ## Working with EXR files and FFmpeg
@@ -140,7 +140,7 @@ If you need to resize as well as color convert, the order matters for both corre
 
 ### Resizing first is faster
 
-The OCIO filter is the expensive part of the chain, so resizing first means it processes fewer pixels. Converting 20 frames of a 1920x1080 ACES sequence through a display transform to 10-bit Y'CbCr, best of three runs:
+The OCIO filter is the expensive part of the chain, so resizing first means it processes fewer pixels. Converting 20 frames of a 1920x1080 ACES sequence through a display transform to 10-bit Y'CbCr, best of three runs (FFmpeg 9.1):
 
 | Chain | Time per frame |
 | :--- | ---: |
@@ -160,26 +160,23 @@ Nuke resamples in the working space and applies the display transform afterwards
 {: .warning }
 > Resizing before the OCIO filter must use `zscale`, not `scale`. As described above, `scale` clamps floating point to 0.0 - 1.0, so resizing scene-linear EXR data with it destroys every highlight before the display transform sees it.
 
-The second requirement is FFmpeg 8.1 or newer *with the OCIO filter's format negotiation fix*. On the 8.1 release, the filter graph cannot resolve formats for this ordering and the command fails outright:
+The second applies to FFmpeg 8.1 and 9.0: if a `zscale` follows the OCIO filter, for example to convert to Y'CbCr,
+repeat the OCIO filter's format as a separate filter between them, as in the commands above. Without it, that
+`zscale` segfaults with `format=rgb48`, and fails with "Invalid argument" with a float format, or with a half-float
+EXR and no `format` (tested on 8.1 and 9.0.2, with half-float and 32-bit float EXRs):
 
 ```console
-The following filters could not choose their formats: Parsed_ocio_1
-Consider inserting the (a)format filter near their input or output.
+-vf "zscale=w=1280:h=720:filter=lanczos,ocio=input=ACEScg:display=sRGB - Display:view=ACES 1.0 - SDR Video:format=gbrpf32le,format=gbrpf32le,zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"
 ```
 
-Adding an explicit `format=` to the OCIO filter works around this on 8.1:
-
-```console
--vf "zscale=w=1280:h=720:filter=lanczos,ocio=input=ACEScg:display=sRGB - Display:view=ACES 1.0 - SDR Video:format=gbrpf32le"
-```
-
-Builds carrying the negotiation rework (see [below](#building-ffmpeg-with-ocio-support)) handle it without the explicit format.
+FFmpeg 9.1, with the negotiation rework (see [below](#building-ffmpeg-with-ocio-support)), does not need the
+repeated format.
 
 ### Resampling filter choice
 
 Lanczos is the usual choice. Resampling scene-linear data rings against highlights before the transform compresses them: a frame with a scene-linear peak of 231.0 rings down to -5.4 in display-referred units after the transform. This is expected, but it makes the filter width worth considering: a 4-tap lanczos rings noticeably less than a 6-tap one.
 
-If you are matching Nuke, its `Lanczos4` and `Lanczos6` (named by tap count) correspond to `zscale`'s `param_a=2` and `param_a=3` respectively. `zscale`'s default lanczos is `param_a=3`, so it matches Nuke's `Lanczos6`. Note that FFmpeg's help text describes `param_a` as "the number of filter taps", but it is actually the lobe count, with taps being twice that.
+If you are matching Nuke, its `Lanczos4` and `Lanczos6` (named by tap count) closely match `zscale`'s `param_a=2` and `param_a=3` respectively (see [Downscaling](Resizing.html) for the measured differences). `zscale`'s default lanczos is `param_a=3`, close to Nuke's `Lanczos6`. Note that FFmpeg's help text describes `param_a` as "the number of filter taps", but it is actually the lobe count, with taps being twice that.
 
 ## Building ffmpeg with OCIO support
 
@@ -193,7 +190,7 @@ This requires OpenColorIO to be installed and found by `pkg-config`.
 
 Otherwise, see the Docker container build files in the [docker](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/tree/main/docker) directory. In particular the [rocky-ffmpeg-8.1](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/tree/main/docker/rocky-ffmpeg-8.1) directory. There is also a Conan recipe in the [conan](https://github.com/AcademySoftwareFoundation/EncodingGuidelines/tree/main/conan) directory that can be used to build FFmpeg with OCIO support on macOS, Linux and Windows.
 
-**We recommend FFmpeg 9.1 or newer for the OCIO filter.** It includes a [rework of how the filter negotiates pixel formats](https://code.ffmpeg.org/FFmpeg/FFmpeg/pulls/21799) (commit `26a05be656`) that did not make it into the 8.1 release. Without it, `zscale` after `ocio` can crash and a resize before `ocio` fails (see [Filter order](#but-it-has-two-requirements)); 9.0.2 still has both problems. If you cannot move to 9.1 yet, the build recipes above include the patch.
+**We recommend FFmpeg 9.1 or newer for the OCIO filter.** It includes a [rework of how the filter negotiates pixel formats](https://code.ffmpeg.org/FFmpeg/FFmpeg/pulls/21799) (commit `26a05be656`) that did not make it into the 8.1 release. Without it, `zscale` directly after `ocio` crashes or fails unless the format is repeated between them (see [Filter order](#but-it-has-two-requirements)); 9.0.2 still has this problem. If you cannot move to 9.1 yet, the Conan recipe applies an earlier version of the patch to 8.1; the Docker build does not.
 
 {: .note }
 > We measured this on a development build, which differs from the 8.1 release by more than this one patch, so we credit the fix to the build rather than to the patch alone.
@@ -284,7 +281,7 @@ Measured on 9.0 with lossless H.264 in place of `-crf 18`: the main video matche
 The `filterfile.txt` is as follows:
 
 {: .important }
-> FFmpeg's filtergraph script parser does not support `#` comments or line breaks inside a filter chain. The following example includes comments for documentation purposes; these **must** be removed in the actual file.
+> FFmpeg's filtergraph script parser does not support `#` comments. The following example includes comments for documentation purposes; these **must** be removed in the actual file. Line breaks and indentation, as in the example, are fine.
 
 ```
 # Split source for thumbnail extraction

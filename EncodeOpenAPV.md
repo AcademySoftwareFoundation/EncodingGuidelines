@@ -37,9 +37,9 @@ There are three implementations:
 
 ### Related specification
 
-* APV Codec (bitstream): [https://datatracker.ietf.org/doc/draft-lim-apv/](https://datatracker.ietf.org/doc/draft-lim-apv/)  
+* APV Codec (bitstream): [RFC 9924](https://www.rfc-editor.org/rfc/rfc9924.html)  
 * APV ISO based media file format: [APV-ISOBMFF](https://github.com/AcademySoftwareFoundation/openapv/blob/main/readme/apv_isobmff.md)  
-* APV RTP payload format: [https://datatracker.ietf.org/doc/draft-lim-rtp-apv/](https://datatracker.ietf.org/doc/draft-lim-rtp-apv/)
+* APV RTP payload format: [https://datatracker.ietf.org/doc/draft-ietf-avtcore-rtp-apv/](https://datatracker.ietf.org/doc/draft-ietf-avtcore-rtp-apv/)
 
 ## OpenAPV library
 
@@ -57,18 +57,23 @@ Possibly the easiest way to use it is to make a y4m file with ffmpeg and then us
 E.g.
 
 ```console
-ffmpeg -i INPUTFILE -pix_fmt yuv422p12le -strict -1 Y4MFILE.y4m  
-oapv_app_enc -i Y4MFILE.y4m -o OUTPUTFILE.apv -qp 20
+ffmpeg -i INPUTFILE -vf "zscale=matrix=709:range=limited:filter=lanczos" -pix_fmt yuv422p12le -strict -1 Y4MFILE.y4m
+oapv_app_enc -i Y4MFILE.y4m --profile 422-12 -q 20 -o OUTPUTFILE.apv
 ```
 
-Note, the y4m format only works with 422, but it does give you access to some of the other options. This is not really recommended, since you don't really have control over the colorspace, nor wrapping the result in a mp4 or mov file, which ffmpeg can do below.
+`-strict -1` is needed for 10- and 12-bit y4m. y4m works for 4:2:2 and 4:4:4 at 10 and 12 bits, but `--profile`
+must match the pixel format: without it the app encodes the 422-10 profile, silently dropping a 12-bit source to
+10 bits, and fails on 4:4:4 (OpenAPV 0.2.0.4). This route does give you access to some of the app's other options,
+but it is not really recommended: the raw `.apv` file has no container, so the color tags are lost, whereas
+FFmpeg, below, can wrap the result in an MP4 or MOV file.
 
 ## FFmpeg
 
 OpenAPV is included in FFmpeg from version 8.0.
 
-There is a decoder which is impressively fast, and does support 422, 444 and 4444 at 10 and 12 bits.
-The encoder uses the OpenAPV library, and currently supports 422, 444 and 4444 at 10 and 12 bits.
+There is a decoder which is impressively fast, and supports 4:0:0, 4:2:2, 4:4:4 and 4:4:4:4 from 8 to 16 bits.
+The encoder uses the OpenAPV library, and currently supports 422, 444 and 4444 at 10 and 12 bits, and 10-bit
+grayscale (400-10).
 
 ## Example Encoding
 
@@ -85,7 +90,7 @@ Flags include:
 | Flag | Description |
 | :---- | :---- |
 | -qp 20 | Quantization parameter, 0-63 (default 32), lower is higher quality. For visually lossless you probably want 20 or lower at 10-bit, or about 30 or lower at 12-bit; see [QP](#qp). |
-| -preset fast | Preset fast curiously appears to generate faster results at a better quality than medium, for a 3-5% larger file. Use medium if file size matters more; see [Presets](#presets). |
+| -preset fast | Preset fast curiously appears to generate faster results at a better quality than medium, for a 4-7% larger file. Use medium if file size matters more; see [Presets](#presets). |
 | -b:v 250M | The bitrate can be set instead of `-qp`; see [Bitrate](#bitrate). |
 | -oapv-params "profile=444-12" | Tells the encoder which APV profile to write. Only needed on FFmpeg 8.0 and 8.1; see below. |
 
@@ -148,7 +153,7 @@ There are presets of:
 
 Presets affect the file-size and quality results surprisingly little, other than varying how long the encode takes.
 
-Fastest and Fast are fairly similar: compared with medium they are twice as fast and slightly higher quality, at the expense of a 3-5% increase in disk space.
+Fastest and Fast gave identical output in our tests: compared with medium they are twice as fast and slightly higher quality (about 0.4-0.5 dB PSNR), at the expense of a 4-7% increase in disk space. These were measured at the default QP of 32 (4:2:2 10-bit, FFmpeg git build of July 2025).
 
 Medium is the smallest file size, but also has the worst PSNR values by small amounts.
 
@@ -166,17 +171,19 @@ There are two main adjustments, bitrate or QP.
 QP (Quantization Parameter) is 0-63 in FFmpeg's `-qp`, the default being 32, at any bit depth. In APV the maximum
 grows by 6 for each bit above 10 (`MAX_QUANT` in the OpenAPV source), so 12-bit can go to 75, and the same QP gives
 finer quantisation at 12-bit: 12-bit QP 30 is roughly 10-bit QP 18, which is why the recommended values below
-differ. To use 64-75 at 12-bit you would have to pass `-oapv-params qp=...`, and it needs OpenAPV 1.1.1.0 or later:
-earlier versions limit the encoder to 63 at every bit depth, and with the libraries in our FFmpeg 9.0.2 and 9.1
-development builds 12-bit QP 70 failed with `oapve_encode() failed`. A `qp=` above 75 is ignored without an error,
-and FFmpeg's default of 32 is used. The effect on file-size and quality are pretty consistent depending on whether the results are 10-bit or 12-bit.
+differ. To use 64-75 at 12-bit you would have to pass `-oapv-params qp=...`, and it needs OpenAPV 1.1.1.0 or later,
+which FFmpeg can only be built against from 8.1.4, 9.0.3 or 9.1. Earlier versions of the library limit the encoder
+to 63 at every bit depth: with the OpenAPV 0.2.0.4 and 0.2.1.0 libraries in our 8.0.1, 8.1, 9.0.2 and 9.1 builds,
+12-bit QP 64, 70 and 75 all failed with `oapve_encode() failed`. We have not tested 64-75 with a newer library. A
+`qp=` above 75 is rejected with only a warning ("Error parsing option"), and the encode uses the `-qp` value (32
+if `-qp` is not given). The effect on file-size and quality are pretty consistent depending on whether the results are 10-bit or 12-bit.
 
-For 10-bit encodes below are graphs for encoding at 422p10 for visually lossless values we recommend qp=20, there are small increases in PSNR if you go down to about 15, and below that the improvements are fairly minimal. These are similar for 444p10.
+For 10-bit encodes below are graphs for encoding at 422p10. For visually lossless results we recommend qp=20: below that VMAF barely changes (99.98 or more from qp 25 down). PSNR keeps rising steadily as QP falls, by about 0.7-0.9 dB per step, with no point where it levels off, but the file size grows with it (120 MB at qp 20 and 294 MB at qp 10 for one 200-frame clip). We have not measured a QP sweep at 4:4:4.
 
 | ![](enctests/reference-results/apv_qp-encode_time.png) |  ![](enctests/reference-results/apv_qp-filesize.png) |
 | ![](enctests/reference-results/apv_qp-vmaf_harmonic_mean.png) |  ![](enctests/reference-results/apv_qp-psnr_y_harmonic_mean.png) |
 
-For 12-bit encodes below are graphs for encoding at 422p12 for visually lossless values we recommend qp=30, but there will be small improvements in the PSNR if you lower it to qp=25; below that the improvements are fairly minimal. It's similar for 444p12 encodes.
+For 12-bit encodes below are graphs for encoding at 422p12. For visually lossless results we recommend qp=30: below that VMAF barely changes, while PSNR, as at 10-bit, keeps rising steadily as QP falls, along with the file size. We have not measured a QP sweep at 4:4:4.
 
 | ![](enctests/reference-results/apv_qp12-encode_time.png) |  ![](enctests/reference-results/apv_qp12-filesize.png) |
 | ![](enctests/reference-results/apv_qp12-vmaf_harmonic_mean.png) |  ![](enctests/reference-results/apv_qp12-psnr_y_harmonic_mean.png) |
@@ -188,7 +195,7 @@ You can explicitly set the bitrate, below are wedges for 422p10.
 | ![](enctests/reference-results/apv_bitrate-encode_time.png) |  ![](enctests/reference-results/apv_bitrate-filesize.png) |
 | ![](enctests/reference-results/apv_bitrate-vmaf_harmonic_mean.png) |  ![](enctests/reference-results/apv_bitrate-psnr_y_harmonic_mean.png) |
 
-But in practice it does cap out at a quality above 300Mbps.
+In practice the bitrate, and so the quality, stops increasing at around 210-290 Mb/s depending on the clip: asking for 300 or 400 Mb/s gave about the same file as 250 Mb/s for three of the four test clips.
 
 Note, if you look at the [Y'CrCb Diff](https://encode.taurich.org/wedge_results/ffmpeg_version_git-2025-07-22-1ce20f55cc/darwin-arm64/apv_bitrate_tests-encode/apv_bitrate-compare.html?media=chimera_wind_srgb.%2506d&left=chimera_wind_srgb-test_oapv_bitrate-medium_b050&right=chimera_wind_srgb-test_oapv_bitrate-medium_b250), particularly for 422p10 Comparing a bit rate of 250Mb/s vs, qp16 (which approximately have the same filesize) show using the qp value generates better results than using the bitrate flag.
 

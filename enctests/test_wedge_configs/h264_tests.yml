@@ -3,26 +3,23 @@ test_preset_yuv420p:
     name: test_colorspace_yuv420p
     description: variations of colorspace yuv420p
     app: ffmpeg
+    comparisontest:
+    - testtype: vmaf3
+    - testtype: yuvdiff
     suffix: .mov
     encoding_template: '{ffmpeg_bin} {input_args} -i "{source}" -frames:v {duration} {encoding_args} -y "{outfile}"'
     sources:
-    - sources/enc_sources/chimera_cars_srgb/chimera_cars_srgb.%05d.png.yml
-    - sources/enc_sources/chimera_coaster_srgb/chimera_coaster_srgb.%06d.png.yml
-    - sources/enc_sources/chimera_fountains_srgb/chimera_fountains_srgb.%05d.png.yml
+    - sources/enc_sources/chimera_cars_srgb_dpx_10/chimera_cars_srgb.%05d.dpx.yml
+    - sources/enc_sources/chimera_coaster_srgb_dpx_10/chimera_coaster_srgb.%06d.dpx.yml
+    - sources/enc_sources/chimera_fountains_srgb_dpx_10/chimera_fountains_srgb.%05d.dpx.yml
     - sources/hdr_sources/sparks_srgb/sparks_srgb.%05d.png.yml
     wedges:
         veryfast_crf_18: &base_args2
             -c:v: libx264
             -preset: veryfast
-            -crf: 25
-            -x264-params: '"keyint=15:no-deblock=1"'
-            -pix_fmt: yuv420p
-            -sws_flags: spline+accurate_rnd+full_chroma_int
-            -vf: '"scale=in_range=full:in_color_matrix=bt709:out_range=tv:out_color_matrix=bt709"'
-            -color_range: 1
-            -colorspace: 1
-            -color_primaries: 1
-            -color_trc: 2
+            -crf: 18
+            -pix_fmt: yuv420p10le
+            -vf: '"zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
 
 
         fast_crf_18:
@@ -82,9 +79,18 @@ reports:
         y: filesize
       name: filesize.png
       type: bar
+    - args:
+        color: -preset
+        colororder: ['veryfast', 'fast', 'medium', 'slow', 'slower', 'veryslow', 'placebo']
+        height: 400
+        x: media
+        barmode: group
+        y: psnr_y_harmonic_mean
+      name: psnr_y_harmonic_mean.png
+      type: bar
     name: h264-test
     title: H264 Preset Comparison
-    description: This is a comparison of different Preset values for h264 encoding, with CRF = 18.
+    description: This is a comparison of different Preset values for h264 encoding, with CRF = 18, 10-bit 4:2:0, from 10-bit DPX and 16-bit PNG converted with zscale.
     directory: h264-encode
     templatefile: basicmovie.html.jinja
 

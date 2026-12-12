@@ -27,7 +27,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-MIRROR = {"co-sited": [0, 3, 2, 1], "centred": [1, 0, 3, 2]}
+MIRROR = {"co-sited": [0, 3, 2, 1], "centered": [1, 0, 3, 2]}
 COSITED_S = np.linspace(0.75, 1.0, 6)
 CENTRED_A = np.linspace(0.5, 1.0, 6)
 GAMUT_TOL = 0.003          # the colours touch the gamut edge; allow for the rounding of the published values
@@ -105,7 +105,7 @@ def evaluate(mode, mirror, X, Z, lumas, tol=GAMUT_TOL):
     contrast = {}
     in_gamut = True
     uniform = None
-    for family, params in (("co-sited", COSITED_S), ("centred", CENTRED_A)):
+    for family, params in (("co-sited", COSITED_S), ("centered", CENTRED_A)):
         cs = []
         for p in params:
             c = chroma(family, p, X, Z)
@@ -119,7 +119,7 @@ def evaluate(mode, mirror, X, Z, lumas, tol=GAMUT_TOL):
             if family == mirror and uniform is None:
                 uniform = oklab(la)
         contrast[family] = min(cs) if family != mirror else max(cs)
-    wrong = "centred" if mirror == "co-sited" else "co-sited"
+    wrong = "centered" if mirror == "co-sited" else "co-sited"
     return contrast[wrong], contrast[mirror], in_gamut, uniform
 
 

@@ -18,8 +18,7 @@ test_prores:
             -c:v: prores_ks
             -profile:v: hq
             -pix_fmt: yuv422p10le
-            -sws_flags: spline+accurate_rnd+full_chroma_int
-            -vf: '"scale=in_range=full:in_color_matrix=bt709:out_range=tv:out_color_matrix=bt709"'
+            -vf: '"zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
             -color_range: tv
             -colorspace: bt709
             -color_primaries: bt709

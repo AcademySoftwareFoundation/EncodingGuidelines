@@ -13,6 +13,9 @@ graphs:
   aomav1-crf-test:
     config: test_wedge_configs/aomav1_crf_tests.yml
     otio: aomav1_crf_tests.otio
+    note: >-
+      -cpu-used 1 and 2 timed out (ENCODE_TIMEOUT, 30 minutes) and were removed from the config and from the
+      2026-12-11 results afterwards, so --check reports the config as changed since the run.
   apv_bitrate:
     config: test_wedge_configs/apv_bitrate_tests.yml
     otio: apv_bitrate_tests.otio

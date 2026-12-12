@@ -45,6 +45,8 @@ The mechanism for embedding key-value metadata depends on the container.
 ### MKV
 
 MKV is the most flexible container for adding arbitrary key-value strings: all values are preserved and viewable in OpenRV.
+The Matroska muxer upper-cases the key names, so `my_custom_key` is read back as `MY_CUSTOM_KEY`; scripts that look up
+keys should ignore case.
 
 ```console
 ffmpeg -i input.mp4 -metadata my_custom_key="my value" -c copy output.mkv
@@ -54,24 +56,37 @@ ffmpeg -i input.mp4 -metadata my_custom_key="my value" -c copy output.mkv
 
 `ffmpeg` can add some custom metadata to MXF files, with important limitations:
 
-* Standard metadata fields (like `material_package_name`, `company_name`, `product_name` and `product_version`) can be set and will persist in the output MXF file.
+* Standard metadata fields (like `material_package_name`, `company_name`, `product_name` and `product_version`) can be set and will persist in the output MXF file. `company_name`, `product_name` and `product_version` can be set from FFmpeg 4.4; earlier versions write fixed values.
 * Custom metadata fields (such as `project` or `artist`) specified with `-metadata key=value` are generally not written into the MXF file in a way that survives a later `ffprobe` or `ffmpeg` read, except with the workaround below.
-* Workaround: if you prefix your custom metadata keys with `comment_` (e.g. `-metadata comment_project="TEST PROJECT"`), `ffmpeg` writes them as user comments in the MXF file. This requires at least FFmpeg 4.2 and works for the `mxf` and `mxf_opatom` formats, but not for `mxf_d10` (see [this Stack Overflow answer](https://stackoverflow.com/questions/69185798/how-can-i-add-custom-metadata-to-an-mxf-using-ffmpeg)).
+* Workaround: if you prefix your custom metadata keys with `comment_` (e.g. `-metadata comment_project="TEST PROJECT"`), `ffmpeg` writes them as user comments in the MXF file. The `mxf` format has supported this since FFmpeg 2.7 and `mxf_opatom` since 4.2. `mxf_d10` only writes them with `-store_user_comments 1`, which is off by default for that format (see also [this Stack Overflow answer](https://stackoverflow.com/questions/69185798/how-can-i-add-custom-metadata-to-an-mxf-using-ffmpeg)).
 
-Example Command
+Example command, which encodes to DNxHR HQ (without `-c:v`, the MXF muxer's default is MPEG-2):
 
 ```console
-ffmpeg -i input.mp4 -metadata comment_project="Test Project" -metadata comment_artist="Artist" \
+ffmpeg -i input.mp4 -c:v dnxhd -profile:v dnxhr_hq -pix_fmt yuv422p \
+            -metadata comment_project="Test Project" -metadata comment_artist="Artist" \
             -metadata material_package_name="Test Clip" -f mxf output.mxf
 ```
 
+To keep the original video, use `-c copy` instead of the codec options. Copying H.264 from an MP4 into MXF works from
+FFmpeg 7.0; 6.1 fails with "h264 profile not supported".
+
 ### MP4/MOV
 
-By default, MP4 and MOV only support a limited set of standard metadata fields:
+By default, MP4 and MOV only keep a limited set of standard metadata fields, and the two lists differ (measured on
+FFmpeg 6.1.6 and 9.1):
 
-`title`, `artist`, `album`, `genre`, `year`, `comment`, `copyright`, `encoder`, `track`, `album_artist`, `composer`, `description`, `creation_time` and `publisher`.
+| Container | Fields kept |
+| :--- | :--- |
+| MP4 | `title`, `artist`, `album_artist`, `composer`, `album`, `date`, `comment`, `genre`, `copyright`, `grouping`, `description`, `synopsis`, `keywords` and `track` |
+| MOV | `title`, `artist` (or `author`), `album`, `date`, `comment`, `genre`, `copyright`, `make`, `model` and `location` |
 
-To add custom metadata keys, use `-movflags use_metadata_tags`. This writes your custom fields into the `mdta` atom, which `ffmpeg`, `ffprobe` and OpenRV can read, but most standard players (like QuickTime) ignore.
+Other keys, such as `year` and `publisher`, are dropped. `encoder` is always overwritten with FFmpeg's own version
+string. `creation_time` is kept, but in the file header rather than as a tag.
+
+To add custom metadata keys, use `-movflags use_metadata_tags`. This writes all the fields as `mdta` keys, which
+`ffmpeg`, `ffprobe` and OpenRV read. FFmpeg puts them inside the `udta` atom, so Apple's AVFoundation (used by
+QuickTime) reads the values as iTunes metadata without their key names.
 
 ```console
 ffmpeg -i input.mp4 -movflags use_metadata_tags \

@@ -19,12 +19,7 @@ test_mp4:
             -pix_fmt: yuv420p10le
             -crf: 18
             -preset: slow
-            -sws_flags: spline+accurate_rnd+full_chroma_int
-            -vf: '"scale=in_range=full:in_color_matrix=bt709:out_range=tv:out_color_matrix=bt709"'
-            -color_range: 1
-            -colorspace: 1
-            -color_primaries: 1
-            -color_trc: 2
+            -vf: '"zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
 
         libsvtav1-10bit:
             << : *base_args
@@ -56,12 +51,7 @@ test_mp4:
             -pix_fmt: yuv420p
             -crf: 18
             -preset: slow
-            -sws_flags: spline+accurate_rnd+full_chroma_int
-            -vf: '"scale=in_range=full:in_color_matrix=bt709:out_range=tv:out_color_matrix=bt709"'
-            -color_range: 1
-            -colorspace: 1
-            -color_primaries: 1
-            -color_trc: 2
+            -vf: '"zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
 
         libsvtav1-08bit:
             << : *base_args3
@@ -91,12 +81,7 @@ test_mov:
             -c:v: dnxhd
             -pix_fmt: yuv422p10le
             -profile:v: dnxhr_hqx
-            -sws_flags: spline+accurate_rnd+full_chroma_int
-            -vf: '"scale=in_range=full:in_color_matrix=bt709:out_range=tv:out_color_matrix=bt709"'
-            -color_range: 1
-            -colorspace: 1
-            -color_primaries: 1
-            -color_trc: 2
+            -vf: '"zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
 
         prores_ks:
             << : *base_args2
@@ -107,11 +92,8 @@ test_mov:
         mjpeg:
             -c:v: mjpeg
             -qscale:v: 4
-            -pix_fmt: yuvj444p
-            -color_range: 1
-            -colorspace: 1
-            -color_primaries: 1
-            -color_trc: 2
+            -pix_fmt: yuv444p
+            -vf: '"zscale=matrix=709:range=full:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
 ---
 
 reports:

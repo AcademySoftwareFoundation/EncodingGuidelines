@@ -79,9 +79,10 @@ encode writes limited-range pixels into a file tagged full range. From 7.1 the c
 
 ### Chroma siting {#chroma-siting}
 
-JPEG 4:2:0 and 4:2:2 chroma is centered between the luma samples, and JPEG has no field to say otherwise, so every
-decoder assumes it. That is the opposite of most other formats (see [Chroma Siting](ChromaSiting.html)), and of
-`zscale`'s default. For `yuvj420p` or `yuvj422p`, ask `zscale` for centered chroma with `chromal=center`:
+JFIF defines JPEG 4:2:0 and 4:2:2 chroma as centered between the luma samples, and the JPEG data has no field to say
+otherwise, so decoders assume it; FFmpeg's decoder always does. (Exif has a `YCbCrPositioning` tag that can say
+co-sited, and some cameras set it, but FFmpeg ignores it.) That is the opposite of most other formats (see
+[Chroma Siting](ChromaSiting.html)), and of `zscale`'s default, which co-sites the chroma horizontally. For `yuvj420p` or `yuvj422p`, ask `zscale` for centered chroma with `chromal=center`:
 
 <!---
 name: test_mjpeg_422_siting
@@ -113,9 +114,12 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 \
    -pix_fmt yuvj422p -colorspace bt470bg -c:v mjpeg -qscale:v 2 outputfile.mov
 ```
 
-At its default, `zscale` co-sites the chroma, which every JPEG decoder then shows half a pixel off. `scale`, and no
-filter at all, center it, which is right for JPEG. The first example, with no `-pix_fmt`, gives 4:4:4, which has no
-siting to get wrong. Measured on FFmpeg 6.1.6 to 9.1 (`chroma_siting_tests.yml`).
+At its default, `zscale` co-sites the chroma, which a JPEG decoder then shows half a pixel off. `scale`, and no
+filter at all, center it, which is right for JPEG. From a JPEG sequence, `chromal=center` is not needed: FFmpeg's
+JPEG decoder marks the chroma as centered and `zscale` keeps it (see
+[Chroma location](EncodeZscale.html#chroma-location)). The first example, with no `-pix_fmt`, gives 4:4:4, which
+has no siting to get wrong. Measured on FFmpeg 6.1.6 to 9.1 (`chroma_siting_tests.yml`); the command above was tested on
+6.1.6, 8.1 and 9.1.
 
 ## Recommended Flags
 

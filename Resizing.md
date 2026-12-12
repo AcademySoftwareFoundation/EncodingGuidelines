@@ -49,8 +49,7 @@ were the same on FFmpeg 6.1.6, 8.1 and 9.0.2, with `oiiotool` 3.1.
 
 | Brightness vs the reference (0 is perfect, negative is too dark) | Zone plate | Test chart | Animation |
 | :--- | ---: | ---: | ---: |
-| `scale`, any filter | −30.7 | −5.7 | −0.5 |
-| `zscale`, any filter | −30.2 | −5.3 | −0.2 |
+| `scale` or `zscale`, any filter | −30.2 | −5.3 | −0.2 |
 | `oiiotool --resize` | −30.2 | −5.3 | −0.2 |
 | `zscale`, lanczos, in linear light | 0.0 | +0.7 | −0.1 |
 | `oiiotool`, lanczos3, in linear light | 0.0 | +0.7 | −0.1 |
@@ -118,7 +117,8 @@ average to nearly white. Click an image to compare it with the reference in the
   values to zero does not help (we tried): the halo is still darker than its surroundings.
 - Highlight compensation (`oiiotool --resize:highlightcomp=1`) compresses each channel with a log curve above 0.18
   before filtering and expands the result afterwards. There are no halos, but the Sparks highlights keep only about
-  56% of their light, the fine rings of BrightRings only about 9%.
+  60% of their light, the fine rings of BrightRings only about 9% (the result summed over the pixels where the
+  reference is above 1, against the reference; other definitions give 46–64% for Sparks).
 - Lanczos in log (ACEScct) has no halos either, and is a little darker. BrightRings' colors lie outside the ACEScct
   gamut, and some of its pixels overflow to infinity (the white pixels in the disc), so it has no valid result in log
   (see [which log space](#which-log-space-and-which-lanczos)).
@@ -141,7 +141,7 @@ percentile), so it shows halos that barely move the mean. Both are 0 for a perfe
 | After the view transform, in display-linear light (lanczos) | −2.5 | 51 | −8.9 | 65 |
 | Scene-linear: lanczos | −1.5 | 105 | +0.8 | 144 |
 | Scene-linear: lanczos with highlight compensation (`highlightcomp`) | −2.7 | 48 | −8.7 | 116 |
-| Log (ACEScct): lanczos | −3.2 | 51 | no valid result | no valid result |
+| Log (ACEScct): lanczos | −3.1 | 51 | no valid result | no valid result |
 | Scene-linear: cubic with no negative lobes (b = c = 0) | +1.6 | 41 | +1.9 | 87 |
 
 A factor that is not a whole number, such as 4096 to 1920 wide, behaves the same: lanczos still rings (Sparks −4.6,
@@ -154,7 +154,7 @@ A factor that is not a whole number, such as 4096 to 1920 wide, behaves the same
 Those two images are extreme. On ordinary photographs with moderate highlights every method is within about a code of
 the reference; log is the darkest, by about as much as resizing the display image, which is what most video
 pipelines already do. Fine, high-contrast detail is where log costs most, at any brightness: a scene-linear zone plate
-with no highlights at all comes out 11.5 codes too dark in ACEScct (7.6 shrinking by 2). Highlight compensation leaves
+with no highlights at all comes out 11.3 codes too dark in ACEScct (7.4 shrinking by 2). Highlight compensation leaves
 values below 0.18 alone, so it darkens less of the picture.
 
 <details markdown="block">
@@ -167,10 +167,10 @@ OpenImageIO 3.1.12 Python bindings and OCIO 2.5 (mean difference from the refere
 | Brightness vs the reference (0 is perfect, negative is too dark) | Carrots | Cannon | MtTamWest | Zone plate, 0.05–0.5 |
 | :--- | ---: | ---: | ---: | ---: |
 | Scene-linear: lanczos | −0.2 | −0.3 | 0.0 | +0.1 |
-| Scene-linear: cubic (b = c = 0) | +0.2 | +0.3 | +0.1 | +0.4 |
-| Scene-linear: lanczos with highlight compensation | −0.3 | −0.9 | −0.1 | −7.0 |
-| Log (ACEScct): lanczos | −0.9 | −1.1 | −0.6 | −11.5 |
-| After the view transform, on the display values (lanczos) | −0.6 | −1.1 | −0.2 | −9.2 |
+| Scene-linear: cubic (b = c = 0) | +0.2 | +0.3 | +0.1 | +0.5 |
+| Scene-linear: lanczos with highlight compensation | −0.3 | −0.9 | −0.1 | −6.8 |
+| Log (ACEScct): lanczos | −0.9 | −1.1 | −0.6 | −11.3 |
+| After the view transform, on the display values (lanczos) | −0.6 | −1.1 | −0.2 | −9.0 |
 
 </details>
 
@@ -189,7 +189,7 @@ OpenImageIO 3.1.12 Python bindings and OCIO 2.5 (mean difference from the refere
     Gamut 4.
   - Keep the log values in 32-bit float, with values above and below the curve's usual range intact.
   - Filter: for VFX plates, a 2-lobe lanczos (`zscale`'s `filter=lanczos:param_a=2`, close to Nuke's Lanczos4),
-    which rings a little less. A 3-lobe lanczos (`oiiotool`'s `lanczos3`, `zscale`'s `filter=lanczos`; Nuke's Lanczos6) is
+    which rings less in scene-linear and about the same in log. A 3-lobe lanczos (`oiiotool`'s `lanczos3`, `zscale`'s `filter=lanczos`; Nuke's Lanczos6) is
     sharper, which some shots call for.
 - **A cubic with no negative lobes, in scene-linear**, measures closest to the reference and has no halos, but it is
   softer and spreads a little of each very bright highlight into its neighbors (a slight bloom). We have not seen it
@@ -206,7 +206,7 @@ full width. The usual 3-lobe lanczos is `oiiotool`'s `lanczos3` (which also acce
 close to Nuke's Lanczos4. `oiiotool` only has the 3-lobe version: changing its filter width stretches the same kernel. Against Nuke 17.1's Reformat on Sparks (in
 scene-linear, then the view), 99.9% of pixels are within 1.2 code values for Lanczos4 and `param_a=2`, and within 0.5
 for Lanczos6 and `lanczos3` (0.7 for `zscale`). A few pixels next to the brightest highlights differ by more, so the
-match is close but not exact, as it is for the cubic.
+lanczos match is close but not exact; the cubic, by contrast, matches Nuke's Cubic to within 0.03 of a code value.
 
 **Why the gamut matters.** Below zero, these log curves are straight lines: ACEScct, Log3G10, LogC4 and the others
 do not compress negative values. A color outside the log space's gamut has a negative channel, which can become a
@@ -242,9 +242,11 @@ zone plate by 4 (brightness, largest errors, in 8-bit code values, as above):
 | Scene-linear, Lanczos6 with `highlightcomp` | −2.7 | 48 | −3.1 | 50 | −6.8 | 19 |
 
 - The camera logs are slightly better than ACEScct, by a few tenths of a code value in brightness and a few on the
-  largest errors. LogC3, S-Log3 and DaVinci Intermediate fall between ACEScct and these two. Every log darkens fine
+  largest errors. LogC3, S-Log3 and DaVinci Intermediate fall between ACEScct and these two, except LogC3's largest errors on Desk
+  (62, slightly worse than ACEScct). Every log darkens fine
   detail by about the same amount (the zone plate).
-- Lanczos4 rings less than Lanczos6: much less in scene-linear, a little less in log. A 4-lobe lanczos (Nuke's
+- Lanczos4 rings less than Lanczos6 in scene-linear, by a lot. In log they are about the same: Lanczos4 is a little
+  better on Desk and the zone plate, and a little worse on Sparks. A 4-lobe lanczos (Nuke's
   Lanczos8) rings more.
 - `highlightcomp` depends on the gamut too, since its curve is applied to each channel. It makes no difference on
   Sparks or the zone plate, under 0.3 of a code on Desk, and on BrightRings brightness ranges from −6.9 in
@@ -284,7 +286,7 @@ OCIO=ocio://default ffmpeg -framerate 24 -i input.%04d.exr -c:v libx264 -pix_fmt
     -color_range tv -colorspace bt709 output.mp4
 ```
 
-For a 2-lobe lanczos, which rings less and closely approximates Nuke's Lanczos4, add `:param_a=2` to the resize. To resize in a camera log, put its name in place of ACEScct in
+For a 2-lobe lanczos, which rings less in scene-linear and closely approximates Nuke's Lanczos4, add `:param_a=2` to the resize. To resize in a camera log, put its name in place of ACEScct in
 both `ocio` filters, with a config that has it: OCIO's `ocio://default` (its CG config) has ACEScct but no camera
 logs, while `ocio://studio-config-latest` has them (for example `Log3G10 REDWideGamutRGB`; FFmpeg 9.0.2 gives the
 same pixels as
@@ -300,8 +302,8 @@ For highlight compensation, use OIIO's curve as a CLF file
 {: .warning }
 > Put `zscale` straight after the input. FFmpeg 8.0 and later decode half-float EXRs as half-float; `zscale` resizes
 > those directly, but a `format=gbrpf32le` in front of it makes FFmpeg convert them with libswscale, which clamps
-> every value to 0–1 and loses the highlights before the resize (on the Sparks frame, the brightest value falls from
-> about 227 to 1.16). See [FFmpeg Version Changes](FFmpegChanges.html#exr-half-float-80).
+> every value to 0–1 and loses the highlights before the resize (the Sparks frame peaks at about 218; after the
+> conversion its brightest value is 1.0). See [FFmpeg Version Changes](FFmpegChanges.html#exr-half-float-80).
 
 ### Background
 
