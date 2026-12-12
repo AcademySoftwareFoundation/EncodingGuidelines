@@ -8,9 +8,9 @@ test_aom:
     suffix: .mp4
     encoding_template: 'ffmpeg {input_args} -i "{source}" -frames:v {duration} {encoding_args} -y "{outfile}"'
     sources:
-    #- sources/enc_sources/chimera_cars_srgb/chimera_cars_srgb.%05d.png.yml
-    - sources/enc_sources/chimera_coaster_srgb/chimera_coaster_srgb.%06d.png.yml
-    #- sources/enc_sources/chimera_fountains_srgb/chimera_fountains_srgb.%05d.png.yml
+    #- sources/enc_sources/chimera_cars_srgb_dpx_10/chimera_cars_srgb.%05d.dpx.yml
+    - sources/enc_sources/chimera_coaster_srgb_dpx_10/chimera_coaster_srgb.%06d.dpx.yml
+    #- sources/enc_sources/chimera_fountains_srgb_dpx_10/chimera_fountains_srgb.%05d.dpx.yml
     #- sources/hdr_sources/sparks_srgb/sparks_srgb.%05d.png.yml
     wedges:
         cpu3_crf_16: &base_args
@@ -19,12 +19,7 @@ test_aom:
             -cpu-used: 3
             -row-mt: 1
             -pix_fmt: yuv422p10le
-            -sws_flags: spline+accurate_rnd+full_chroma_int
-            -vf: '"scale=in_range=full:in_color_matrix=bt709:out_range=tv:out_color_matrix=bt709"'
-            -color_range: 1
-            -colorspace: 1
-            -color_primaries: 1
-            -color_trc: 2
+            -vf: '"zscale=matrix=709:range=limited:filter=lanczos,setparams=color_primaries=bt709:color_trc=iec61966-2-1"'
 
         # cpu3_crf_18:
         #     << : *base_args
@@ -136,65 +131,67 @@ test_aom:
             -crf: 30
             -cpu-used: 4
 
-        cpu2_crf_16:
-            << : *base_args
-            -crf: 16
-            -cpu-used: 2
+        # -cpu-used 2 and 1 are left out: every encode took longer than the framework's 30-minute limit
+        # (ENCODE_TIMEOUT) for these 200 frames (FFmpeg 9.0.2, 2026-12-11).
+        # cpu2_crf_16:
+        #     << : *base_args
+        #     -crf: 16
+        #     -cpu-used: 2
 
         # cpu2_crf_18:
         #     << : *base_args
         #     -crf: 18
         #     -cpu-used: 2
 
-        cpu2_crf_20:
-            << : *base_args
-            -crf: 20
-            -cpu-used: 2
+        # cpu2_crf_20:
+        #     << : *base_args
+        #     -crf: 20
+        #     -cpu-used: 2
 
         # cpu2_crf_22:
         #     << : *base_args
         #     -crf: 22
         #     -cpu-used: 2
 
-        cpu2_crf_25:
-             << : *base_args
-             -crf: 25
-             -cpu-used: 2
+        # cpu2_crf_25:
+        #      << : *base_args
+        #      -crf: 25
+        #      -cpu-used: 2
 
-        cpu2_crf_30:
-            << : *base_args
-            -crf: 30
-            -cpu-used: 2
+        # cpu2_crf_30:
+        #     << : *base_args
+        #     -crf: 30
+        #     -cpu-used: 2
 
-        cpu1_crf_16:
-            << : *base_args
-            -crf: 16
-            -cpu-used: 1
+        # cpu1_crf_16:
+        #     << : *base_args
+        #     -crf: 16
+        #     -cpu-used: 1
 
         # cpu1_crf_18:
         #     << : *base_args
         #     -crf: 18
         #     -cpu-used: 1
 
-        cpu1_crf_20:
-            << : *base_args
-            -crf: 20
-            -cpu-used: 1
+        # cpu1_crf_20:
+        #     << : *base_args
+        #     -crf: 20
+        #     -cpu-used: 1
 
         # cpu1_crf_22:
         #     << : *base_args
         #     -crf: 22
         #     -cpu-used: 1
 
-        cpu1_crf_25:
-             << : *base_args
-             -crf: 25
-             -cpu-used: 1
+        # cpu1_crf_25:
+        #      << : *base_args
+        #      -crf: 25
+        #      -cpu-used: 1
 
-        cpu1_crf_30:
-            << : *base_args
-            -crf: 30
-            -cpu-used: 1
+        # cpu1_crf_30:
+        #     << : *base_args
+        #     -crf: 30
+        #     -cpu-used: 1
 ---
 
 reports:

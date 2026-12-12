@@ -94,11 +94,12 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 -c:v li
 
 ### CRF Comparison for libsvtav1
 
-To help pick appropriate values with the CRF flag, we ran the [Test Framework](enctests/README.html) on some of the [reference media](enctests/sources/enc_sources/README.html).
+To help pick appropriate values with the CRF flag, we ran the [Test Framework](enctests/README.html) on some of the [reference media](enctests/sources/enc_sources/README.html), at `-preset 5` (10-bit 4:2:0, FFmpeg 9.0.2 with SVT-AV1 3.1.2).
 
 | ![](enctests/reference-results/av1-crf-test-encode_time.png)  CRF values against encoding time. |
 | ![](enctests/reference-results/av1-crf-test-filesize.png) CRF values against file size. |
 | ![](enctests/reference-results/av1-crf-test-vmaf_harmonic_mean.png) CRF values against VMAF harmonic mean. |
+| ![](enctests/reference-results/av1-crf-test-psnr_y_harmonic_mean.png) CRF values against PSNR Y harmonic mean. |
 
 ### Preset values for libsvtav1
 
@@ -107,7 +108,7 @@ To help pick appropriate values with the CRF flag, we ran the [Test Framework](e
 | ![](enctests/reference-results/av1-preset-test-vmaf_harmonic_mean.png) Preset values against VMAF harmonic mean. |
 | ![](enctests/reference-results/av1-preset-test-psnr_y_harmonic_mean.png) Preset values against PSNR harmonic mean. |
 
-These graphs use a CRF of 15 on four different media clips. They show that the preset affects the amount of compression and the encoding time, but not the quality of the result (at least up to preset 9).
+These graphs use a CRF of 15 on four different media clips. The preset mostly affects the encoding time and the file size. VMAF stays above 99.9 for every preset, but PSNR does fall: preset 10 is 1.2 to 3.9 dB below preset 1, and its files are 20 to 72% larger. Preset 5 is a good compromise: it was 12 to 18 times faster than preset 1, for 0.4 to 1.2 dB less PSNR and files 12 to 51% larger. Files grow by another 15 to 25% from preset 5 to 6.
 
 See also:
 
@@ -171,17 +172,20 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 -c:v li
 | `-arnr-strength` | Sets the strength of the alt-ref temporal filter (noise reduction), 0 to 6, default 5. Lower values, e.g. 1, keep more grain and noise. |
 | `-aom-params tune-content=film` | Turns on film-grain synthesis, which adds synthetic grain to the picture; not recommended for review. |
 
-`libaom-av1` smooths noise (probably through its alt-ref temporal filter, see `-arnr-strength`), which suits animated media but can be a problem for live action, particularly noisy content such as water or particles. Lower the CRF or `-arnr-strength` to counter this; a lower CRF mainly costs file size (CRF 30 to 16 made the file about 2.6 times larger and the encode about 25% slower at `-cpu-used 5`).
+`libaom-av1` smooths noise (probably through its alt-ref temporal filter, see `-arnr-strength`), which suits animated media but can be a problem for live action, particularly noisy content such as water or particles. Lower the CRF or `-arnr-strength` to counter this; a lower CRF mainly costs file size (CRF 30 to 16 made the file about 2.4 times larger and the encode about 15% slower at `-cpu-used 5`, FFmpeg 9.0.2).
 
 ### cpu-speed Comparison for libaom-av1
 
-To help pick appropriate values with the `-cpu-used` flag, we ran the [Test Framework](enctests/README.html) on one of the test media. The results are below.
+To help pick appropriate values with the `-cpu-used` flag, we ran the [Test Framework](enctests/README.html) on one of the test media (`chimera_coaster`, 200 frames, 10-bit 4:2:2, FFmpeg 9.0.2 with libaom 3.6.1). The results are below. `-cpu-used 1` and `2` are not shown: every one of those encodes took longer than the framework's 30-minute limit.
 
 | ![](enctests/reference-results/aomav1-crf-test-encode_time.png)  | ![](enctests/reference-results/aomav1-crf-test-encode_time_zoom.png) |
-| This shows `-cpu-used` values against encoding time. Values of 1 and 2 take more than 15 minutes, where most other encoders are closer to 30 seconds. | Same graph of `-cpu-used` value against encoding time, on a 0-500 scale. This shows `-cpu-used 5` is now only twice as slow as `libsvtav1`, but at 4:2:2 vs. 4:2:0. |
+| `-cpu-used` values against encoding time (seconds). `-cpu-used 3` takes 13 to 16 minutes, and `-cpu-used 6` about 2 minutes. | Same graph on a 0-500 scale. `-cpu-used 5` took about 3 minutes; `libsvtav1` at `-preset 5` took 4 to 5 seconds for the same clip and CRF values, at 4:2:0 rather than 4:2:2, so `libaom-av1` is roughly 35 to 40 times slower. |
 
 | ![](enctests/reference-results/aomav1-crf-test-filesize.png) `-cpu-used` values against file size. |
 | ![](enctests/reference-results/aomav1-crf-test-vmaf_harmonic_mean.png) `-cpu-used` values against VMAF harmonic mean. |
+| ![](enctests/reference-results/aomav1-crf-test-psnr_y_harmonic_mean.png) `-cpu-used` values against PSNR Y harmonic mean. |
+
+The `-cpu-used` value makes little difference to quality: VMAF varies by less than 0.15 between them at any CRF. Going from `-cpu-used 3` to `6` made the encode 7 to 8.5 times faster, for files 9 to 14% larger and 0.5 to 0.7 dB less PSNR.
 
 See also (these are guides for `aomenc`, the encoder that is part of libaom, but many of the parameters map to FFmpeg):
 

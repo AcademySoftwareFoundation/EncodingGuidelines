@@ -103,7 +103,7 @@ It's possible you might want to change the [GOP](https://aws.amazon.com/blogs/me
 
 ### CRF Comparison
 
-Below is a comparison of different CRF values, with `-b:v 0` and `-quality good`.
+Below is a comparison of different CRF values, with `-b:v 0`, `-quality good`, `-cpu-used 2` and `-row-mt 1` (10-bit, FFmpeg 9.0.2).
 
 If you are trying to map crf values from H.264, [VS_Fan](http://forum.doom9.net/showthread.php?p=1940750) proposed this remapping formula:
 
@@ -118,10 +118,11 @@ vp9_crf (x264_crf) = 1.98 * x264_crf - 14.46
 
 ### Speed Comparison
 
-Below is a comparison of different speed rates, with and without `-row-mt 1`, with `-crf 22`, `-b:v 0` and `-quality good`.
+Below is a comparison of different speed rates, with and without `-row-mt 1`, with `-crf 22`, `-b:v 0` and `-quality good` (10-bit, FFmpeg 9.0.2).
 
-This shows that `-row-mt` gives an almost identical result, and can be up to twice as fast (for `-cpu-used 0`).
-At this CRF value, even `-cpu-used 4` still gives good quality.
+This shows that `-row-mt 1` gives an almost identical result and is about twice as fast at every speed (1.7 to 2.5 times).
+At this CRF value, even `-cpu-used 4` still gives good quality: compared with `-cpu-used 0` it was 4 to 6 times faster,
+for 0.3 to 0.6 dB less PSNR and files 8 to 12% larger (both with `-row-mt 1`).
 
 | ![](enctests/reference-results/vp9-speed-tests-encode_time.png)  Speed values against encoding time. |
 | ![](enctests/reference-results/vp9-speed-tests-filesize.png) Speed values against file size. |

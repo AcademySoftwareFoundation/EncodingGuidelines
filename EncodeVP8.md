@@ -81,13 +81,13 @@ ffmpeg -framerate 24 -start_number 1 -i inputfile.%04d.png -frames:v 200 \
 | `-qmin 0 -qmax 50` | The quantizer range `-crf` has to stay within. The default `-qmin` is 4, so `-crf` values below 4 fail without `-qmin 0`. |
 | `-quality good` | May need more testing, but so far `-quality best` increased the encoding time without raising the VMAF score (already high at these `-crf` values). |
 | `-b:v 200M` | Unlike with H.264 and VP9 you need to set the bit rate: without it FFmpeg caps the average at 256 kbit/s. Set it high, and it only acts as a ceiling. |
-| `-speed 4` | With `-quality good`, higher values encode faster but give larger files. With `-quality best` it is ignored: the file is the same size at every speed (6.1.6 and 9.1). |
+| `-speed 4` | With `-quality good`, higher values encode faster but usually give larger files. With `-quality best` it is ignored: the file is the same size at every speed (6.1.6 and 9.1). |
 
 It's possible you might want to change the [GOP](https://aws.amazon.com/blogs/media/part-1-back-to-basics-gops-explained/#:~:text=Simply%20put%2C%20a%20GOP%20is,30%20frames%2C%20or%201%20second.) values (changed with the `-g` flag): by default `libvpx` puts a keyframe every 128 frames (FFmpeg 6.1.6 and 9.0.2).
 
 ### CRF Comparison
 
-Below is a comparison of different `-crf` values, with `-b:v 200M` and `-quality good`.
+Below is a comparison of different `-crf` values, with `-quality good -speed 2 -qmin 0 -qmax 50` and `-b:v 200M` (FFmpeg 9.0.2).
 
 | ![](enctests/reference-results/vp8-crf-test-encode_time.png)  CRF values against encoding time. |
 | ![](enctests/reference-results/vp8-crf-test-filesize.png) CRF values against file size. |
@@ -96,9 +96,9 @@ Below is a comparison of different `-crf` values, with `-b:v 200M` and `-quality
 
 ### Speed Comparison
 
-Below is a comparison of different `-speed` values, `-quality good` vs. `-quality best`, with `-crf 22` and `-b:v 200M`.
+Below is a comparison of different `-speed` values, `-quality good` vs. `-quality best`, with `-crf 20 -qmin 0 -qmax 50` and `-b:v 200M` (FFmpeg 9.0.2).
 
-With `-quality good`, higher `-speed` values encode faster but usually give larger files. With `-quality best`, `-speed` is ignored: every speed gives the same file, at about the encode time of `good` at speed 0 or longer.
+With `-quality good`, `-speed 4` encoded about 3 times faster than `-speed 0`. For three of the four clips the file was also 8 to 44% larger; for the fountains clip it was 21% smaller, at about 1 dB lower PSNR. With `-quality best`, `-speed` is ignored: every speed gives the same file size and quality, with no measurable gain over `good` at `-speed 0`, and takes 1.3 to 1.8 times as long.
 
 | ![](enctests/reference-results/vp8-speed-tests-encode_time.png)  Speed values against encoding time. |
 | ![](enctests/reference-results/vp8-speed-tests-filesize.png) Speed values against file size. |
